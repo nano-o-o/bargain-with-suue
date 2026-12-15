@@ -40,6 +40,7 @@
     transform-origin: 50% 60%; transition: transform .7s ease-in, opacity .7s ease-in; }
   #backdrop { display: block; width: 100%; height: 100%; }
   .menustage .doorwrap { position: absolute; left: 36.875%; top: 31.11%; width: 26.25%; }
+  #flies { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #door { display: block; width: 100%; height: auto; aspect-ratio: 42 / 52; }
   .titlebox { position: absolute; top: 3%; left: 0; right: 0; margin: 0; display: grid; justify-items: center; gap: 8px; pointer-events: none; transition: opacity .3s; }
   #title { width: min(86vw, 472px); height: auto; }
@@ -195,6 +196,7 @@
   <section id="menu" class="menu">
     <div class="menustage" id="menustage">
       <canvas id="backdrop" class="px" role="img" aria-label="The front of Suue's shop, with lanterns and a wooden door"></canvas>
+      <canvas id="flies" class="px" aria-hidden="true"></canvas>
       <div class="doorwrap" id="doorwrap"><div class="glow"></div><canvas id="door" class="px" role="img" aria-label="The shop door"></canvas></div>
     </div>
     <h1 class="titlebox"><canvas id="title" class="px" role="img" aria-label="Bargain"></canvas><canvas id="ribbon" class="px" role="img" aria-label="with Suue"></canvas></h1>
@@ -307,7 +309,7 @@ const validPick = (d) => Number.isInteger(picks[d]) && picks[d] >= 0 && picks[d]
 if (!Object.keys(ITEMS).every(validPick)) picks = randomPicks();
 
 // ---------- screens ----------
-function showMenu() { $("shop").hidden = true; $("menu").hidden = false; closePicker(); }
+function showMenu() { $("shop").hidden = true; $("menu").hidden = false; window.restartFlies?.(); closePicker(); }
 function showShop() { lastStatus = "playing"; lastSay = ""; lastPrice = ""; lastW = 0; busy = false; $("bar").style.width = "0%"; void $("bar").offsetWidth; $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
 
 const FLAVOUR = { easy: "A gentle haggle.", normal: "Suue digs in her heels.", hard: "Suue guards every coin." };
@@ -554,5 +556,26 @@ $("claim").onclick = () => run("Confirm in MetaMask, then wait a few seconds..."
 drawDoor($("door"));
 drawTitle($("title")); drawRibbon($("ribbon"));
 drawBackdrop($("backdrop"));
+
+// Fireflies drifting and blinking around the two wall lanterns (menu only; one still frame if motion is reduced)
+{
+  const c = $("flies"), ctx = c.getContext("2d");
+  c.width = 160; c.height = 90;
+  const lamps = [[34, 38], [126, 38]];
+  const flies = lamps.flatMap(([x, y], l) => Array.from({ length: 7 }, (_, i) => ({ x, y, rx: 9 + (i * 5) % 8, ry: 7 + (i * 3) % 7, sp: 0.35 + ((i + l) % 4) * 0.12, ph: i * 1.9 + l, ph2: i * 2.7 })));
+  const frame = (ms) => {
+    ctx.clearRect(0, 0, 160, 90);
+    const t = ms / 1000;
+    for (const f of flies) {
+      const x = Math.round(f.x + f.rx * Math.sin(t * f.sp + f.ph)), y = Math.round(f.y + f.ry * Math.cos(t * f.sp * 1.3 + f.ph2));
+      const glow = 0.5 + 0.5 * Math.sin(t * 2.2 + f.ph * 3);
+      ctx.globalAlpha = 0.18 * glow; ctx.fillStyle = "#ffe98a"; ctx.fillRect(x - 1, y - 1, 3, 3);
+      ctx.globalAlpha = 0.35 + 0.65 * glow; ctx.fillRect(x, y, 1, 1);
+    }
+    if (!reduced && !$("menu").hidden) requestAnimationFrame(frame);
+  };
+  frame(0);
+  window.restartFlies = () => { if (!reduced) requestAnimationFrame(frame); };
+}
 </script>
 </html>
