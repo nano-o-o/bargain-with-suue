@@ -11,10 +11,10 @@ export const PALETTE = {
   O: "#f08a24", D: "#b4540f", t: "#7fd3e8",
   // Suue: dark skin, black hair, brown cloak, patterned scarf, gold jewellery
   q: "#6b4226", Q: "#4f2f1b", v: "#15101a", V: "#34283a", j: "#5a3a28", J: "#3e2619",
-  x: "#c9a36a", X: "#6b4a3a", i: "#26385c", I: "#7a2f3a", P: "#8c4a4a", L: "#a85a5a", l: "#8a5a38",
+  x: "#c9a36a", X: "#6b4a3a", i: "#26385c", I: "#7a2f3a", P: "#8c4a4a", L: "#a85a5a", l: "#8a5a38", "{": "#8f5a3c", "}": "#b8695a", "|": "#3a2016", "~": "#e8a63a", "?": "#4b3d5c",
 };
 
-// ---------- Suue, 48 x 54 bust (built from shapes, then a face is drawn over it) ----------
+// ---------- Suue, 96 x 108 bust: shapes first, then hand-placed eyes, brows and mouth ----------
 const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
 const put = (g, r, c, ch) => { if (g[r]?.[c] !== undefined) g[r][c] = ch; };
 const fillRect = (g, r, c, h, w, ch) => { for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) put(g, y, x, ch); };
@@ -24,65 +24,81 @@ const fillEllipse = (g, cr, cc, ry, rx, ch) => {
     for (let x = Math.ceil(cc - rx); x <= Math.floor(cc + rx); x++)
       if (inEllipse(y, x, cr, cc, ry, rx)) put(g, y, x, ch);
 };
-const SW = 48, SH = 54, mir = (c) => SW - 1 - c; // the sprite is symmetric around column 23.5
+const SW = 96, SH = 108, mir = (c) => SW - 1 - c; // symmetric around column 47.5
 const sym = (g, r, c, ch) => { put(g, r, c, ch); put(g, r, mir(c), ch); };
+const hash = (r, c) => Math.abs((r * 73856093) ^ (c * 19349663)) % 1000;
 
 function suueBase() {
   const g = grid(SW, SH);
-  // brown cloak over the shoulders, darker at the edge, with folds
-  fillEllipse(g, 62, 23.5, 24, 23, "J"); fillEllipse(g, 62, 23.5, 23, 21.5, "j");
-  for (const c of [8, 11, 14]) for (let r = 46; r < 54; r++) sym(g, r, c, "J");
-  for (const c of [9, 12]) for (let r = 44; r < 52; r++) sym(g, r, c, "H");
-  // long black hair falling past the shoulders
-  fillEllipse(g, 20, 23.5, 19, 18, "v");
-  fillRect(g, 22, 4, 28, 8, "v"); fillRect(g, 22, 36, 28, 8, "v");
-  for (const [r, c] of [[6, 16], [5, 20], [7, 29], [12, 9], [18, 6], [26, 7], [34, 6], [42, 8], [30, 10], [38, 11], [48, 7]]) sym(g, r, c, "V");
-  for (const [r, c] of [[24, 5], [32, 8], [40, 5], [46, 10]]) sym(g, r, c, "V");
-  // patterned scarf, then the neck and the cream tunic's V-neck
-  for (let r = 36; r < 49; r++) for (let c = 8; c < 40; c++)
-    if (inEllipse(r, c, 43, 23.5, 6.5, 15.5)) put(g, r, c, (r * 2 + c) % 7 === 0 ? "y" : (r + c) % 3 === 0 ? "X" : "x");
-  for (let r = 47; r < SH; r++) { const hw = 3 + (r - 47) * 1.2; for (let c = Math.ceil(23.5 - hw); c <= Math.floor(23.5 + hw); c++) put(g, r, c, c < 22 ? "A" : "a"); }
-  fillRect(g, 33, 20, 7, 8, "q"); fillRect(g, 33, 20, 7, 1, "Q"); fillRect(g, 33, 27, 7, 1, "Q"); fillRect(g, 36, 21, 1, 6, "Q");
-  // face with soft shading
-  fillEllipse(g, 24, 23.5, 12, 9.5, "q");
-  for (let r = 12; r <= 36; r++) for (let c = 14; c <= 33; c++) if (g[r][c] === "q" && (c >= 31 || r >= 34)) g[r][c] = "Q";
-  for (const [r, c] of [[24, 17], [25, 17], [24, 18], [25, 29], [24, 29], [14, 21], [14, 22]]) put(g, r, c, "l");
-  // centre-parted bangs sweeping down and out
-  for (let r = 8; r <= 19; r++) for (let c = 12; c <= 35; c++)
-    if (g[r][c] !== "." && r <= 14 + Math.abs(c - 23.5) * 0.4 && !(r >= 10 && (c === 23 || c === 24))) g[r][c] = (r + c) % 5 === 0 ? "V" : "v";
-  for (let r = 8; r < 14; r++) { put(g, r, 23, "q"); put(g, r, 24, "q"); }
-  // gold hoop earrings, a necklace with a ruby pendant
-  const hoop = [[26, 12], [27, 11], [28, 11], [29, 11], [30, 12], [29, 13], [28, 13], [27, 13]];
-  hoop.forEach(([r, c], i) => sym(g, r, c, i % 2 ? "Y" : "y"));
-  [[35, 20], [35, 27], [36, 21], [36, 26], [37, 22], [37, 25], [37, 23], [37, 24]].forEach(([r, c]) => put(g, r, c, "y"));
-  put(g, 38, 23, "r"); put(g, 38, 24, "r"); put(g, 39, 23, "R"); put(g, 39, 24, "R");
+  // brown cloak with folds
+  fillEllipse(g, 124, 47.5, 48, 46, "J"); fillEllipse(g, 124, 47.5, 46, 43.5, "j");
+  for (const c of [14, 19, 25, 31]) for (let r = 92; r < SH; r++) sym(g, r, c, c % 2 ? "J" : "H");
+  // long curly hair: dome, curtains, bumpy outline
+  fillEllipse(g, 40, 47.5, 38, 36, "v");
+  fillRect(g, 44, 8, 58, 16, "v"); fillRect(g, 44, 72, 58, 16, "v");
+  for (let i = 0; i < 44; i++) { const a = i * 0.145 + 3.3, cr = 40 + Math.sin(a) * 38, cc = 47.5 + Math.cos(a) * 36; if (cr < 52) fillEllipse(g, cr, cc, 4.6, 4.6, "v"); }
+  for (let r = 54; r <= 102; r += 7) { const o = (r / 7) % 2 ? 0 : 2; fillEllipse(g, r, 8 + o, 4.5, 3.5, "v"); fillEllipse(g, r, mir(8 + o), 4.5, 3.5, "v"); }
+  // patterned scarf, cream tunic V-neck, neck
+  for (let r = 76; r < 108; r++) for (let c = 12; c < 84; c++)
+    if (inEllipse(r, c, 92, 47.5, 15, 33)) put(g, r, c, (r + c) % 6 < 2 ? "X" : (r * 2 - c + 400) % 11 === 0 ? "y" : "x");
+  for (let r = 98; r < SH; r++) { const hw = 5 + (r - 98) * 1.3; for (let c = Math.ceil(47.5 - hw); c <= Math.floor(47.5 + hw); c++) put(g, r, c, c < 46 ? "A" : "a"); }
+  fillRect(g, 68, 40, 11, 16, "q"); fillRect(g, 68, 40, 11, 2, "Q"); fillRect(g, 68, 54, 11, 2, "Q"); fillRect(g, 72, 42, 3, 12, "Q");
+  // face, shaded from the left
+  fillEllipse(g, 48, 47.5, 25, 21, "q");
+  for (let r = 22; r <= 74; r++) for (let c = 25; c <= 70; c++) if (g[r][c] === "q") {
+    const d = (c - 47.5) / 21;
+    if (d > 0.62 || r > 70) g[r][c] = "Q"; else if (d > 0.48 && (r + c) % 2 === 0) g[r][c] = "Q";
+  }
+  for (const [cr, cc, ry, rx] of [[54, 33, 5, 4], [33, 44, 2.5, 6], [50, 47.5, 6, 1.5]]) for (let r = Math.floor(cr - ry); r <= cr + ry; r++) for (let c = Math.floor(cc - rx); c <= cc + rx; c++)
+    if (inEllipse(r, c, cr, cc, ry, rx) && g[r][c] === "q") g[r][c] = "l";
+  for (let r = 44; r < 62; r++) for (let c = 0; c < SW; c++) if (g[r][c] === "l" && c > 47) g[r][c] = "q";   // highlight only on the lit side
+  // blush, freckles, nose
+  for (const [r, c] of [[56, 30], [56, 31], [57, 29], [57, 30], [57, 31], [57, 32], [58, 30], [58, 31], [58, 32], [59, 31]]) sym(g, r, c + 1, "}");
+  for (const [r, c] of [[52, 33], [54, 36], [51, 38], [56, 35], [53, 31], [55, 39]]) sym(g, r, c, "{");
+  for (const [r, c] of [[57, 43], [57, 44], [57, 51], [57, 52], [58, 44], [58, 51], [58, 45], [58, 50]]) put(g, r, c, "Q");
+  for (const [r, c] of [[51, 47], [52, 47], [53, 47], [54, 47], [55, 46], [55, 47]]) put(g, r, c, "l");
+  // bangs sweeping out from a centre part
+  for (let r = 14; r <= 38; r++) for (let c = 26; c <= 69; c++)
+    if (g[r][c] !== "." && r <= 31 + Math.abs(c - 47.5) * 0.3) g[r][c] = "v";
+  for (let r = 14; r < 33; r++) { put(g, r, 47, "q"); put(g, r, 48, "q"); }
+  for (let r = 0; r < SH; r++) for (let c = 0; c < SW; c++) if (g[r][c] === "v") { const h = hash(r, c) % 40; if (h === 0) g[r][c] = "?"; else if (h < 3 && (r + c) % 3 === 0) g[r][c] = "V"; }
+  // big gold hoop earrings, choker, chain and ruby pendant
+  for (let r = 48; r <= 76; r++) for (let c = 3; c <= 18; c++) { const d = Math.hypot((r - 62) / 12, (c - 10.5) / 7.2); if (d <= 1 && d >= 0.7) sym(g, r, c, c <= 8 && r < 62 ? "$" : c >= 13 ? "Y" : "y"); }
+  for (let c = 38; c <= 57; c++) { put(g, 76, c, "y"); put(g, 77, c, "Y"); }
+  for (let c = 36; c <= 59; c++) put(g, Math.round(94 - Math.abs(c - 47.5) * 0.9), c, "y");
+  fillEllipse(g, 97, 47.5, 4, 3.4, "r"); put(g, 95, 46, "*"); put(g, 95, 47, "*"); put(g, 99, 49, "R");
   return g;
 }
 
-// Face parts drawn over the base: [row, col, colour]. Left side is given; the right is mirrored.
-const both = (list) => [...list, ...list.map(([r, c, ch]) => [r, mir(c), ch])];
-const BROW = (rows) => rows.map(([r, c]) => [r, c, "v"]);
-const EYE_OPEN = [[20, 15, "v"], [20, 16, "v"], [20, 17, "v"], [20, 18, "v"], [20, 19, "v"],
-  [21, 16, "a"], [21, 17, "e"], [21, 18, "e"], [21, 19, "a"], [22, 16, "Q"], [22, 17, "Q"], [22, 18, "Q"]];
-const NOSE = [[25, 23, "l"], [25, 24, "l"], [26, 22, "Q"], [26, 25, "Q"]];
-const lips = (r, c0, c1, ch = "L") => Array.from({ length: c1 - c0 + 1 }, (_, i) => [r, c0 + i, ch]);
-const FACES = {
-  neutral: [...both(EYE_OPEN), ...both(BROW([[18, 14], [18, 15], [18, 16], [18, 17], [18, 18], [18, 19]])), ...NOSE,
-    ...lips(31, 21, 26), ...lips(32, 22, 25, "P")],
-  happy: [...both([[21, 15, "v"], [20, 16, "v"], [20, 17, "v"], [20, 18, "v"], [21, 19, "v"]]),
-    ...both(BROW([[17, 14], [17, 15], [17, 16], [17, 17], [17, 18], [17, 19]])), ...NOSE,
-    [30, 19, "L"], [30, 28, "L"], ...lips(31, 20, 27), ...lips(32, 21, 26, "n"), ...lips(33, 22, 25, "P")],
-  annoyed: [...both([[21, 15, "v"], [21, 16, "v"], [21, 17, "v"], [21, 18, "v"], [21, 19, "v"],
-      [22, 16, "a"], [22, 17, "e"], [22, 18, "e"], [22, 19, "a"]]),
-    ...both(BROW([[17, 14], [17, 15], [18, 16], [18, 17], [19, 18], [19, 19]])), ...NOSE,
-    ...lips(32, 21, 26), [33, 20, "L"], [33, 27, "L"]],
-  smirk: [...EYE_OPEN.map(([r, c, ch]) => [r, c, ch === "a" && c === 16 ? "a" : ch]),
-    ...EYE_OPEN.map(([r, c, ch]) => [r, mir(c), ch]), [21, 17, "a"], [21, 18, "e"], [21, 19, "e"], [21, 30, "e"], [21, 29, "e"], [21, 28, "a"],
-    ...BROW([[18, 14], [18, 15], [18, 16], [18, 17], [18, 18], [18, 19]]),
-    ...BROW([[16, 28], [16, 29], [16, 30], [17, 31], [17, 32], [17, 33]]), ...NOSE,
-    ...lips(31, 21, 25), [30, 26, "L"], [30, 27, "L"], [29, 28, "L"], ...lips(32, 22, 24, "P")],
-  sad: [...both(EYE_OPEN), ...both(BROW([[19, 14], [19, 15], [18, 16], [18, 17], [17, 18], [17, 19]])), ...NOSE,
-    [23, 16, "t"], [24, 16, "t"], [25, 16, "t"], ...lips(32, 22, 25), [33, 21, "L"], [33, 26, "L"]],
+// Hand-placed face parts. Left-eye patterns (10 wide), mirrored for the right eye.
+const EYE = {
+  open: ["..vvvvvv..", ".vaa,ee~av", ".vaa~ee~av", "..QQ~~~~Q.", "...QQQQQ.."],
+  happy: ["...vvvv...", "..vv..vv..", ".vv....vv."],
+  annoyed: [".vvvvvvvv.", ".vvvvvvvv.", ".vaa~ee~av", "..QQ~~~~Q."],
+  smirk: ["..vvvvvv..", ".vaaa,ee~v", ".vaaa~ee~v", "..QQQ~~~~.", "...QQQQQ.."],
+};
+EYE.sad = EYE.open;
+const stamp = (g, r0, c0, rows, mirrored = false, dx = 0) => rows.forEach((row, i) => [...row].forEach((ch, j) => {
+  if (ch !== ".") put(g, r0 + i, mirrored ? mir(c0 + j) : c0 + j + dx, ch);
+}));
+function brow(g, y, tilt, right) {
+  for (let c = 27; c <= 38; c++) {
+    const t = (c - 27) / 11, r = Math.round(y + tilt * (t - 0.5) - Math.sin(t * Math.PI) * 1.5);
+    for (let k = 0; k < 2 + (t > 0.7 ? 1 : 0); k++) put(g, r + k, right ? mir(c) : c, "v");
+  }
+}
+const line = (g, r, c0, c1, ch) => { for (let c = c0; c <= c1; c++) put(g, r, c, ch); };
+const P = (g, r, c, ch) => put(g, r + 3, c, ch), L = (g, r, c0, c1, ch) => line(g, r + 3, c0, c1, ch);
+const MOUTH = {
+  neutral: (g) => { L(g, 59, 42, 53, "L"); L(g, 60, 42, 53, "L"); L(g, 61, 43, 52, "}"); L(g, 62, 43, 52, "}"); L(g, 63, 45, 50, "P"); P(g, 60, 41, "P"); P(g, 60, 54, "P"); },
+  happy: (g) => { L(g, 59, 42, 53, "L"); P(g, 58, 40, "L"); P(g, 58, 55, "L"); P(g, 59, 41, "L"); P(g, 59, 54, "L"); L(g, 60, 42, 53, "n"); L(g, 61, 43, 52, "n"); L(g, 62, 44, 51, "}"); L(g, 63, 46, 49, "P"); },
+  annoyed: (g) => { L(g, 60, 42, 53, "L"); L(g, 61, 42, 53, "L"); L(g, 62, 44, 51, "}"); for (const [r, c] of [[62, 41], [62, 54], [63, 40], [63, 55]]) P(g, r, c, "L"); },
+  smirk: (g) => { L(g, 60, 42, 50, "L"); L(g, 59, 51, 53, "L"); P(g, 58, 54, "L"); P(g, 57, 55, "L"); L(g, 61, 43, 51, "}"); L(g, 62, 45, 49, "P"); },
+  sad: (g) => { L(g, 61, 43, 52, "L"); L(g, 62, 42, 53, "L"); P(g, 63, 41, "L"); P(g, 63, 54, "L"); L(g, 60, 44, 51, "}"); },
+};
+const FACE_SPEC = { // [eye key, brow y, brow tilt, mouth key]
+  neutral: ["open", 39, 0, "neutral"], happy: ["happy", 36, 0, "happy"], annoyed: ["annoyed", 39, 5, "annoyed"],
+  smirk: ["smirk", 39, 0, "smirk"], sad: ["sad", 39, -5, "sad"],
 };
 export const MOOD_FACE = {
   calm: "neutral", cheerful: "happy", generous: "happy", greedy: "smirk",
@@ -90,8 +106,12 @@ export const MOOD_FACE = {
 };
 
 export function suue(face) {
-  const g = suueBase();
-  for (const [r, c, ch] of FACES[face]) put(g, r, c, ch);
+  const g = suueBase(), [eye, by, tilt, mouth] = FACE_SPEC[face];
+  stamp(g, face === "annoyed" ? 45 : 44, 28, EYE[eye]);
+  face === "smirk" ? stamp(g, 44, 28, EYE.smirk, false, 30) : stamp(g, face === "annoyed" ? 45 : 44, 28, EYE[eye], true);
+  brow(g, by, tilt, false); brow(g, face === "smirk" ? by - 3 : by, face === "smirk" ? -1 : tilt, true);
+  MOUTH[mouth](g);
+  if (face === "sad") for (const r of [50, 52, 54, 56]) put(g, r, 31, "t");
   return g.map((r) => r.join(""));
 }
 
@@ -299,8 +319,9 @@ const mix = (a, b, t) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slic
 const SHELF_ITEMS = { left: [[3, 1, 4], [2, 7, 0]], right: [[8, 11, 9], [6, 10, 5]] }; // [upper row ids], [lower row ids]
 
 export function drawStage(canvas, face, itemRows, bob = 0) {
-  canvas.width = STAGE_W; canvas.height = STAGE_H;
+  canvas.width = STAGE_W * 2; canvas.height = STAGE_H * 2;   // twice the resolution so Suue can be finely drawn
   const ctx = canvas.getContext("2d");
+  ctx.scale(2, 2);
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   const A = (a, fn) => { ctx.globalAlpha = a; fn(); ctx.globalAlpha = 1; };
 
@@ -334,7 +355,7 @@ export function drawStage(canvas, face, itemRows, bob = 0) {
     R(x - 3, 15, 7, 1, "#7c5232"); R(x - 3, 16, 7, 7, "#e8a940"); R(x - 2, 17, 5, 5, "#ffe9a3"); R(x - 1, 18, 3, 3, "#fff6d0"); R(x - 3, 23, 7, 1, "#7c5232");
   }
 
-  blit(ctx, suue(face), 56, 18 + bob);                                                       // Suue, behind the counter
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); blit(ctx, suue(face), 112, 36 + bob * 2); ctx.restore();   // Suue, behind the counter, at full detail
 
   // counter, her hands (rings, gold bracelets) resting on it, coins, the item being haggled over
   R(14, 72, 132, 3, "#a8743a"); R(14, 72, 132, 1, "#d49a5a");

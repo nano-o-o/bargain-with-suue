@@ -67,7 +67,7 @@ assert.equal(ITEM_ICONS.length, 12);
 ITEM_ICONS.forEach((m, i) => square(m, 16, 16, `item ${i}`));
 for (const [card, m] of Object.entries(CARD_ICONS)) square(m, 10, 10, `card ${card}`);
 assert.equal(Object.keys(CARD_ICONS).length, 7);
-for (const face of new Set(Object.values(MOOD_FACE))) square(suue(face), 48, 54, `suue ${face}`);
+for (const face of new Set(Object.values(MOOD_FACE))) square(suue(face), 96, 108, `suue ${face}`);
 assert.equal(Object.keys(MOOD_FACE).length, 8);
 
 // The scripted tutorial is winnable in 5 plays: small talk, small talk (lonely, double trust), plead, counteroffer, walk away

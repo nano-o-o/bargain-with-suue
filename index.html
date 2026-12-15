@@ -3,10 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bargain with Suue</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
+  /* Grape Soda by jeti (public domain / GPL / OFL), a 16 px bitmap font: sizes stay at multiples of 16 */
+  @font-face { font-family: "Grape Soda"; src: url("GrapeSoda.ttf"); font-display: swap; }
   :root {
     --plank: #2b1a10; --plank-line: #22140c; --wood: #5a3a1e; --wood-dark: #3a2412;
     --parchment: #e6d3a3; --parchment-edge: #8b6b3a; --ink: #2a1b0d;
@@ -16,17 +15,17 @@
   [hidden] { display: none !important; }
   body {
     margin: 0; padding: 1.5rem 1rem 3rem; color: #f3e6c6;
-    font: 400 1.05rem/1.45 "Pixelify Sans", system-ui, sans-serif;
+    font: 400 16px/1.45 "Grape Soda", monospace; font-synthesis: none; -webkit-font-smoothing: none;
     background: var(--plank) repeating-linear-gradient(90deg, transparent 0 118px, var(--plank-line) 118px 120px);
   }
   .wrap { max-width: 780px; margin: 0 auto; }
-  h1 { margin: 0; font-size: 2.4rem; font-weight: 600; color: var(--gold); text-shadow: 3px 3px 0 #000; }
-  h2 { margin: 2rem 0 .75rem; font-size: 1.4rem; font-weight: 600; color: var(--gold); }
+  h1 { margin: 0; font-size: 32px; font-weight: 400; color: var(--gold); text-shadow: 3px 3px 0 #000; }
+  h2 { margin: 2rem 0 .75rem; font-size: 32px; font-weight: 400; color: var(--gold); }
   .px { image-rendering: pixelated; display: block; }
   button { font: inherit; color: var(--ink); }
   .panel { background: var(--wood); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); padding: .9rem 1rem; }
   .btn { background: linear-gradient(#c98a4a, #a86a34); color: #fff0c8; text-shadow: 2px 2px 0 #5a3414; letter-spacing: .04em; border: 3px solid var(--ink); border-radius: 5px;
-    box-shadow: inset 0 3px 0 #e7b878, inset 0 -3px 0 #7a4a22, 0 4px 0 #2a1808; padding: .45rem 1.1rem; font-weight: 600; cursor: pointer; }
+    box-shadow: inset 0 3px 0 #e7b878, inset 0 -3px 0 #7a4a22, 0 4px 0 #2a1808; padding: .45rem 1.1rem; font-weight: 400; cursor: pointer; }
   .btn:hover:not(:disabled) { transform: translateY(-1px); }
   .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 3px 0 #e7b878, inset 0 -3px 0 #7a4a22, 0 1px 0 #2a1808; }
   .btn:disabled { opacity: .55; cursor: default; }
@@ -36,12 +35,16 @@
 
   /* main menu */
   .menu { display: grid; justify-items: center; gap: 1.25rem; text-align: center; padding: 1rem 0 2rem; }
-  .menu h1 { font-size: 3rem; line-height: 1.05; }
+  .logo { display: grid; justify-items: center; gap: 0; line-height: 1; filter: drop-shadow(3px 0 0 #f3e6c6) drop-shadow(-3px 0 0 #f3e6c6) drop-shadow(0 3px 0 #f3e6c6) drop-shadow(0 -3px 0 #f3e6c6); }
+  .logo-main { font-size: 64px; color: #f3d77a; letter-spacing: 3px; text-shadow: -4px 0 #2a1b0d, 4px 0 #2a1b0d, 0 -4px #2a1b0d, 0 4px #2a1b0d, -4px -4px #2a1b0d, 4px -4px #2a1b0d, -4px 4px #2a1b0d, 4px 4px #2a1b0d, 0 8px #2a1b0d, 4px 8px #2a1b0d, -4px 8px #2a1b0d; }
+  .logo-ribbon { margin-top: 8px; padding: 6px 40px 8px; font-size: 32px; color: #2a1b0d; background: linear-gradient(#e8b878, #c98a4a);
+    clip-path: polygon(0 12%, 6% 12%, 6% 0, 94% 0, 94% 12%, 100% 12%, 96% 56%, 100% 100%, 94% 100%, 94% 88%, 6% 88%, 6% 100%, 0 100%, 4% 56%); }
+  .menu h1 { margin: 0; }
   .menustage { position: relative; width: 100%; max-width: 780px; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); }
   #backdrop { width: 100%; height: auto; aspect-ratio: 160 / 90; }
   .menustage .doorwrap { position: absolute; left: 35%; width: 30%; bottom: 13.3%; }
   #door { width: 100%; height: auto; aspect-ratio: 48 / 62; }
-  .sign { font-size: 1.6rem; padding: .5rem 3rem; }
+  .sign { font-size: 32px; padding: .5rem 3rem; }
   .tag { margin: 0; color: var(--muted); max-width: 30rem; }
 
   /* difficulty overlay */
@@ -52,31 +55,31 @@
   .diffcard { display: grid; justify-items: center; align-content: start; gap: .5rem; padding: .8rem .6rem; text-align: center; cursor: pointer;
     background: var(--parchment); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--parchment-edge); }
   .diffcard:hover { transform: translateY(-3px); }
-  .diffcard strong { font-size: 1.3rem; font-weight: 600; }
+  .diffcard strong { font-size: 32px; font-weight: 400; }
   .diffcard canvas { width: 80px; height: 80px; }
-  .diffcard .iname { font-weight: 600; }
-  .diffcard small { font-size: .88rem; line-height: 1.3; color: #5a4526; }
+  .diffcard .iname { font-weight: 400; }
+  .diffcard small { font-size: 16px; line-height: 1.3; color: #5a4526; }
   .pickfoot { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; margin-top: 1.1rem; }
   #rerollnote { color: var(--muted); }
 
   /* shop */
   .shophead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
-  .shophead h1 { font-size: 1.7rem; }
+  .shophead h1 { font-size: 32px; }
   .stagebox { position: relative; margin-bottom: 150px; }
   #stage { width: 100%; height: auto; aspect-ratio: 160 / 90; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); }
 
   /* the haggle: price, patience and trust sit over the scene, top left */
   .counter { position: absolute; left: 2%; top: 4%; width: 34%; padding: .6rem .8rem; border: 3px solid var(--ink);
-    background: rgba(90, 58, 30, .93); box-shadow: 0 4px 0 rgba(0, 0, 0, .35); font-size: .88rem; line-height: 1.3; }
+    background: rgba(90, 58, 30, .93); box-shadow: 0 4px 0 rgba(0, 0, 0, .35); font-size: 16px; line-height: 1.3; }
   #goal { margin: 0; }
   .price { display: flex; align-items: baseline; gap: .5rem; margin-top: .2rem; }
-  #price { font-size: 2.2rem; font-weight: 600; line-height: 1; color: var(--gold); text-shadow: 2px 2px 0 #000; display: inline-block; }
+  #price { font-size: 32px; font-weight: 400; line-height: 1; color: var(--gold); text-shadow: 2px 2px 0 #000; display: inline-block; }
   #price.bump { animation: bump .35s ease-out; }
   .bar { height: 16px; margin-top: .45rem; padding: 3px 9px; background: linear-gradient(#2a1b0d, #2a1b0d) content-box, #e8d6ad;
     clip-path: polygon(0 50%, 8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%); }
   #bar { height: 100%; width: 0; background: linear-gradient(#d8705a, #a8403a 60%, #7a2a2a); transition: width .5s ease-out; }
   .meter { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; }
-  .meter b { min-width: 4rem; font-weight: 600; }
+  .meter b { min-width: 4rem; font-weight: 400; }
   .pips { display: flex; flex-wrap: wrap; gap: 2px; }
   .pip { width: 8px; height: 13px; background: var(--wood-dark); border: 2px solid var(--ink); transition: background .3s; }
   .pip.on { background: var(--gold); }
@@ -87,7 +90,7 @@
   .saywrap { position: absolute; right: 2%; top: 4%; width: 31%; transform: rotate(3deg);
     filter: drop-shadow(2px 0 0 #000) drop-shadow(-2px 0 0 #000) drop-shadow(0 2px 0 #000) drop-shadow(0 -2px 0 #000); }
   .saywrap.pop { animation: pop .3s ease-out; }
-  #say { padding: .8rem 1rem 2.2rem; color: var(--ink); font-size: .9rem; line-height: 1.35;
+  #say { padding: .8rem 1rem 2.2rem; color: var(--ink); font-size: 16px; line-height: 1.35;
     background: var(--parchment) repeating-linear-gradient(0deg, transparent 0 3px, rgba(139, 107, 58, .12) 3px 4px);
     clip-path: polygon(2% 4%, 40% 0%, 75% 4%, 97% 2%, 100% 40%, 98% 72%, 94% 83%, 60% 87%, 28% 85%, 8% 100%, 12% 84%, 3% 82%, 0% 55%, 1% 30%); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -95,10 +98,10 @@
   /* mood box: same wood and parchment as the rest of the game */
   .dbox { padding: .9rem 1.2rem; min-height: 5.4rem; background: var(--plank); color: var(--parchment);
     border: 4px solid var(--parchment); box-shadow: inset 0 0 0 3px var(--ink), 0 5px 0 rgba(0, 0, 0, .4);
-    font-size: 1.1rem; line-height: 1.55; letter-spacing: .02em; white-space: pre-line; }
-  #deck { margin: .6rem 0 0; color: var(--muted); font-size: .9rem; }
+    font-size: 16px; line-height: 1.55; letter-spacing: .02em; white-space: pre-line; }
+  #deck { margin: .6rem 0 0; color: var(--muted); font-size: 16px; }
 
-  #result { margin-top: 1.1rem; padding: .9rem 1rem; border: 3px solid var(--ink); font-weight: 600; font-size: 1.25rem; }
+  #result { margin-top: 1.1rem; padding: .9rem 1rem; border: 3px solid var(--ink); font-weight: 400; font-size: 32px; }
   #result:empty { display: none; }
   #result.won { background: var(--gold); color: var(--ink); }
   #result.lost { background: var(--seal); color: #fff; }
@@ -116,10 +119,10 @@
     background: var(--gold); border: 2px solid var(--ink); transform: rotate(45deg); }
   .card:hover:not(:disabled), .card:focus-visible { transform: translateY(-30px) rotate(0deg) scale(1.06); z-index: 5; box-shadow: inset 0 0 0 3px var(--ink), 0 12px 0 rgba(0, 0, 0, .4); }
   .card:disabled { opacity: .55; cursor: default; }
-  .card strong { position: absolute; top: .45rem; left: .6rem; right: .6rem; font-size: 1rem; font-weight: 600; text-transform: capitalize; text-align: left; }
+  .card strong { position: absolute; top: .45rem; left: .6rem; right: .6rem; font-size: 16px; font-weight: 400; text-transform: capitalize; text-align: left; }
   .cband { display: grid; place-items: center; margin: .2rem -.55rem; background: var(--parchment); clip-path: polygon(0 12%, 100% 0, 100% 88%, 0 100%); }
   .cband .px { width: 60px; height: 60px; }
-  .card small { font-size: .74rem; line-height: 1.25; color: #e8d6ad; }
+  .card small { font-size: 16px; line-height: 1.25; color: #e8d6ad; }
 
   @keyframes deal { from { opacity: 0; transform: translateY(70px) rotate(0deg); } }
   @keyframes pop { from { opacity: 0; transform: rotate(3deg) scale(.85); } }
@@ -147,22 +150,23 @@
   .claimbar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1.25rem; }
   #chain { margin: .6rem 0 0; overflow-wrap: anywhere; }
   .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .75rem; padding: 0; margin: 0; list-style: none; }
-  .slot { display: grid; justify-items: center; gap: .3rem; padding: .6rem .4rem; text-align: center; font-size: .9rem;
+  .slot { display: grid; justify-items: center; gap: .3rem; padding: .6rem .4rem; text-align: center; font-size: 16px;
     background: #2a1f2e; border: 4px solid #c9803a; box-shadow: inset 0 0 0 2px #7a4a22; }
   .slot .px { width: 48px; height: 48px; filter: brightness(0); opacity: .35; }
   .slot.owned { border-color: var(--gold); background: #3d2a3a; box-shadow: inset 0 0 0 2px #a8741d, 0 0 14px rgba(227, 167, 47, .45); }
   .slot.owned .px { filter: none; opacity: 1; }
   details { margin-top: 1.5rem; color: var(--muted); }
   summary { cursor: pointer; }
-  #log { font-size: .9rem; }
-  footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
+  #log { font-size: 16px; }
+  footer { margin-top: 2rem; font-size: 16px; color: var(--muted); overflow-wrap: anywhere; }
 
   @media (max-width: 700px) {
-    .menu h1 { font-size: 2.3rem; }
+    .logo-main { font-size: 48px; }
+    .logo-ribbon { font-size: 16px; padding: 4px 28px 6px; }
     .diffcards { grid-template-columns: 1fr 1fr; }
     .stagebox { margin-bottom: 0; display: grid; gap: .8rem; }
     .counter, .saywrap { position: static; width: auto; transform: none; }
-    .counter { order: 2; font-size: 1rem; }
+    .counter { order: 2; font-size: 16px; }
     .saywrap { order: 1; filter: none; }
     #say { clip-path: none; border: 3px solid var(--ink); padding: .7rem .9rem; }
     #hand { position: static; transform: none; flex-wrap: wrap; gap: .9rem; justify-content: center; order: 3; padding: .6rem .4rem 0; }
@@ -173,7 +177,7 @@
 
 <div class="wrap">
   <section id="menu" class="menu">
-    <h1>Bargain with Suue</h1>
+    <h1 class="logo"><span class="logo-main">Bargain</span><span class="logo-ribbon">with Suue</span></h1>
     <div class="menustage">
       <canvas id="backdrop" class="px" role="img" aria-label="A medieval town at sunset"></canvas>
       <div class="doorwrap" id="doorwrap"><div class="glow"></div><canvas id="door" class="px" role="img" aria-label="The shop door"></canvas></div>
@@ -220,6 +224,7 @@
   </section>
 
   <footer>
+    Font: Grape Soda by jeti (public domain / GPL / OFL).<br>
     Items are NFTs on KUB Mainnet:
     <a href="https://kubscan.com/address/0x5557483cE567b0030E941cEA7634D0F08F3dDEcF" target="_blank" rel="noopener">0x5557483cE567b0030E941cEA7634D0F08F3dDEcF</a>
   </footer>
