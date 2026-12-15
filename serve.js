@@ -4,12 +4,12 @@ const fs = require("fs");
 const path = require("path");
 
 const PORT = process.env.PORT || 8000; // set PORT=8001 if 8000 is taken
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".ttf": "font/ttf", ".mp3": "audio/mpeg" };
 
 http.createServer((req, res) => {
-  // basename blocks ../ tricks; only files next to this script are served
-  const name = path.basename(new URL(req.url, "http://x").pathname) || "index.html";
-  fs.readFile(path.join(__dirname, name), (err, data) => {
+  // basename blocks ../ tricks; only files next to this script (and in sounds/) are served
+  const url = new URL(req.url, "http://x").pathname, name = path.basename(url) || "index.html";
+  fs.readFile(path.join(__dirname, url.startsWith("/sounds/") ? "sounds" : "", name), (err, data) => {
     if (err) { res.statusCode = 404; return res.end("not found"); }
     res.setHeader("Content-Type", TYPES[path.extname(name)] || "text/plain");
     res.end(data);

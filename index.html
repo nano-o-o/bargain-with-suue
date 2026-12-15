@@ -148,6 +148,7 @@
   @keyframes clk { 40% { transform: scale(.92); filter: brightness(1.3); } }
   @keyframes shine { 30% { filter: brightness(1.8); } }
   .btn.clicked { animation: clk .25s ease-out; }
+  .mute { position: fixed; right: 12px; bottom: 12px; z-index: 20; padding: .25rem .8rem; }
   #bar.grow { animation: shine .6s; }
   #shop:not([hidden]) { animation: rise .5s ease-out; }
   .overlay:not([hidden]) { animation: fade .25s ease-out; }
@@ -246,6 +247,8 @@
   </footer>
 </div>
 
+<button class="btn quiet mute" id="mute" aria-pressed="false">Sound on</button>
+
 <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="picktitle" hidden>
   <div class="panel picker">
     <h2 id="picktitle">Choose your haggle</h2>
@@ -303,7 +306,7 @@ if (!Object.keys(ITEMS).every(validPick)) picks = randomPicks();
 
 // ---------- screens ----------
 function showMenu() { $("shop").hidden = true; $("menu").hidden = false; closePicker(); }
-function showShop() { lastSay = ""; lastPrice = ""; lastW = 0; busy = false; $("bar").style.width = "0%"; void $("bar").offsetWidth; $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
+function showShop() { lastStatus = "playing"; lastSay = ""; lastPrice = ""; lastW = 0; busy = false; $("bar").style.width = "0%"; void $("bar").offsetWidth; $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
 
 const FLAVOUR = { easy: "A gentle haggle.", normal: "Suue digs in her heels.", hard: "Suue guards every coin." };
 function drawPicker() {
@@ -354,11 +357,25 @@ function startTutorial() {
   maxPatience = state.patience;
   tutorial = true;
   dealMode = "all"; showShop(); draw();
+  sfx("voice-hello");
 }
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Sound effects and Suue's voice: mp3 files in sounds/ (see SOUNDS.md). A missing file stays silent.
+let muted = store.get("muted", false);
+const bank = {};
+function sfx(name) {
+  if (muted || bank[name] === false) return;
+  const a = bank[name] ??= Object.assign(new Audio(`sounds/${name}.mp3`), { onerror: () => { bank[name] = false; } });
+  a.currentTime = 0;
+  a.play().catch(() => {});
+}
+const showMute = () => { $("mute").textContent = muted ? "Sound off" : "Sound on"; $("mute").setAttribute("aria-pressed", String(muted)); };
+$("mute").onclick = () => { muted = !muted; store.set("muted", muted); showMute(); };
+showMute();
 // The door swings open, then the shop (or the difficulty cards) appears
 $("start").onclick = () => {
   const go = () => { $("menu").classList.remove("enter"); $("doorwrap").classList.remove("open"); $("start").disabled = false; store.get("tutorialDone", false) ? openPicker() : startTutorial(); };
+  sfx("door");
   if (reduced) return go();
   $("start").disabled = true;
   $("doorwrap").classList.add("open");
@@ -367,7 +384,7 @@ $("start").onclick = () => {
 };
 document.addEventListener("click", (e) => {
   const b = e.target.closest(".btn");
-  if (b && !b.disabled) { b.classList.remove("clicked"); void b.offsetWidth; b.classList.add("clicked"); }
+  if (b && !b.disabled) { sfx("click"); b.classList.remove("clicked"); void b.offsetWidth; b.classList.add("clicked"); }
 });
 $("menuBtn").onclick = showMenu;
 $("choose").onclick = openPicker;
@@ -424,13 +441,14 @@ const CARD_UI = {
   counteroffer: ["Name your coin.", [["price", "-4% price"], ["patience", "-1 patience"]]],
   "walk away": ["Turn for the door.", [["price", "-6% price"], ["patience", "-2 patience"]]],
 };
-let dealMode = "", busy = false, lastW = 0;
+let dealMode = "", busy = false, lastW = 0, lastStatus = "playing";
 // The card burns up, then the play resolves and a new card slides in
 function playIt(i, node) {
   if (busy) return;
   busy = true;
   node.classList.add("burn");
-  setTimeout(() => { state = playCard(state, i, tutorial ? calm : undefined); dealMode = "last"; busy = false; draw(); }, reduced ? 0 : 520);
+  sfx("burn");
+  setTimeout(() => { state = playCard(state, i, tutorial ? calm : undefined); dealMode = "last"; busy = false; draw(); sfx("slide"); }, reduced ? 0 : 520);
 }
 function draw() {
   const s = state;
@@ -439,6 +457,9 @@ function draw() {
   lastFace = face; lastItem = tutorial ? TUTORIAL_ICON : ITEM_ICONS[id]; renderStage();
   $("stage").setAttribute("aria-label", `Suue behind her counter, ${s.status === "playing" ? s.mood : s.status === "won" ? "pleased" : "annoyed"}`);
   $("goal").textContent = `${s.item.name}. Get it down to ${s.item.target} gold or less.`;
+  if (lastPrice !== "" && Number(lastPrice) > s.price) sfx("coins");
+  if (s.status !== lastStatus && s.status !== "playing") { sfx(s.status === "won" ? "win" : "lose"); setTimeout(() => sfx(s.status === "won" ? "voice-win" : "voice-lose"), 900); }
+  lastStatus = s.status;
   if (lastPrice !== "" && lastPrice !== String(s.price)) { $("price").classList.remove("bump"); void $("price").offsetWidth; $("price").classList.add("bump"); }
   lastPrice = $("price").textContent = s.price;
   const w = Math.max(0, Math.min(100, 100 * (s.item.price - s.price) / (s.item.price - s.item.target)));
