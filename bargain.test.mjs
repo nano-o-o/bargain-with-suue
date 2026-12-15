@@ -64,7 +64,7 @@ const square = (rows, w, h, label) => {
   for (const ch of rows.join("")) assert.ok(ch === "." || ch in PALETTE, `${label} uses unknown colour ${ch}`);
 };
 assert.equal(ITEM_ICONS.length, 12);
-ITEM_ICONS.forEach((m, i) => square(m, 10, 10, `item ${i}`));
+ITEM_ICONS.forEach((m, i) => square(m, 16, 16, `item ${i}`));
 for (const [card, m] of Object.entries(CARD_ICONS)) square(m, 10, 10, `card ${card}`);
 assert.equal(Object.keys(CARD_ICONS).length, 7);
 for (const face of new Set(Object.values(MOOD_FACE))) square(suue(face), 48, 54, `suue ${face}`);
@@ -75,6 +75,6 @@ let tut = tutorialGame();
 for (let i = 0; i < 5; i++) tut = playCard(tut, 0, calm);
 assert.equal(tut.status, "won");
 assert.deepEqual([tut.price, tut.patience], [78, 6]);
-square(TUTORIAL_ICON, 10, 10, "tutorial icon");
+square(TUTORIAL_ICON, 16, 16, "tutorial icon");
 
 console.log("all rule checks passed");

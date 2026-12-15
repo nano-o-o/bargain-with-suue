@@ -25,18 +25,22 @@
   .px { image-rendering: pixelated; display: block; }
   button { font: inherit; color: var(--ink); }
   .panel { background: var(--wood); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); padding: .9rem 1rem; }
-  .btn { background: var(--gold); border: 3px solid var(--ink); box-shadow: 0 4px 0 #8a5d10; padding: .45rem 1rem; font-weight: 600; cursor: pointer; }
+  .btn { background: linear-gradient(#c98a4a, #a86a34); color: #fff0c8; text-shadow: 2px 2px 0 #5a3414; letter-spacing: .04em; border: 3px solid var(--ink); border-radius: 5px;
+    box-shadow: inset 0 3px 0 #e7b878, inset 0 -3px 0 #7a4a22, 0 4px 0 #2a1808; padding: .45rem 1.1rem; font-weight: 600; cursor: pointer; }
   .btn:hover:not(:disabled) { transform: translateY(-1px); }
-  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #8a5d10; }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 3px 0 #e7b878, inset 0 -3px 0 #7a4a22, 0 1px 0 #2a1808; }
   .btn:disabled { opacity: .55; cursor: default; }
-  .btn.quiet { background: var(--parchment); box-shadow: 0 4px 0 var(--parchment-edge); }
+  .btn.quiet { background: linear-gradient(#efe0b8, #d3bd8a); color: var(--ink); text-shadow: none; box-shadow: inset 0 3px 0 #fff6dc, inset 0 -3px 0 #b09460, 0 4px 0 #2a1808; }
   :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   a { color: var(--gold); }
 
   /* main menu */
   .menu { display: grid; justify-items: center; gap: 1.25rem; text-align: center; padding: 1rem 0 2rem; }
   .menu h1 { font-size: 3rem; line-height: 1.05; }
-  #door { width: 240px; aspect-ratio: 48 / 62; height: auto; }
+  .menustage { position: relative; width: 100%; max-width: 780px; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); }
+  #backdrop { width: 100%; height: auto; aspect-ratio: 160 / 90; }
+  .menustage .doorwrap { position: absolute; left: 35%; width: 30%; bottom: 13.3%; }
+  #door { width: 100%; height: auto; aspect-ratio: 48 / 62; }
   .sign { font-size: 1.6rem; padding: .5rem 3rem; }
   .tag { margin: 0; color: var(--muted); max-width: 30rem; }
 
@@ -49,7 +53,7 @@
     background: var(--parchment); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--parchment-edge); }
   .diffcard:hover { transform: translateY(-3px); }
   .diffcard strong { font-size: 1.3rem; font-weight: 600; }
-  .diffcard canvas { width: 70px; height: 70px; }
+  .diffcard canvas { width: 80px; height: 80px; }
   .diffcard .iname { font-weight: 600; }
   .diffcard small { font-size: .88rem; line-height: 1.3; color: #5a4526; }
   .pickfoot { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; margin-top: 1.1rem; }
@@ -58,30 +62,41 @@
   /* shop */
   .shophead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
   .shophead h1 { font-size: 1.7rem; }
-  .stagebox { position: relative; }
+  .stagebox { position: relative; margin-bottom: 150px; }
   #stage { width: 100%; height: auto; aspect-ratio: 160 / 90; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); }
-  /* Suue's speech: torn-paper bubble over the scene, tail pointing at her */
-  .saywrap { position: absolute; left: 2%; top: 4%; width: 34%; transform: rotate(-3deg);
-    filter: drop-shadow(2px 0 0 #000) drop-shadow(-2px 0 0 #000) drop-shadow(0 2px 0 #000) drop-shadow(0 -2px 0 #000); }
-  #say { padding: .9rem 1.1rem 2.3rem; color: var(--ink); font-size: .92rem; line-height: 1.35;
-    background: var(--parchment) repeating-linear-gradient(0deg, transparent 0 3px, rgba(139, 107, 58, .12) 3px 4px);
-    clip-path: polygon(3% 6%, 25% 0%, 60% 4%, 98% 1%, 100% 40%, 97% 70%, 99% 82%, 90% 84%, 97% 100%, 72% 85%, 40% 87%, 6% 83%, 0% 55%, 2% 30%); }
-  /* Mood box: plain black rectangle, white frame, pixel text */
-  .dbox { margin-top: 1.1rem; padding: .9rem 1.2rem; min-height: 5.6rem; background: #000; border: 5px solid #fff; color: #fff;
-    font-size: 1.15rem; line-height: 1.55; letter-spacing: .02em; white-space: pre-line; }
-  .counter { margin-top: 1.1rem; }
+
+  /* the haggle: price, patience and trust sit over the scene, top left */
+  .counter { position: absolute; left: 2%; top: 4%; width: 34%; padding: .6rem .8rem; border: 3px solid var(--ink);
+    background: rgba(90, 58, 30, .93); box-shadow: 0 4px 0 rgba(0, 0, 0, .35); font-size: .88rem; line-height: 1.3; }
   #goal { margin: 0; }
-  .price { display: flex; align-items: baseline; gap: .75rem; margin-top: .4rem; }
-  #price { font-size: 3.2rem; font-weight: 600; line-height: 1; color: var(--gold); text-shadow: 3px 3px 0 #000; }
-  .bar { height: 14px; margin-top: .5rem; background: var(--wood-dark); border: 3px solid var(--ink); }
-  #bar { height: 100%; width: 0; background: var(--gold); }
-  .meter { display: flex; align-items: center; gap: .75rem; margin-top: .6rem; }
-  .meter b { min-width: 4.5rem; font-weight: 600; }
-  .pips { display: flex; flex-wrap: wrap; gap: 3px; }
-  .pip { width: 11px; height: 16px; background: var(--wood-dark); border: 2px solid var(--ink); }
+  .price { display: flex; align-items: baseline; gap: .5rem; margin-top: .2rem; }
+  #price { font-size: 2.2rem; font-weight: 600; line-height: 1; color: var(--gold); text-shadow: 2px 2px 0 #000; display: inline-block; }
+  #price.bump { animation: bump .35s ease-out; }
+  .bar { height: 16px; margin-top: .45rem; padding: 3px 9px; background: linear-gradient(#2a1b0d, #2a1b0d) content-box, #e8d6ad;
+    clip-path: polygon(0 50%, 8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%); }
+  #bar { height: 100%; width: 0; background: linear-gradient(#d8705a, #a8403a 60%, #7a2a2a); transition: width .5s ease-out; }
+  .meter { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; }
+  .meter b { min-width: 4rem; font-weight: 600; }
+  .pips { display: flex; flex-wrap: wrap; gap: 2px; }
+  .pip { width: 8px; height: 13px; background: var(--wood-dark); border: 2px solid var(--ink); transition: background .3s; }
   .pip.on { background: var(--gold); }
-  .gem { width: 18px; height: 18px; transform: rotate(45deg); margin: 0 4px; background: var(--wood-dark); border: 2px solid var(--ink); }
+  .gem { width: 13px; height: 13px; transform: rotate(45deg); margin: 0 3px; background: var(--wood-dark); border: 2px solid var(--ink); transition: background .3s; }
   .gem.on { background: #5fd0d0; }
+
+  /* Suue's speech: torn-paper bubble over the scene, tail pointing at her */
+  .saywrap { position: absolute; right: 2%; top: 4%; width: 31%; transform: rotate(3deg);
+    filter: drop-shadow(2px 0 0 #000) drop-shadow(-2px 0 0 #000) drop-shadow(0 2px 0 #000) drop-shadow(0 -2px 0 #000); }
+  .saywrap.pop { animation: pop .3s ease-out; }
+  #say { padding: .8rem 1rem 2.2rem; color: var(--ink); font-size: .9rem; line-height: 1.35;
+    background: var(--parchment) repeating-linear-gradient(0deg, transparent 0 3px, rgba(139, 107, 58, .12) 3px 4px);
+    clip-path: polygon(2% 4%, 40% 0%, 75% 4%, 97% 2%, 100% 40%, 98% 72%, 94% 83%, 60% 87%, 28% 85%, 8% 100%, 12% 84%, 3% 82%, 0% 55%, 1% 30%); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* mood box: same wood and parchment as the rest of the game */
+  .dbox { padding: .9rem 1.2rem; min-height: 5.4rem; background: var(--plank); color: var(--parchment);
+    border: 4px solid var(--parchment); box-shadow: inset 0 0 0 3px var(--ink), 0 5px 0 rgba(0, 0, 0, .4);
+    font-size: 1.1rem; line-height: 1.55; letter-spacing: .02em; white-space: pre-line; }
+  #deck { margin: .6rem 0 0; color: var(--muted); font-size: .9rem; }
 
   #result { margin-top: 1.1rem; padding: .9rem 1rem; border: 3px solid var(--ink); font-weight: 600; font-size: 1.25rem; }
   #result:empty { display: none; }
@@ -89,23 +104,53 @@
   #result.lost { background: var(--seal); color: #fff; }
   .after { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
 
-  #hand { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .9rem; margin-top: 1.5rem; }
-  .card { display: grid; gap: .35rem; justify-items: start; align-content: start; text-align: left; cursor: pointer; padding: .7rem;
-    background: var(--parchment); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--parchment-edge); }
-  .card:hover:not(:disabled) { transform: translateY(-3px); }
-  .card:disabled { opacity: .5; cursor: default; }
-  .card .px { width: 40px; height: 40px; }
-  .card strong { font-size: 1.15rem; font-weight: 600; text-transform: capitalize; }
-  .card small { font-size: .9rem; line-height: 1.3; color: #5a4526; }
-  #deck { margin: 1rem 0 0; color: var(--muted); }
+  /* the hand: tall cards fanned across the bottom of the scene */
+  #hand { position: absolute; left: 50%; bottom: -135px; transform: translateX(-50%); display: flex; justify-content: center; width: 100%; pointer-events: none; }
+  .card { --rot: 0deg; --drop: 0px; position: relative; flex: none; width: 140px; aspect-ratio: 2 / 3; margin: 0 -2px; padding: 1.55rem .55rem .5rem;
+    display: grid; grid-template-rows: auto 1fr auto; gap: .25rem; text-align: center; cursor: pointer; pointer-events: auto; color: var(--parchment);
+    background: linear-gradient(160deg, #4a2e17, #2b1a10); border: 3px solid var(--parchment);
+    box-shadow: inset 0 0 0 3px var(--ink), 0 7px 0 rgba(0, 0, 0, .45); border-radius: 6px;
+    transform: translateY(var(--drop)) rotate(var(--rot)); transition: transform .15s, box-shadow .15s;
+    animation: deal .35s ease-out backwards; animation-delay: calc(var(--i) * 60ms); }
+  .card::before { content: ""; position: absolute; top: -11px; left: 50%; width: 14px; height: 14px; margin-left: -7px;
+    background: var(--gold); border: 2px solid var(--ink); transform: rotate(45deg); }
+  .card:hover:not(:disabled), .card:focus-visible { transform: translateY(-30px) rotate(0deg) scale(1.06); z-index: 5; box-shadow: inset 0 0 0 3px var(--ink), 0 12px 0 rgba(0, 0, 0, .4); }
+  .card:disabled { opacity: .55; cursor: default; }
+  .card strong { position: absolute; top: .45rem; left: .6rem; right: .6rem; font-size: 1rem; font-weight: 600; text-transform: capitalize; text-align: left; }
+  .cband { display: grid; place-items: center; margin: .2rem -.55rem; background: var(--parchment); clip-path: polygon(0 12%, 100% 0, 100% 88%, 0 100%); }
+  .cband .px { width: 60px; height: 60px; }
+  .card small { font-size: .74rem; line-height: 1.25; color: #e8d6ad; }
+
+  @keyframes deal { from { opacity: 0; transform: translateY(70px) rotate(0deg); } }
+  @keyframes pop { from { opacity: 0; transform: rotate(3deg) scale(.85); } }
+  @keyframes bump { 40% { transform: scale(1.25); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes bob { 50% { transform: translateY(-6px); } }
+  .menu h1 { animation: rise .8s ease-out backwards; }
+  .menustage { animation: rise .8s .15s ease-out backwards; }
+  .sign { animation: rise .8s .35s ease-out backwards, bob 2.4s 1.5s ease-in-out infinite; }
+  .tag { animation: rise .8s .5s ease-out backwards; }
+  #shop:not([hidden]) { animation: rise .5s ease-out; }
+  .overlay:not([hidden]) { animation: fade .25s ease-out; }
+  .diffcard { animation: rise .4s ease-out backwards; animation-delay: calc(var(--i) * 80ms); }
+  @keyframes fade { from { opacity: 0; } }
+
+  /* door: the leaf swings open on its left hinge, light spills out from behind it */
+  .doorwrap { position: relative; perspective: 700px; }
+  .glow { position: absolute; left: 4%; right: 4%; top: 4%; bottom: 6%; border-radius: 50% 50% 0 0 / 26% 26% 0 0;
+    background: radial-gradient(circle at 50% 60%, #fff2b8, #f0b24a 45%, #8a4a1a); opacity: 0; transition: opacity .4s; }
+  .doorwrap.open .glow { opacity: 1; }
+  .doorwrap canvas { position: relative; transform-origin: left center; transition: transform .8s ease-in; animation-fill-mode: both; }
+  .doorwrap.open canvas { transform: rotateY(-100deg); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
   .claimbar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1.25rem; }
   #chain { margin: .6rem 0 0; overflow-wrap: anywhere; }
   .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .75rem; padding: 0; margin: 0; list-style: none; }
   .slot { display: grid; justify-items: center; gap: .3rem; padding: .6rem .4rem; text-align: center; font-size: .9rem;
-    background: var(--wood-dark); border: 3px solid var(--ink); }
-  .slot .px { width: 50px; height: 50px; filter: brightness(0); opacity: .35; }
-  .slot.owned { border-color: var(--gold); background: var(--wood); }
+    background: #2a1f2e; border: 4px solid #c9803a; box-shadow: inset 0 0 0 2px #7a4a22; }
+  .slot .px { width: 48px; height: 48px; filter: brightness(0); opacity: .35; }
+  .slot.owned { border-color: var(--gold); background: #3d2a3a; box-shadow: inset 0 0 0 2px #a8741d, 0 0 14px rgba(227, 167, 47, .45); }
   .slot.owned .px { filter: none; opacity: 1; }
   details { margin-top: 1.5rem; color: var(--muted); }
   summary { cursor: pointer; }
@@ -113,18 +158,26 @@
   footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
 
   @media (max-width: 700px) {
-    .saywrap { position: static; width: auto; transform: none; margin-top: .9rem; filter: none; }
-    #say { clip-path: none; border: 3px solid var(--ink); padding: .7rem .9rem; }
     .menu h1 { font-size: 2.3rem; }
     .diffcards { grid-template-columns: 1fr 1fr; }
-    #price { font-size: 2.6rem; }
+    .stagebox { margin-bottom: 0; display: grid; gap: .8rem; }
+    .counter, .saywrap { position: static; width: auto; transform: none; }
+    .counter { order: 2; font-size: 1rem; }
+    .saywrap { order: 1; filter: none; }
+    #say { clip-path: none; border: 3px solid var(--ink); padding: .7rem .9rem; }
+    #hand { position: static; transform: none; flex-wrap: wrap; gap: .9rem; justify-content: center; order: 3; padding: .6rem .4rem 0; }
+    .card { width: 44%; margin: 0; transform: none; }
+    .dbox { margin-top: 1.1rem; }
   }
 </style>
 
 <div class="wrap">
   <section id="menu" class="menu">
     <h1>Bargain with Suue</h1>
-    <canvas id="door" class="px" role="img" aria-label="The shop door"></canvas>
+    <div class="menustage">
+      <canvas id="backdrop" class="px" role="img" aria-label="A medieval town at sunset"></canvas>
+      <div class="doorwrap" id="doorwrap"><div class="glow"></div><canvas id="door" class="px" role="img" aria-label="The shop door"></canvas></div>
+    </div>
     <button class="btn sign" id="start">Start</button>
     <p class="tag">Haggle the price down before her patience runs out. Win the item, then keep it on KUB.</p>
   </section>
@@ -136,25 +189,23 @@
     </div>
     <div class="stagebox">
       <canvas id="stage" class="px" role="img" aria-label="Suue behind her counter"></canvas>
-      <div class="saywrap"><div id="say" aria-live="polite"></div></div>
+      <div class="panel counter">
+        <p id="goal"></p>
+        <div class="price" aria-live="polite"><span id="price"></span><span>gold</span></div>
+        <div class="bar" aria-hidden="true"><div id="bar"></div></div>
+        <div class="meter"><b>Patience</b><div class="pips" id="patience" role="img"></div></div>
+        <div class="meter"><b>Trust</b><div class="pips" id="trust" role="img"></div></div>
+      </div>
+      <div class="saywrap" id="saywrap"><div id="say"></div></div>
+      <div id="hand" role="group" aria-label="Your hand"></div>
     </div>
-    <div class="dbox" id="mood"></div>
-
-    <div class="panel counter">
-      <p id="goal"></p>
-      <div class="price" aria-live="polite"><span id="price"></span><span>gold</span></div>
-      <div class="bar" aria-hidden="true"><div id="bar"></div></div>
-      <div class="meter"><b>Patience</b><div class="pips" id="patience" role="img"></div></div>
-      <div class="meter"><b>Trust</b><div class="pips" id="trust" role="img"></div></div>
-    </div>
+    <div class="dbox" id="mood" aria-live="polite"></div>
+    <p id="deck"></p>
     <div id="result" role="status"></div>
     <div class="after" id="after" hidden>
       <button class="btn" id="again">Play again</button>
       <button class="btn quiet" id="choose">Choose a difficulty</button>
     </div>
-
-    <div id="hand" role="group" aria-label="Your hand"></div>
-    <p id="deck"></p>
 
     <div class="claimbar">
       <button class="btn" id="claim" hidden>Claim as NFT on KUB Mainnet</button>
@@ -188,7 +239,7 @@
 
 <script type="module">
 import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard, tutorialGame } from "./bargain.js";
-import { ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, drawStage, drawDoor, sprite } from "./art.js";
+import { ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, drawStage, drawDoor, drawBackdrop, sprite } from "./art.js";
 
 // BargainItems on KUB Mainnet (chain 96)
 const CONTRACT = "0x5557483cE567b0030E941cEA7634D0F08F3dDEcF";
@@ -210,7 +261,7 @@ const el = (tag, props = {}, ...kids) => {
   node.append(...kids);
   return node;
 };
-let state, maxPatience, tutorial = false, lastDiff = "easy", contract, account;
+let bob = 0, lastFace, lastItem, state, maxPatience, tutorial = false, lastDiff = "easy", contract, account;
 
 // ---------- saved in this browser: tutorial done, today's free rerolls, the offered items ----------
 const store = {
@@ -231,7 +282,7 @@ if (!Object.keys(ITEMS).every(validPick)) picks = randomPicks();
 
 // ---------- screens ----------
 function showMenu() { $("shop").hidden = true; $("menu").hidden = false; closePicker(); }
-function showShop() { $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
+function showShop() { lastSay = ""; lastPrice = ""; $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
 
 const FLAVOUR = { easy: "A gentle haggle.", normal: "Suue digs in her heels.", hard: "Suue guards every coin." };
 function drawPicker() {
@@ -243,7 +294,7 @@ function drawPicker() {
         text: `${FLAVOUR[d]} Price falls ${need}%, patience ${patience}.` };
     }),
   ];
-  $("cards").replaceChildren(...cards.map((c) => el("button", { className: "diffcard",
+  $("cards").replaceChildren(...cards.map((c, i) => el("button", { className: "diffcard", style: `--i:${i}`,
     onclick: () => (c.key === "tutorial" ? startTutorial() : startMatch(c.key)) },
     el("strong", { textContent: c.title }), sprite(c.icon), el("span", { className: "iname", textContent: c.name }),
     el("small", { textContent: c.text }))));
@@ -283,7 +334,14 @@ function startTutorial() {
   tutorial = true;
   showShop(); draw();
 }
-$("start").onclick = () => (store.get("tutorialDone", false) ? openPicker() : startTutorial());
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// The door swings open, then the shop (or the difficulty cards) appears
+$("start").onclick = () => {
+  const go = () => { $("doorwrap").classList.remove("open"); store.get("tutorialDone", false) ? openPicker() : startTutorial(); };
+  if (reduced) return go();
+  $("doorwrap").classList.add("open");
+  setTimeout(go, 850);
+};
 $("menuBtn").onclick = showMenu;
 $("choose").onclick = openPicker;
 $("again").onclick = () => (tutorial ? startTutorial() : startMatch(lastDiff));
@@ -315,21 +373,37 @@ function suueLine(s) {
 // ---------- drawing the shop ----------
 const pips = (n, max, cls) => Array.from({ length: max }, (_, i) => el("span", { className: `${cls}${i < n ? " on" : ""}` }));
 
+// Text types out letter by letter; screen readers get the whole line at once
+let typers = new Map();
+function say(node, text) {
+  clearInterval(typers.get(node));
+  const shown = el("span", { ariaHidden: "true" });
+  node.replaceChildren(el("span", { className: "sr", textContent: text }), shown);
+  if (reduced) { shown.textContent = text; return; }
+  let n = 0;
+  typers.set(node, setInterval(() => { shown.textContent = text.slice(0, ++n); if (n >= text.length) clearInterval(typers.get(node)); }, 18));
+}
+let lastSay = "", lastPrice = "";
+function renderStage() { drawStage($("stage"), lastFace, lastItem, bob); }
+setInterval(() => { if (!$("shop").hidden && lastFace) { bob = bob ? 0 : 1; renderStage(); } }, 700);
+
 function draw() {
   const s = state;
   const id = ITEM_NAMES.indexOf(s.item.name);
   const face = s.status === "won" ? "happy" : s.status === "lost" ? "annoyed" : MOOD_FACE[s.mood];
-  drawStage($("stage"), face, tutorial ? TUTORIAL_ICON : ITEM_ICONS[id]);
+  lastFace = face; lastItem = tutorial ? TUTORIAL_ICON : ITEM_ICONS[id]; renderStage();
   $("stage").setAttribute("aria-label", `Suue behind her counter, ${s.status === "playing" ? s.mood : s.status === "won" ? "pleased" : "annoyed"}`);
   $("goal").textContent = `${s.item.name}. Get it down to ${s.item.target} gold or less.`;
-  $("price").textContent = s.price;
+  if (lastPrice !== "" && lastPrice !== String(s.price)) { $("price").classList.remove("bump"); void $("price").offsetWidth; $("price").classList.add("bump"); }
+  lastPrice = $("price").textContent = s.price;
   $("bar").style.width = Math.max(0, Math.min(100, 100 * (s.item.price - s.price) / (s.item.price - s.item.target))) + "%";
   $("patience").replaceChildren(...pips(Math.max(0, s.patience), maxPatience, "pip"));
   $("patience").setAttribute("aria-label", `${Math.max(0, s.patience)} of ${maxPatience}`);
   $("trust").replaceChildren(...pips(s.trust, 3, "gem"));
   $("trust").setAttribute("aria-label", `${s.trust} of 3`);
-  $("say").textContent = suueLine(s);
-  $("mood").textContent = s.status !== "playing" ? "* The haggling is over." : `* ${MOOD_HINT[s.mood]}\n* Next turn: ${MOOD_HINT[s.next]}`;
+  const line = suueLine(s);
+  if (line !== lastSay) { lastSay = line; say($("say"), line); $("saywrap").classList.remove("pop"); void $("saywrap").offsetWidth; $("saywrap").classList.add("pop"); }
+  say($("mood"), s.status !== "playing" ? "* The haggling is over." : `* ${MOOD_HINT[s.mood]}\n* Next turn: ${MOOD_HINT[s.next]}`);
   $("deck").textContent = `Cards left in deck: ${s.deck.length}`;
   $("result").className = s.status === "playing" ? "" : s.status;
   $("result").textContent = { won: tutorial ? "Lesson complete! The tutorial item is only for practice." : `Sold! The ${s.item.name} is yours for ${s.price} gold.`,
@@ -337,10 +411,11 @@ function draw() {
   $("claim").hidden = s.status !== "won" || tutorial;
   $("after").hidden = s.status === "playing";
   if (tutorial && s.status === "won") store.set("tutorialDone", true);
+  const mid = (s.hand.length - 1) / 2;
   $("hand").replaceChildren(...s.hand.map((card, i) => el("button", {
-    className: "card", disabled: s.status !== "playing",
+    className: "card", disabled: s.status !== "playing", style: `--i:${i};--rot:${(i - mid) * 5}deg;--drop:${Math.abs(i - mid) * 7}px`,
     onclick: () => { state = playCard(state, i, tutorial ? calm : undefined); draw(); },
-  }, sprite(CARD_ICONS[card]), el("strong", { textContent: card }), el("small", { textContent: CARD_HELP[card] }))));
+  }, el("strong", { textContent: card }), el("span", { className: "cband" }, sprite(CARD_ICONS[card])), el("small", { textContent: CARD_HELP[card] }))));
   $("log").replaceChildren(...s.log.map((t) => el("li", { textContent: t })));
 }
 
@@ -391,5 +466,6 @@ $("claim").onclick = () => run("Confirm in MetaMask, then wait a few seconds..."
 });
 
 drawDoor($("door"));
+drawBackdrop($("backdrop"));
 </script>
 </html>
