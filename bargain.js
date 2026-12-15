@@ -91,3 +91,15 @@ export function playCard(state, index, rng = Math.random) {
   }
   return s;
 }
+
+// The tutorial: a fixed hand, a lonely mood on turn 2 and a practice item, so Suue can talk the player through it.
+// Play it with an rng that always returns 0 so later moods stay calm.
+export function tutorialGame() {
+  const s = newGame("Healing potion", 100, "easy");
+  return {
+    ...s, item: { name: "Healing potion", price: 100, target: 80 }, patience: 12,
+    hand: ["small talk", "small talk", "plead", "counteroffer"],
+    deck: ["walk away", "walk away", "counteroffer", "walk away", "aggressive", "small talk", "plead"],
+    mood: "calm", next: "lonely",
+  };
+}

@@ -13,6 +13,7 @@
     --gold: #e3a72f; --seal: #a8322a; --muted: #b9a37c;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0; padding: 1.5rem 1rem 3rem; color: #f3e6c6;
     font: 400 1.05rem/1.45 "Pixelify Sans", system-ui, sans-serif;
@@ -21,35 +22,51 @@
   .wrap { max-width: 780px; margin: 0 auto; }
   h1 { margin: 0; font-size: 2.4rem; font-weight: 600; color: var(--gold); text-shadow: 3px 3px 0 #000; }
   h2 { margin: 2rem 0 .75rem; font-size: 1.4rem; font-weight: 600; color: var(--gold); }
-  .tag { margin: .25rem 0 1.25rem; color: var(--muted); }
-  .panel { background: var(--wood); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); padding: .9rem 1rem; }
   .px { image-rendering: pixelated; display: block; }
-  button, select { font: inherit; color: var(--ink); }
-  select { background: var(--parchment); border: 3px solid var(--ink); padding: .35rem .5rem; }
+  button { font: inherit; color: var(--ink); }
+  .panel { background: var(--wood); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); padding: .9rem 1rem; }
   .btn { background: var(--gold); border: 3px solid var(--ink); box-shadow: 0 4px 0 #8a5d10; padding: .45rem 1rem; font-weight: 600; cursor: pointer; }
-  .btn:hover { transform: translateY(-1px); }
-  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a5d10; }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #8a5d10; }
+  .btn:disabled { opacity: .55; cursor: default; }
   .btn.quiet { background: var(--parchment); box-shadow: 0 4px 0 var(--parchment-edge); }
   :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  a { color: var(--gold); }
 
-  .setup { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; }
-  .setup label { display: flex; align-items: center; gap: .5rem; }
+  /* main menu */
+  .menu { display: grid; justify-items: center; gap: 1.25rem; text-align: center; padding: 1rem 0 2rem; }
+  .menu h1 { font-size: 3rem; line-height: 1.05; }
+  #door { width: 240px; aspect-ratio: 48 / 62; height: auto; }
+  .sign { font-size: 1.6rem; padding: .5rem 3rem; }
+  .tag { margin: 0; color: var(--muted); max-width: 30rem; }
 
-  .scene { display: grid; grid-template-columns: 210px 1fr; gap: 1.25rem; margin-top: 1.25rem; }
-  .npc { text-align: center; }
-  .wall { background: #6d4a2a; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); padding: .75rem .5rem 0; }
-  #suue { width: 160px; height: 192px; margin: 0 auto; }
-  .bubble { position: relative; margin-top: 1rem; padding: .6rem .75rem; text-align: left; color: var(--ink);
+  /* difficulty overlay */
+  .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; overflow: auto; background: rgba(10, 5, 2, .8); }
+  .picker { width: 100%; max-width: 880px; }
+  .picker h2 { margin: 0 0 .75rem; }
+  .diffcards { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; }
+  .diffcard { display: grid; justify-items: center; align-content: start; gap: .5rem; padding: .8rem .6rem; text-align: center; cursor: pointer;
+    background: var(--parchment); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--parchment-edge); }
+  .diffcard:hover { transform: translateY(-3px); }
+  .diffcard strong { font-size: 1.3rem; font-weight: 600; }
+  .diffcard canvas { width: 70px; height: 70px; }
+  .diffcard .iname { font-weight: 600; }
+  .diffcard small { font-size: .88rem; line-height: 1.3; color: #5a4526; }
+  .pickfoot { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; margin-top: 1.1rem; }
+  #rerollnote { color: var(--muted); }
+
+  /* shop */
+  .shophead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
+  .shophead h1 { font-size: 1.7rem; }
+  #stage { width: 100%; height: auto; aspect-ratio: 112 / 63; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); }
+  .bubble { position: relative; margin-top: 1.1rem; padding: .7rem .9rem; color: var(--ink);
     background: var(--parchment); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--parchment-edge); }
-  .bubble::before { content: ""; position: absolute; top: -11px; left: 50%; margin-left: -8px; width: 13px; height: 13px;
+  .bubble::before { content: ""; position: absolute; top: -11px; left: 2.5rem; width: 13px; height: 13px;
     background: var(--parchment); border-left: 3px solid var(--ink); border-top: 3px solid var(--ink); transform: rotate(45deg); }
-  #next { margin: .6rem 0 0; font-size: .9rem; color: var(--muted); text-align: left; }
-
-  .counter { display: grid; gap: 1rem; align-content: start; }
-  .item { display: flex; gap: 1rem; align-items: center; }
-  #itemicon { width: 80px; height: 80px; flex: none; background: var(--wood-dark); border: 3px solid var(--ink); padding: 6px; }
+  #next { margin: .6rem 0 0; font-size: .92rem; color: var(--muted); }
+  .counter { margin-top: 1.1rem; }
   #goal { margin: 0; }
-  .price { display: flex; align-items: baseline; gap: .75rem; }
+  .price { display: flex; align-items: baseline; gap: .75rem; margin-top: .4rem; }
   #price { font-size: 3.2rem; font-weight: 600; line-height: 1; color: var(--gold); text-shadow: 3px 3px 0 #000; }
   .bar { height: 14px; margin-top: .5rem; background: var(--wood-dark); border: 3px solid var(--ink); }
   #bar { height: 100%; width: 0; background: var(--gold); }
@@ -61,10 +78,11 @@
   .gem { width: 18px; height: 18px; transform: rotate(45deg); margin: 0 4px; background: var(--wood-dark); border: 2px solid var(--ink); }
   .gem.on { background: #5fd0d0; }
 
+  #result { margin-top: 1.1rem; padding: .9rem 1rem; border: 3px solid var(--ink); font-weight: 600; font-size: 1.25rem; }
   #result:empty { display: none; }
-  #result { padding: .9rem 1rem; border: 3px solid var(--ink); font-weight: 600; font-size: 1.25rem; }
   #result.won { background: var(--gold); color: var(--ink); }
   #result.lost { background: var(--seal); color: #fff; }
+  .after { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
 
   #hand { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .9rem; margin-top: 1.5rem; }
   .card { display: grid; gap: .35rem; justify-items: start; align-content: start; text-align: left; cursor: pointer; padding: .7rem;
@@ -88,67 +106,58 @@
   summary { cursor: pointer; }
   #log { font-size: .9rem; }
   footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
-  a { color: var(--gold); }
 
-  @media (max-width: 640px) {
-    h1 { font-size: 1.9rem; }
-    .scene { grid-template-columns: 1fr; }
-    .npc { display: grid; grid-template-columns: 120px 1fr; gap: .75rem; text-align: left; align-items: start; }
-    #suue { width: 100px; height: 120px; }
-    .bubble { margin-top: 0; }
-    .bubble::before { display: none; }
-    #next { grid-column: 1 / -1; margin: 0; }
+  @media (max-width: 700px) {
+    .menu h1 { font-size: 2.3rem; }
+    .diffcards { grid-template-columns: 1fr 1fr; }
     #price { font-size: 2.6rem; }
   }
 </style>
 
 <div class="wrap">
-  <h1>Bargain with Suue</h1>
-  <p class="tag">Haggle the price down before her patience runs out. Win the item, then keep it on KUB.</p>
+  <section id="menu" class="menu">
+    <h1>Bargain with Suue</h1>
+    <canvas id="door" class="px" role="img" aria-label="The shop door"></canvas>
+    <button class="btn sign" id="start">Start</button>
+    <p class="tag">Haggle the price down before her patience runs out. Win the item, then keep it on KUB.</p>
+  </section>
 
-  <div class="panel setup">
-    <label>Difficulty <select id="diff"></select></label>
-    <label>Item <select id="item"></select></label>
-    <button class="btn" id="new">New match</button>
-  </div>
+  <section id="shop" hidden>
+    <div class="shophead">
+      <h1>Suue's shop</h1>
+      <button class="btn quiet" id="menuBtn">Menu</button>
+    </div>
+    <canvas id="stage" class="px" role="img" aria-label="Suue behind her counter"></canvas>
+    <div class="bubble" id="mood" aria-live="polite"></div>
+    <p id="next"></p>
 
-  <div class="scene">
-    <div class="npc">
-      <div class="wall"><canvas id="suue" class="px" role="img" aria-label="Suue"></canvas></div>
-      <div class="bubble" id="mood" aria-live="polite"></div>
-      <p id="next"></p>
+    <div class="panel counter">
+      <p id="goal"></p>
+      <div class="price" aria-live="polite"><span id="price"></span><span>gold</span></div>
+      <div class="bar" aria-hidden="true"><div id="bar"></div></div>
+      <div class="meter"><b>Patience</b><div class="pips" id="patience" role="img"></div></div>
+      <div class="meter"><b>Trust</b><div class="pips" id="trust" role="img"></div></div>
+    </div>
+    <div id="result" role="status"></div>
+    <div class="after" id="after" hidden>
+      <button class="btn" id="again">Play again</button>
+      <button class="btn quiet" id="choose">Choose a difficulty</button>
     </div>
 
-    <div class="counter">
-      <div class="panel">
-        <div class="item">
-          <canvas id="itemicon" class="px" aria-hidden="true"></canvas>
-          <p id="goal"></p>
-        </div>
-        <div class="price" aria-live="polite">
-          <span id="price"></span><span>gold</span>
-        </div>
-        <div class="bar" aria-hidden="true"><div id="bar"></div></div>
-        <div class="meter"><b>Patience</b><div class="pips" id="patience" role="img"></div></div>
-        <div class="meter"><b>Trust</b><div class="pips" id="trust" role="img"></div></div>
-      </div>
-      <div id="result" role="status"></div>
+    <div id="hand" role="group" aria-label="Your hand"></div>
+    <p id="deck"></p>
+
+    <div class="claimbar">
+      <button class="btn" id="claim" hidden>Claim as NFT on KUB Mainnet</button>
+      <button class="btn quiet" id="collect">Show my collection</button>
     </div>
-  </div>
+    <p id="chain" role="status"></p>
 
-  <div id="hand" role="group" aria-label="Your hand"></div>
-  <p id="deck"></p>
+    <h2>Your collection</h2>
+    <ul class="slots" id="coll"></ul>
 
-  <div class="claimbar">
-    <button class="btn" id="claim" hidden>Claim as NFT on KUB Mainnet</button>
-    <button class="btn quiet" id="collect">Show my collection</button>
-  </div>
-  <p id="chain" role="status"></p>
-
-  <h2>Your collection</h2>
-  <ul class="slots" id="coll"></ul>
-
-  <details><summary>Match log</summary><ol id="log"></ol></details>
+    <details><summary>Match log</summary><ol id="log"></ol></details>
+  </section>
 
   <footer>
     Items are NFTs on KUB Mainnet:
@@ -156,9 +165,21 @@
   </footer>
 </div>
 
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="picktitle" hidden>
+  <div class="panel picker">
+    <h2 id="picktitle">Choose your haggle</h2>
+    <div class="diffcards" id="cards"></div>
+    <div class="pickfoot">
+      <button class="btn" id="reroll">Randomize items</button>
+      <span id="rerollnote"></span>
+      <button class="btn quiet" id="closepick">Back</button>
+    </div>
+  </div>
+</div>
+
 <script type="module">
-import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard } from "./bargain.js";
-import { ITEM_ICONS, CARD_ICONS, MOOD_FACE, suue, paint, sprite } from "./art.js";
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard, tutorialGame } from "./bargain.js";
+import { ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, drawStage, drawDoor, sprite } from "./art.js";
 
 // BargainItems on KUB Mainnet (chain 96)
 const CONTRACT = "0x5557483cE567b0030E941cEA7634D0F08F3dDEcF";
@@ -180,24 +201,107 @@ const el = (tag, props = {}, ...kids) => {
   node.append(...kids);
   return node;
 };
-let state, maxPatience, contract, account;
+let state, maxPatience, tutorial = false, lastDiff = "easy", contract, account;
 
-for (const [d, { patience }] of Object.entries(DIFFICULTY)) $("diff").add(new Option(`${d} (patience ${patience})`, d));
-function fillItems() {
-  $("item").replaceChildren(...ITEMS[$("diff").value].map(([name, price], i) => new Option(`${name} (${price} gold)`, i)));
+// ---------- saved in this browser: tutorial done, today's free rerolls, the offered items ----------
+const store = {
+  get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode: nothing is saved */ } },
+};
+const FREE_REROLLS = 3;
+const today = () => new Date().toLocaleDateString("en-CA"); // local date, so it resets at the player's midnight
+const rerollsUsed = () => { const r = store.get("rerolls", {}); return r.day === today() ? r.used : 0; };
+const randomPicks = (prev) => Object.fromEntries(Object.keys(ITEMS).map((d) => {
+  let i;
+  do { i = Math.floor(Math.random() * ITEMS[d].length); } while (prev && i === prev[d] && ITEMS[d].length > 1);
+  return [d, i];
+}));
+let picks = store.get("picks", null) ?? randomPicks();
+const validPick = (d) => Number.isInteger(picks[d]) && picks[d] >= 0 && picks[d] < ITEMS[d].length;
+if (!Object.keys(ITEMS).every(validPick)) picks = randomPicks();
+
+// ---------- screens ----------
+function showMenu() { $("shop").hidden = true; $("menu").hidden = false; closePicker(); }
+function showShop() { $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
+
+const FLAVOUR = { easy: "A gentle haggle.", normal: "Suue digs in her heels.", hard: "Suue guards every coin." };
+function drawPicker() {
+  const cards = [
+    { key: "tutorial", title: "Tutorial", icon: TUTORIAL_ICON, name: "Healing potion", text: "Learn the cards with Suue. A practice item, not an NFT." },
+    ...Object.entries(DIFFICULTY).map(([d, { patience, need }]) => {
+      const name = ITEMS[d][picks[d]][0];
+      return { key: d, title: d[0].toUpperCase() + d.slice(1), icon: ITEM_ICONS[ITEM_NAMES.indexOf(name)], name,
+        text: `${FLAVOUR[d]} Price falls ${need}%, patience ${patience}.` };
+    }),
+  ];
+  $("cards").replaceChildren(...cards.map((c) => el("button", { className: "diffcard",
+    onclick: () => (c.key === "tutorial" ? startTutorial() : startMatch(c.key)) },
+    el("strong", { textContent: c.title }), sprite(c.icon), el("span", { className: "iname", textContent: c.name }),
+    el("small", { textContent: c.text }))));
+  const left = FREE_REROLLS - rerollsUsed();
+  $("reroll").disabled = left <= 0;
+  $("rerollnote").textContent = left > 0 ? `${left} free ${left === 1 ? "try" : "tries"} left today` : "No free tries left. Come back tomorrow.";
 }
-$("diff").onchange = fillItems;
-fillItems();
+function openPicker() {
+  $("overlay").hidden = false;
+  drawPicker();
+  $("cards").querySelector("button").focus();
+}
+function closePicker() { $("overlay").hidden = true; }
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("overlay").hidden) closePicker(); });
+$("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) closePicker(); });
+$("closepick").onclick = closePicker;
+$("reroll").onclick = () => {
+  if (rerollsUsed() >= FREE_REROLLS) return;
+  picks = randomPicks(picks);
+  store.set("picks", picks);
+  store.set("rerolls", { day: today(), used: rerollsUsed() + 1 });
+  drawPicker();
+};
 
+// ---------- starting a match ----------
+const calm = () => 0; // the tutorial keeps every mood after the scripted ones calm
+function startMatch(diff) {
+  const [name, price] = ITEMS[diff][picks[diff]];
+  state = newGame(name, price, diff);
+  maxPatience = state.patience;
+  tutorial = false; lastDiff = diff;
+  showShop(); draw();
+}
+function startTutorial() {
+  state = tutorialGame();
+  maxPatience = state.patience;
+  tutorial = true;
+  showShop(); draw();
+}
+$("start").onclick = () => (store.get("tutorialDone", false) ? openPicker() : startTutorial());
+$("menuBtn").onclick = showMenu;
+$("choose").onclick = openPicker;
+$("again").onclick = () => (tutorial ? startTutorial() : startMatch(lastDiff));
+
+// Suue's lines in the tutorial, by how many cards have been played
+const TUTOR = [
+  "Welcome, traveller. Haggling is a duel of wits. Every card costs my patience, and you win when the price falls to 80 gold. Begin with small talk: it builds trust.",
+  "Good. I am lonely today, as my mood shows, so small talk earns double trust. Play it again.",
+  "Trust is full, and three is the most there is. Now plead: the more trust you hold, the harder it strikes, and it spends all of it.",
+  "See how the price fell? Counteroffer and walk away are steady cuts. Keep at it until it reaches 80 gold.",
+];
+function suueLine(s) {
+  if (s.status === "won") return tutorial ? "You have the knack. Now choose how bold you are." : "Hmph. Fine, take it, and tell no one how little I got for it.";
+  if (s.status === "lost") return tutorial ? "My patience is spent! Try the lesson once more." : "Away with you! Come back when you have learned to haggle.";
+  if (tutorial) return TUTOR[s.log.length] ?? "Keep haggling, and mind my patience.";
+  return MOOD_HINT[s.mood];
+}
+
+// ---------- drawing the shop ----------
 const pips = (n, max, cls) => Array.from({ length: max }, (_, i) => el("span", { className: `${cls}${i < n ? " on" : ""}` }));
 
 function draw() {
   const s = state;
   const id = ITEM_NAMES.indexOf(s.item.name);
   const face = s.status === "won" ? "happy" : s.status === "lost" ? "annoyed" : MOOD_FACE[s.mood];
-  paint($("suue"), suue(face));
-  $("suue").setAttribute("aria-label", `Suue, ${s.status === "playing" ? s.mood : s.status === "won" ? "pleased" : "annoyed"}`);
-  paint($("itemicon"), ITEM_ICONS[id]);
+  drawStage($("stage"), face, tutorial ? TUTORIAL_ICON : ITEM_ICONS[id]);
+  $("stage").setAttribute("aria-label", `Suue behind her counter, ${s.status === "playing" ? s.mood : s.status === "won" ? "pleased" : "annoyed"}`);
   $("goal").textContent = `${s.item.name}. Get it down to ${s.item.target} gold or less.`;
   $("price").textContent = s.price;
   $("bar").style.width = Math.max(0, Math.min(100, 100 * (s.item.price - s.price) / (s.item.price - s.item.target))) + "%";
@@ -205,21 +309,25 @@ function draw() {
   $("patience").setAttribute("aria-label", `${Math.max(0, s.patience)} of ${maxPatience}`);
   $("trust").replaceChildren(...pips(s.trust, 3, "gem"));
   $("trust").setAttribute("aria-label", `${s.trust} of 3`);
-  $("mood").textContent = { won: "Hmph. Fine, take it, and tell no one how little I got for it.",
-    lost: "Away with you! Come back when you have learned to haggle.", playing: MOOD_HINT[s.mood] }[s.status];
-  $("next").textContent = s.status === "playing" ? "Next turn: " + MOOD_HINT[s.next] : "";
+  $("mood").textContent = suueLine(s);
+  $("next").textContent = s.status !== "playing" ? "" : tutorial
+    ? `Suue's mood now: ${MOOD_HINT[s.mood]} Next turn: ${MOOD_HINT[s.next]}`
+    : "Next turn: " + MOOD_HINT[s.next];
   $("deck").textContent = `Cards left in deck: ${s.deck.length}`;
   $("result").className = s.status === "playing" ? "" : s.status;
-  $("result").textContent = { won: `Sold! The ${s.item.name} is yours for ${s.price} gold.`,
+  $("result").textContent = { won: tutorial ? "Lesson complete! The tutorial item is only for practice." : `Sold! The ${s.item.name} is yours for ${s.price} gold.`,
     lost: "Suue throws you out of the shop. Try another match.", playing: "" }[s.status];
-  $("claim").hidden = s.status !== "won";
+  $("claim").hidden = s.status !== "won" || tutorial;
+  $("after").hidden = s.status === "playing";
+  if (tutorial && s.status === "won") store.set("tutorialDone", true);
   $("hand").replaceChildren(...s.hand.map((card, i) => el("button", {
-    className: "card", disabled: s.status !== "playing", onclick: () => { state = playCard(state, i); draw(); },
+    className: "card", disabled: s.status !== "playing",
+    onclick: () => { state = playCard(state, i, tutorial ? calm : undefined); draw(); },
   }, sprite(CARD_ICONS[card]), el("strong", { textContent: card }), el("small", { textContent: CARD_HELP[card] }))));
   $("log").replaceChildren(...s.log.map((t) => el("li", { textContent: t })));
 }
 
-// Collection grid: every item is a slot; owned items are lit
+// ---------- collection and claiming (wallet is only asked for here) ----------
 function drawCollection(flags = []) {
   $("coll").replaceChildren(...ITEM_NAMES.map((name, i) => el("li", { className: "slot" + (flags[i] ? " owned" : "") },
     sprite(ITEM_ICONS[i]), el("span", { textContent: name }))));
@@ -265,12 +373,6 @@ $("claim").onclick = () => run("Confirm in MetaMask, then wait a few seconds..."
   return `Claimed! See it on KUB Scan: https://kubscan.com/tx/${tx.hash}`;
 });
 
-$("new").onclick = () => {
-  const [name, price] = ITEMS[$("diff").value][$("item").value];
-  state = newGame(name, price, $("diff").value);
-  maxPatience = state.patience;
-  draw();
-};
-$("new").click();
+drawDoor($("door"));
 </script>
 </html>

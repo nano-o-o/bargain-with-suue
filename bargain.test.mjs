@@ -1,8 +1,8 @@
 // run: node bargain.test.mjs
-import { PALETTE, ITEM_ICONS, CARD_ICONS, MOOD_FACE, suue } from "./art.js";
+import { PALETTE, ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, suue } from "./art.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { newGame, playCard, ITEM_NAMES } from "./bargain.js";
+import { newGame, playCard, tutorialGame, ITEM_NAMES } from "./bargain.js";
 
 const calm = () => 0; // rng that always picks the "calm" mood
 // A 100-gold item on easy (16 patience, target 58), with a chosen hand, mood and trust
@@ -67,7 +67,14 @@ assert.equal(ITEM_ICONS.length, 12);
 ITEM_ICONS.forEach((m, i) => square(m, 10, 10, `item ${i}`));
 for (const [card, m] of Object.entries(CARD_ICONS)) square(m, 10, 10, `card ${card}`);
 assert.equal(Object.keys(CARD_ICONS).length, 7);
-for (const face of new Set(Object.values(MOOD_FACE))) square(suue(face), 20, 24, `suue ${face}`);
+for (const face of new Set(Object.values(MOOD_FACE))) square(suue(face), 32, 34, `suue ${face}`);
 assert.equal(Object.keys(MOOD_FACE).length, 8);
+
+// The scripted tutorial is winnable in 5 plays: small talk, small talk (lonely, double trust), plead, counteroffer, walk away
+let tut = tutorialGame();
+for (let i = 0; i < 5; i++) tut = playCard(tut, 0, calm);
+assert.equal(tut.status, "won");
+assert.deepEqual([tut.price, tut.patience], [78, 6]);
+square(TUTORIAL_ICON, 10, 10, "tutorial icon");
 
 console.log("all rule checks passed");
