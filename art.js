@@ -289,10 +289,19 @@ export function paint(canvas, rows) {
   canvas.height = rows.length;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  blit(ctx, rows, 0, 0);
+  blit(ctx, rows, 0, 0, true);
 }
 
-function blit(ctx, rows, x0, y0) {
+// A darker shade of a colour toward deep plum, never black
+const darker = (hex) => "#" + [1, 3, 5].map((i, k) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.42 + [0x2a, 0x18, 0x30][k] * 0.58).toString(16).padStart(2, "0")).join("");
+function blit(ctx, rows, x0, y0, outline = false) {
+  if (outline) rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== ".") return;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = rows[y + dy]?.[x + dx];
+      if (n && n !== ".") { ctx.fillStyle = darker(PALETTE[n]); ctx.fillRect(x0 + x, y0 + y, 1, 1); break; }
+    }
+  }));
   rows.forEach((row, y) => [...row].forEach((ch, x) => {
     if (ch === ".") return;
     ctx.fillStyle = PALETTE[ch];
@@ -351,7 +360,7 @@ export function drawStage(canvas, face, itemRows, bob = 0) {
   // shelves with wares, each with a soft shadow beneath
   const shelf = (x, y, ids) => {
     R(x, y, 46, 2, "#a8743a"); R(x, y, 46, 1, "#d49a5a"); A(0.3, () => R(x, y + 2, 46, 3, "#000"));
-    ids.forEach((id, i) => { const ix = x + 1 + i * 15; A(0.25, () => R(ix + 2, y - 2, 12, 2, "#000")); blit(ctx, ITEM_ICONS[id], ix, y - 16); });
+    ids.forEach((id, i) => { const ix = x + 1 + i * 15; A(0.25, () => R(ix + 2, y - 2, 12, 2, "#000")); blit(ctx, ITEM_ICONS[id], ix, y - 16, true); });
   };
   shelf(0, 32, SHELF_ITEMS.left[0]); shelf(0, 52, SHELF_ITEMS.left[1]);
   shelf(114, 32, SHELF_ITEMS.right[0]); shelf(114, 52, SHELF_ITEMS.right[1]);
@@ -385,7 +394,7 @@ export function drawStage(canvas, face, itemRows, bob = 0) {
     R(cx, 64, 3, 8, "#efe2c0"); R(cx + 2, 64, 1, 8, "#cdbb94"); R(cx - 1, 71, 5, 1, "#a8743a");
     R(cx + 1, 60 + f, 1, 4 - f, "#ffb23a"); R(cx + 1, 61 + f, 1, 2, "#fff0a8");
   }
-  if (itemRows) { A(0.3, () => R(114, 70, 12, 2, "#000")); blit(ctx, itemRows, 112, 56); }
+  if (itemRows) { A(0.3, () => R(114, 70, 12, 2, "#000")); blit(ctx, itemRows, 112, 56, true); }
 }
 
 // ---------- Menu backdrop: a dithered sunset over a medieval gatehouse and half-timbered houses ----------
@@ -425,6 +434,26 @@ export function drawBackdrop(canvas) {
     R(lx - 1, 20, 2, 9, "#2a2230"); R(lx - 6, 29, 12, 2, "#2a2230");
     R(lx - 5, 31, 10, 14, "#3a2a2a"); R(lx - 4, 32, 8, 12, "#ffcf6a"); R(lx - 3, 33, 6, 10, "#ffe9a3"); R(lx - 1, 35, 2, 6, "#fff8d8"); R(lx - 6, 45, 12, 2, "#2a2230");
   }
+  // shuttered windows with flower boxes, vines, moss, crates and fireflies
+  const win = (x, y) => {
+    R(x - 1, y - 1, 20, 28, "#cfc6b4"); R(x, y, 18, 26, "#8a6a3a");
+    for (let i = 0; i < 24; i++) R(x + 1, y + 1 + i, 16, 1, i < 12 ? "#ffe9a8" : "#f4b858");
+    R(x + 8, y + 1, 2, 24, "#8a6a3a"); R(x + 1, y + 12, 16, 2, "#8a6a3a");
+    for (const sx of [x - 7, x + 19]) { R(sx, y - 1, 6, 28, "#3d6a6a"); for (let i = 0; i < 28; i += 4) R(sx, y - 1 + i, 6, 1, "#2f5555"); R(sx, y - 1, 1, 28, "#4f8282"); }
+    R(x - 2, y + 27, 22, 3, "#cfc6b4"); R(x, y + 30, 18, 6, "#6a3e22"); R(x, y + 30, 18, 1, "#8a5a32");
+    for (let i = 0; i < 9; i++) { R(x + i * 2, y + 27 + (i % 2), 2, 3, i % 3 === 0 ? "#e0503a" : i % 3 === 1 ? "#f0a0c0" : "#3f8a4a"); }
+    A(0.12, () => { ctx.fillStyle = "#ffd36b"; ctx.beginPath(); ctx.ellipse(x + 9, y + 13, 20, 22, 0, 0, 7); ctx.fill(); });
+  };
+  win(3, 12); win(139, 12);
+  for (let y = 12; y < 58; y++) { const x = 47 + Math.round(Math.sin(y * 0.4) * 2); if (y % 4 === 0) { R(x - 3, y, 3, 2, "#3f8a4a"); R(x + 1, y + 1, 3, 2, "#2f6b3c"); } R(x, y, 1, 1, "#2f6b3c"); }
+  for (let i = 0; i < 90; i++) { const mx = hash(i, 1) % 160, my = 56 + hash(i, 2) % 26; if (mx < 52 || mx > 108) R(mx, my, 2, 1, i % 3 ? "#4a7a3a" : "#5e9448"); }
+  for (const [cx, cy, cw] of [[130, 62, 20], [148, 70, 12]]) {
+    R(cx, cy, cw, cw, "#8a5a2e"); R(cx, cy, cw, 2, "#b27a40"); R(cx, cy + cw - 2, cw, 2, "#5a3418"); R(cx, cy, 2, cw, "#5a3418"); R(cx + cw - 2, cy, 2, cw, "#5a3418");
+    for (let i = 2; i < cw - 2; i++) { R(cx + i, cy + i, 1, 1, "#5a3418"); R(cx + cw - 1 - i, cy + i, 1, 1, "#5a3418"); }
+  }
+  ctx.fillStyle = "#c9a874"; ctx.beginPath(); ctx.ellipse(120, 77, 8, 6, 0, 0, 7); ctx.fill(); R(116, 69, 8, 3, "#a8885a"); R(117, 69, 6, 1, "#c9a874");
+  for (let i = 0; i < 16; i++) A(0.8, () => R(hash(i, 5) % 160, 8 + hash(i, 6) % 60, 1, 1, "#ffe9a3"));
+  A(0.28, () => { ctx.fillStyle = "#14101e"; ctx.beginPath(); ctx.ellipse(80, 40, 30, 38, 0, 0, 7); ctx.fill(); });   // shade inside the doorway
   // barrel, flowers, cobbles
   R(8, 60, 20, 22, "#7a4a26"); for (let x = 10; x < 28; x += 4) R(x, 60, 1, 22, "#5a3418"); R(8, 66, 20, 2, "#3a3440"); R(8, 74, 20, 2, "#3a3440"); R(10, 60, 16, 1, "#a8683a");
   for (let y = 82; y < BACK_H; y++) for (let x = 0; x < BACK_W; x++) {
@@ -455,6 +484,10 @@ export function drawDoor(canvas) {
   R(0, 14, 42, 3, "#3a3340"); R(0, 36, 42, 3, "#3a3340"); R(0, 14, 42, 1, "#5a5260"); R(0, 36, 42, 1, "#5a5260");
   for (const x of [4, 12, 20, 28, 36]) { R(x, 15, 2, 1, "#8a8296"); R(x, 37, 2, 1, "#8a8296"); }
   R(28, 24, 9, 6, "#3a3340"); R(29, 25, 7, 1, "#6a6276"); R(31, 28, 3, 3, "#e0a63a"); R(32, 29, 1, 1, "#3a3340");   // latch with a gold ring
+  R(0, 14, 14, 3, "#4a424e"); R(0, 36, 14, 3, "#4a424e"); R(13, 13, 2, 5, "#4a424e"); R(13, 35, 2, 5, "#4a424e");           // hinge straps
+  R(16, 5, 10, 9, "#4a2a16"); R(17, 6, 8, 7, "#ffcf6a"); R(17, 6, 8, 1, "#e0a63a"); R(20, 6, 1, 7, "#4a2a16"); R(24, 6, 1, 7, "#4a2a16"); R(17, 9, 8, 1, "#4a2a16");   // lit peephole with bars
+  R(8, 27, 6, 6, "#e0a63a"); R(9, 28, 4, 4, "#8e5430"); R(9, 28, 4, 1, "#fff0a8");                                          // gold knocker ring
+  for (const [kx, ky] of [[6, 20], [30, 44], [14, 46]]) { R(kx, ky, 3, 2, "#5e3418"); }
   R(0, 51, 42, 1, "#2a1810");
 }
 
@@ -491,7 +524,7 @@ function lettering(ctx, text, x0, y0, fills, outline) {
 }
 export function drawTitle(canvas) {
   canvas.width = 59; canvas.height = 14;
-  lettering(canvas.getContext("2d"), "BARGAIN", 2, 2, ["#fff0a8", "#f0c04a", "#c98a2a"], "#2a1b0d");
+  lettering(canvas.getContext("2d"), "BARGAIN", 2, 2, ["#fff0a8", "#f0c04a", "#c98a2a"], "#5a2e12");
 }
 // "WITH SUUE" in cream on a dark red ribbon, so it reads clearly
 export function drawRibbon(canvas) {
@@ -500,7 +533,7 @@ export function drawRibbon(canvas) {
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   R(6, 1, 80, 15, "#8a2a2a"); R(6, 1, 80, 1, "#b84a44"); R(6, 15, 80, 1, "#5e1a1a");
   R(0, 3, 6, 12, "#6a1c1c"); R(86, 3, 6, 12, "#6a1c1c");
-  for (let i = 0; i < 4; i++) { R(0, 7 + i, 2 + i, 1, "#14100c"); R(90 - i, 7 + i, 2 + i, 1, "#14100c"); }
+  for (let i = 0; i < 4; i++) { R(0, 7 + i, 2 + i, 1, "#4a1818"); R(90 - i, 7 + i, 2 + i, 1, "#4a1818"); }
   lettering(ctx, "WITH SUUE", 10, 4, ["#fff6dc", "#fff6dc", "#e8d6ad"], "#3a1010");
 }
 
