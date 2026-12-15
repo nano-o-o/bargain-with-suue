@@ -11,69 +11,78 @@ export const PALETTE = {
   O: "#f08a24", D: "#b4540f", t: "#7fd3e8",
   // Suue: dark skin, black hair, brown cloak, patterned scarf, gold jewellery
   q: "#6b4226", Q: "#4f2f1b", v: "#15101a", V: "#34283a", j: "#5a3a28", J: "#3e2619",
-  x: "#c9a36a", X: "#6b4a3a", i: "#26385c", I: "#7a2f3a", P: "#8c4a4a",
+  x: "#c9a36a", X: "#6b4a3a", i: "#26385c", I: "#7a2f3a", P: "#8c4a4a", L: "#a85a5a", l: "#8a5a38",
 };
 
-// ---------- Suue, 32 x 34 bust (built from shapes, then a face is drawn over it) ----------
+// ---------- Suue, 48 x 54 bust (built from shapes, then a face is drawn over it) ----------
 const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
 const put = (g, r, c, ch) => { if (g[r]?.[c] !== undefined) g[r][c] = ch; };
 const fillRect = (g, r, c, h, w, ch) => { for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) put(g, y, x, ch); };
+const inEllipse = (r, c, cr, cc, ry, rx) => ((r - cr) / ry) ** 2 + ((c - cc) / rx) ** 2 <= 1;
 const fillEllipse = (g, cr, cc, ry, rx, ch) => {
   for (let y = Math.ceil(cr - ry); y <= Math.floor(cr + ry); y++)
     for (let x = Math.ceil(cc - rx); x <= Math.floor(cc + rx); x++)
-      if (((y - cr) / ry) ** 2 + ((x - cc) / rx) ** 2 <= 1) put(g, y, x, ch);
+      if (inEllipse(y, x, cr, cc, ry, rx)) put(g, y, x, ch);
 };
-const dots = (g, list, ch) => list.forEach(([r, c]) => put(g, r, c, ch));
-const mirror = (list) => list.map(([r, c]) => [r, 31 - c]); // the sprite is symmetric around column 15.5
+const SW = 48, SH = 54, mir = (c) => SW - 1 - c; // the sprite is symmetric around column 23.5
+const sym = (g, r, c, ch) => { put(g, r, c, ch); put(g, r, mir(c), ch); };
 
 function suueBase() {
-  const g = grid(32, 34);
-  // brown cloak over the shoulders, cream tunic, navy sash
-  fillRect(g, 27, 8, 1, 16, "j");
-  fillRect(g, 28, 4, 6, 24, "j");
-  fillRect(g, 28, 4, 6, 2, "J"); fillRect(g, 28, 26, 6, 2, "J");
-  fillRect(g, 29, 12, 5, 8, "a");
-  for (let c = 8; c < 24; c++) put(g, 33, c, c % 4 === 0 ? "I" : "i");
-  // neck
-  fillRect(g, 22, 13, 4, 6, "q"); fillRect(g, 22, 13, 4, 1, "Q"); fillRect(g, 22, 18, 4, 1, "Q");
-  // patterned scarf around the neck and shoulders
-  for (let r = 26; r < 32; r++) for (let c = 9; c < 23; c++) put(g, r, c, (r + c) % 3 === 0 ? "X" : "x");
-  // long black hair behind and beside the face
-  fillEllipse(g, 13, 15.5, 12, 11, "v");
-  fillRect(g, 14, 4, 20, 6, "v"); fillRect(g, 14, 22, 20, 6, "v");
-  dots(g, [[3, 12], [3, 13], [4, 10], [8, 21], [20, 5], [24, 26], [30, 6]], "V");
-  // face and centre-parted bangs
-  fillEllipse(g, 15, 15.5, 9, 6.5, "q");
-  fillRect(g, 5, 9, 7, 14, "v");
-  for (let r = 8; r < 12; r++) { put(g, r, 15, "q"); put(g, r, 16, "q"); }
-  dots(g, [[18, 15], [18, 16]], "Q");
-  // gold hoop earrings and necklace with a pendant
-  const hoop = [[16, 8], [17, 7], [18, 7], [19, 8]];
-  dots(g, hoop, "y"); dots(g, mirror(hoop), "y");
-  for (let c = 13; c < 19; c++) put(g, 25, c, c % 2 ? "y" : "Y");
-  dots(g, [[27, 15], [27, 16]], "y"); dots(g, [[28, 15], [28, 16]], "Y");
+  const g = grid(SW, SH);
+  // brown cloak over the shoulders, darker at the edge, with folds
+  fillEllipse(g, 62, 23.5, 24, 23, "J"); fillEllipse(g, 62, 23.5, 23, 21.5, "j");
+  for (const c of [8, 11, 14]) for (let r = 46; r < 54; r++) sym(g, r, c, "J");
+  for (const c of [9, 12]) for (let r = 44; r < 52; r++) sym(g, r, c, "H");
+  // long black hair falling past the shoulders
+  fillEllipse(g, 20, 23.5, 19, 18, "v");
+  fillRect(g, 22, 4, 28, 8, "v"); fillRect(g, 22, 36, 28, 8, "v");
+  for (const [r, c] of [[6, 16], [5, 20], [7, 29], [12, 9], [18, 6], [26, 7], [34, 6], [42, 8], [30, 10], [38, 11], [48, 7]]) sym(g, r, c, "V");
+  for (const [r, c] of [[24, 5], [32, 8], [40, 5], [46, 10]]) sym(g, r, c, "V");
+  // patterned scarf, then the neck and the cream tunic's V-neck
+  for (let r = 36; r < 49; r++) for (let c = 8; c < 40; c++)
+    if (inEllipse(r, c, 43, 23.5, 6.5, 15.5)) put(g, r, c, (r * 2 + c) % 7 === 0 ? "y" : (r + c) % 3 === 0 ? "X" : "x");
+  for (let r = 47; r < SH; r++) { const hw = 3 + (r - 47) * 1.2; for (let c = Math.ceil(23.5 - hw); c <= Math.floor(23.5 + hw); c++) put(g, r, c, c < 22 ? "A" : "a"); }
+  fillRect(g, 33, 20, 7, 8, "q"); fillRect(g, 33, 20, 7, 1, "Q"); fillRect(g, 33, 27, 7, 1, "Q"); fillRect(g, 36, 21, 1, 6, "Q");
+  // face with soft shading
+  fillEllipse(g, 24, 23.5, 12, 9.5, "q");
+  for (let r = 12; r <= 36; r++) for (let c = 14; c <= 33; c++) if (g[r][c] === "q" && (c >= 31 || r >= 34)) g[r][c] = "Q";
+  for (const [r, c] of [[24, 17], [25, 17], [24, 18], [25, 29], [24, 29], [14, 21], [14, 22]]) put(g, r, c, "l");
+  // centre-parted bangs sweeping down and out
+  for (let r = 8; r <= 19; r++) for (let c = 12; c <= 35; c++)
+    if (g[r][c] !== "." && r <= 14 + Math.abs(c - 23.5) * 0.4 && !(r >= 10 && (c === 23 || c === 24))) g[r][c] = (r + c) % 5 === 0 ? "V" : "v";
+  for (let r = 8; r < 14; r++) { put(g, r, 23, "q"); put(g, r, 24, "q"); }
+  // gold hoop earrings, a necklace with a ruby pendant
+  const hoop = [[26, 12], [27, 11], [28, 11], [29, 11], [30, 12], [29, 13], [28, 13], [27, 13]];
+  hoop.forEach(([r, c], i) => sym(g, r, c, i % 2 ? "Y" : "y"));
+  [[35, 20], [35, 27], [36, 21], [36, 26], [37, 22], [37, 25], [37, 23], [37, 24]].forEach(([r, c]) => put(g, r, c, "y"));
+  put(g, 38, 23, "r"); put(g, 38, 24, "r"); put(g, 39, 23, "R"); put(g, 39, 24, "R");
   return g;
 }
 
-// [row, col, colour] pixels drawn over the face
-const eyes = (open) => {
-  const left = [[14, 10], [14, 11], [14, 12], [15, 10], [15, 12]];
-  const white = open ? left : [];
-  return [...white.map(([r, c]) => [r, c, "n"]), ...(open ? [[15, 11, "e"]] : [])];
-};
-const both = (list) => [...list, ...list.map(([r, c, ch]) => [r, 31 - c, ch])];
+// Face parts drawn over the base: [row, col, colour]. Left side is given; the right is mirrored.
+const both = (list) => [...list, ...list.map(([r, c, ch]) => [r, mir(c), ch])];
+const BROW = (rows) => rows.map(([r, c]) => [r, c, "v"]);
+const EYE_OPEN = [[20, 15, "v"], [20, 16, "v"], [20, 17, "v"], [20, 18, "v"], [20, 19, "v"],
+  [21, 16, "a"], [21, 17, "e"], [21, 18, "e"], [21, 19, "a"], [22, 16, "Q"], [22, 17, "Q"], [22, 18, "Q"]];
+const NOSE = [[25, 23, "l"], [25, 24, "l"], [26, 22, "Q"], [26, 25, "Q"]];
+const lips = (r, c0, c1, ch = "L") => Array.from({ length: c1 - c0 + 1 }, (_, i) => [r, c0 + i, ch]);
 const FACES = {
-  neutral: [...both(eyes(true)), [20, 14, "P"], [20, 15, "P"], [20, 16, "P"], [20, 17, "P"]],
-  happy: [...both([[14, 11, "e"], [15, 10, "e"], [15, 12, "e"]]),
-    [19, 13, "P"], [19, 18, "P"], [20, 14, "P"], [20, 15, "n"], [20, 16, "n"], [20, 17, "P"]],
-  annoyed: [...both([[15, 10, "n"], [15, 11, "e"], [15, 12, "n"], [12, 10, "v"], [12, 11, "v"], [13, 12, "v"], [13, 13, "v"]]),
-    [20, 14, "P"], [20, 15, "P"], [20, 16, "P"], [20, 17, "P"], [21, 13, "P"], [21, 18, "P"]],
-  smirk: [...eyes(true).map(([r, c, ch]) => [r, c, ch]), [15, 19, "n"], [15, 20, "e"], [15, 21, "n"], [14, 19, "n"], [14, 20, "n"], [14, 21, "n"],
-    [12, 10, "v"], [12, 11, "v"], [12, 12, "v"], [11, 19, "v"], [11, 20, "v"],
-    [20, 14, "P"], [20, 15, "P"], [20, 16, "P"], [19, 17, "P"], [19, 18, "P"]],
-  sad: [...both(eyes(true)), [13, 10, "v"], [13, 11, "v"], [12, 12, "v"], [12, 13, "v"],
-    [13, 21, "v"], [13, 20, "v"], [12, 19, "v"], [12, 18, "v"],
-    [20, 14, "P"], [20, 15, "P"], [20, 16, "P"], [20, 17, "P"], [21, 13, "P"], [21, 18, "P"], [17, 11, "t"], [18, 11, "t"]],
+  neutral: [...both(EYE_OPEN), ...both(BROW([[18, 14], [18, 15], [18, 16], [18, 17], [18, 18], [18, 19]])), ...NOSE,
+    ...lips(31, 21, 26), ...lips(32, 22, 25, "P")],
+  happy: [...both([[21, 15, "v"], [20, 16, "v"], [20, 17, "v"], [20, 18, "v"], [21, 19, "v"]]),
+    ...both(BROW([[17, 14], [17, 15], [17, 16], [17, 17], [17, 18], [17, 19]])), ...NOSE,
+    [30, 19, "L"], [30, 28, "L"], ...lips(31, 20, 27), ...lips(32, 21, 26, "n"), ...lips(33, 22, 25, "P")],
+  annoyed: [...both([[21, 15, "v"], [21, 16, "v"], [21, 17, "v"], [21, 18, "v"], [21, 19, "v"],
+      [22, 16, "a"], [22, 17, "e"], [22, 18, "e"], [22, 19, "a"]]),
+    ...both(BROW([[17, 14], [17, 15], [18, 16], [18, 17], [19, 18], [19, 19]])), ...NOSE,
+    ...lips(32, 21, 26), [33, 20, "L"], [33, 27, "L"]],
+  smirk: [...EYE_OPEN.map(([r, c, ch]) => [r, c, ch === "a" && c === 16 ? "a" : ch]),
+    ...EYE_OPEN.map(([r, c, ch]) => [r, mir(c), ch]), [21, 17, "a"], [21, 18, "e"], [21, 19, "e"], [21, 30, "e"], [21, 29, "e"], [21, 28, "a"],
+    ...BROW([[18, 14], [18, 15], [18, 16], [18, 17], [18, 18], [18, 19]]),
+    ...BROW([[16, 28], [16, 29], [16, 30], [17, 31], [17, 32], [17, 33]]), ...NOSE,
+    ...lips(31, 21, 25), [30, 26, "L"], [30, 27, "L"], [29, 28, "L"], ...lips(32, 22, 24, "P")],
+  sad: [...both(EYE_OPEN), ...both(BROW([[19, 14], [19, 15], [18, 16], [18, 17], [17, 18], [17, 19]])), ...NOSE,
+    [23, 16, "t"], [24, 16, "t"], [25, 16, "t"], ...lips(32, 22, 25), [33, 21, "L"], [33, 26, "L"]],
 };
 export const MOOD_FACE = {
   calm: "neutral", cheerful: "happy", generous: "happy", greedy: "smirk",
@@ -203,47 +212,69 @@ function arch(ctx, cx, top, halfW, rise, bottom, colour) {
   ctx.fillRect(cx - halfW, top + rise, halfW * 2, bottom - (top + rise));
 }
 
-// The shop: Suue stands in an arched alcove behind her counter, with shelves of wares and lanterns.
-export const STAGE_W = 112, STAGE_H = 63;
+// Deterministic pseudo-random numbers so the wallpaper looks the same every time
+function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
+
+// A little tilted TV outline with a static-filled screen and antennae
+function tv(ctx, x, y, w, h, shear, colour, rand) {
+  const R = (a, b, cw, ch, c) => { ctx.fillStyle = c; ctx.fillRect(a, b, cw, ch); };
+  for (let i = 0; i < h; i++) {
+    const ox = x + Math.round(shear * i);
+    if (i === 0 || i === h - 1) R(ox, y + i, w, 1, colour);
+    else { R(ox, y + i, 1, 1, colour); R(ox + w - 1, y + i, 1, 1, colour); }
+    if (i > 1 && i < h - 2 && (i === 2 || i === h - 3)) R(ox + 2, y + i, w - 4, 1, colour);
+    else if (i > 2 && i < h - 3) {
+      R(ox + 2, y + i, 1, 1, colour); R(ox + w - 3, y + i, 1, 1, colour);
+      R(ox + 3, y + i, w - 6, 1, "#090b1c");
+      for (let k = 0; k < 2; k++) R(ox + 3 + Math.floor(rand() * (w - 6)), y + i, 1, 1, "#3b3a40");
+    }
+  }
+  R(x + Math.round(shear * 0) + Math.floor(w / 2) - 3, y - 3, 1, 3, colour); R(x + Math.floor(w / 2) + 3, y - 4, 1, 4, colour);
+  R(x + Math.floor(w / 2) - 3, y - 4, 1, 1, colour); R(x + Math.floor(w / 2) + 3, y - 5, 1, 1, colour);
+}
+
+// The shop: dark wallpaper of floating TVs, a slanted-stripe floor, Suue behind her counter.
+export const STAGE_W = 160, STAGE_H = 90;
 export function drawStage(canvas, face, itemRows) {
   canvas.width = STAGE_W; canvas.height = STAGE_H;
   const ctx = canvas.getContext("2d");
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const rand = rng(7);
 
-  R(0, 0, STAGE_W, STAGE_H, "#4a3040");                                  // back wall
-  for (let x = 4; x < STAGE_W; x += 8) R(x, 0, 1, STAGE_H, "#40283a");  // plank seams
-  R(0, 0, STAGE_W, 4, "#2b1a10"); R(0, 4, STAGE_W, 1, "#1c110a");       // ceiling beam
-  arch(ctx, 56, 4, 30, 10, 47, "#7a5636");                                // alcove frame
-  arch(ctx, 56, 6, 27, 9, 47, "#2a1a24");                                 // alcove inside
-  R(51, 2, 11, 10, "#a8741d"); R(52, 3, 9, 8, "#e0b04a"); R(55, 5, 3, 3, "#a8741d"); // shield over the arch
+  R(0, 0, STAGE_W, STAGE_H, "#060818");                                   // wallpaper
+  const blues = ["#1d3a78", "#26488f", "#17306a", "#2f58a8"];
+  const tvs = [[4, 6, 26, 20, 3], [36, 14, 16, 13, -2], [58, 3, 22, 18, -3], [92, 10, 28, 22, 4], [128, 4, 24, 20, -3],
+    [10, 34, 18, 15, -2], [140, 32, 17, 14, 2], [112, 38, 15, 12, 3], [26, 50, 14, 10, 2]];
+  tvs.forEach(([x, y, w, h, s], i) => tv(ctx, x, y, w, h, s * 0.07, blues[i % blues.length], rand));
 
-  // shelves on both sides
-  for (const y of [25, 40]) { R(0, y, 26, 2, "#7a5636"); R(86, y, 26, 2, "#7a5636"); }
-  const left = [[3, 9], [1, 4]], right = [[7, 6], [11, 10]], leftLow = [[8, 5], [0, 4]], rightLow = [[2, 4], [10, 11]];
-  [[left, 2, 15], [leftLow, 2, 30], [right, 88, 15], [rightLow, 88, 30]].forEach(([ids, x0, y0]) =>
-    ids.forEach(([id], i) => blit(ctx, ITEM_ICONS[id], x0 + i * 12, y0)));
-  // shelf in the alcove, beside Suue
-  R(29, 30, 54, 2, "#7a5636"); R(32, 24, 5, 6, "#3b78d0"); R(33, 22, 3, 2, "#9a6a35"); R(76, 24, 5, 6, "#c0392b"); R(77, 22, 3, 2, "#9a6a35");
-
-  // lanterns on ropes, with a soft glow
-  for (const x of [20, 92]) {
-    R(x, 5, 1, 2, "#9a6a35");
-    ctx.globalAlpha = 0.14; R(x - 8, 5, 17, 14, "#ffd36b"); R(x - 5, 6, 11, 10, "#ffd36b"); ctx.globalAlpha = 1;
-    R(x - 3, 7, 7, 1, "#1c110a"); R(x - 3, 8, 7, 5, "#e0a63a"); R(x - 2, 9, 5, 3, "#ffe9a3"); R(x - 3, 13, 7, 1, "#1c110a");
+  // floor: slanted blue stripes that start at the horizon and fade the wall into the floor
+  const FY = 56;
+  for (let y = FY; y < STAGE_H; y++) for (let x = 0; x < STAGE_W; x += 1) {
+    const band = Math.floor((x + y * 2.2) / 7), row = Math.floor(y / 3);
+    const h = ((band * 2654435761 + row * 40503) >>> 0) % 5;
+    ctx.fillStyle = ["#24276a", "#303690", "#1a1c52", "#2a2f7c", "#14163f"][h];
+    ctx.fillRect(x, y, 1, 1);
   }
+  R(0, FY - 1, STAGE_W, 1, "#0d0f2e");
+  ctx.globalAlpha = 0.35; R(0, FY - 14, STAGE_W, 14, "#060818"); ctx.globalAlpha = 1;   // dim the wall at the bottom
 
-  blit(ctx, suue(face), 40, 12);                                          // Suue, behind the counter
+  blit(ctx, suue(face), 56, 18);                                          // Suue, behind the counter
 
-  // counter, hands with rings and bracelets, coins, the item being haggled over
-  R(8, 46, 96, 3, "#8a5a2b"); R(8, 46, 96, 1, "#b07a3e");
-  R(8, 49, 96, 14, "#5a3a1e");
-  for (let x = 20; x < 104; x += 14) R(x, 49, 1, 14, "#3a2412");
-  R(8, 49, 2, 14, "#3a2412"); R(102, 49, 2, 14, "#3a2412"); R(8, 49, 96, 1, "#3a2412");
-  R(42, 44, 7, 3, "#6b4226"); R(46, 43, 1, 1, "#e0a63a"); R(40, 44, 2, 3, "#e0a63a"); R(48, 44, 1, 1, "#e0a63a");
-  R(63, 44, 7, 3, "#6b4226"); R(65, 43, 1, 1, "#e0a63a"); R(70, 44, 2, 3, "#e0a63a"); R(63, 44, 1, 1, "#e0a63a");
-  R(14, 44, 3, 2, "#e0a63a"); R(17, 45, 3, 1, "#e0a63a"); R(15, 43, 2, 1, "#a8741d"); R(20, 45, 2, 1, "#e0a63a");
-  R(26, 44, 10, 2, "#efe2c0"); R(28, 45, 6, 1, "#cdbb94");
-  if (itemRows) blit(ctx, itemRows, 84, 36);
+  // counter, her hands (rings, gold bracelets) resting on it, coins, the item being haggled over
+  R(14, 72, 132, 3, "#a8743a"); R(14, 72, 132, 1, "#c99556");
+  R(14, 75, 132, 15, "#4a2e17");
+  for (let x = 28; x < 146; x += 20) R(x, 75, 1, 15, "#2e1a0c");
+  R(14, 75, 132, 1, "#2e1a0c"); R(14, 75, 2, 15, "#2e1a0c"); R(144, 75, 2, 15, "#2e1a0c");
+  for (const mirrored of [false, true]) {
+    const X = (x, w = 1) => (mirrored ? STAGE_W - x - w : x);
+    R(X(46, 14), 63, 14, 8, "#5a3a28"); R(X(46, 14), 63, 14, 1, "#7d4129");             // sleeve
+    R(X(60, 2), 63, 2, 8, "#e0a63a"); R(X(61, 1), 63, 1, 8, "#a8741d");                // bracelet
+    for (let y = 64; y < 71; y++) { const w = y === 64 || y === 70 ? 7 : 9; R(X(62, w), y, w, 1, "#6b4226"); }  // hand
+    R(X(66, 1), 65, 1, 1, "#e0a63a"); R(X(69, 1), 66, 1, 1, "#e0a63a"); R(X(64, 1), 66, 1, 1, "#e0a63a"); // rings
+  }
+  R(20, 69, 4, 3, "#e0a63a"); R(24, 70, 4, 2, "#e0a63a"); R(22, 68, 3, 1, "#a8741d"); R(29, 71, 3, 1, "#e0a63a");
+  R(36, 69, 12, 3, "#efe2c0"); R(38, 70, 8, 1, "#cdbb94");
+  if (itemRows) blit(ctx, itemRows, 112, 62);
 }
 
 // The main menu door: arched plank door with a ring handle, on a stone step.

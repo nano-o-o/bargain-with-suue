@@ -58,12 +58,17 @@
   /* shop */
   .shophead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
   .shophead h1 { font-size: 1.7rem; }
-  #stage { width: 100%; height: auto; aspect-ratio: 112 / 63; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); }
-  .bubble { position: relative; margin-top: 1.1rem; padding: .7rem .9rem; color: var(--ink);
-    background: var(--parchment); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--parchment-edge); }
-  .bubble::before { content: ""; position: absolute; top: -11px; left: 2.5rem; width: 13px; height: 13px;
-    background: var(--parchment); border-left: 3px solid var(--ink); border-top: 3px solid var(--ink); transform: rotate(45deg); }
-  #next { margin: .6rem 0 0; font-size: .92rem; color: var(--muted); }
+  .stagebox { position: relative; }
+  #stage { width: 100%; height: auto; aspect-ratio: 160 / 90; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); }
+  /* Suue's speech: torn-paper bubble over the scene, tail pointing at her */
+  .saywrap { position: absolute; left: 2%; top: 4%; width: 34%; transform: rotate(-3deg);
+    filter: drop-shadow(2px 0 0 #000) drop-shadow(-2px 0 0 #000) drop-shadow(0 2px 0 #000) drop-shadow(0 -2px 0 #000); }
+  #say { padding: .9rem 1.1rem 2.3rem; color: var(--ink); font-size: .92rem; line-height: 1.35;
+    background: var(--parchment) repeating-linear-gradient(0deg, transparent 0 3px, rgba(139, 107, 58, .12) 3px 4px);
+    clip-path: polygon(3% 6%, 25% 0%, 60% 4%, 98% 1%, 100% 40%, 97% 70%, 99% 82%, 90% 84%, 97% 100%, 72% 85%, 40% 87%, 6% 83%, 0% 55%, 2% 30%); }
+  /* Mood box: plain black rectangle, white frame, pixel text */
+  .dbox { margin-top: 1.1rem; padding: .9rem 1.2rem; min-height: 5.6rem; background: #000; border: 5px solid #fff; color: #fff;
+    font-size: 1.15rem; line-height: 1.55; letter-spacing: .02em; white-space: pre-line; }
   .counter { margin-top: 1.1rem; }
   #goal { margin: 0; }
   .price { display: flex; align-items: baseline; gap: .75rem; margin-top: .4rem; }
@@ -108,6 +113,8 @@
   footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
 
   @media (max-width: 700px) {
+    .saywrap { position: static; width: auto; transform: none; margin-top: .9rem; filter: none; }
+    #say { clip-path: none; border: 3px solid var(--ink); padding: .7rem .9rem; }
     .menu h1 { font-size: 2.3rem; }
     .diffcards { grid-template-columns: 1fr 1fr; }
     #price { font-size: 2.6rem; }
@@ -127,9 +134,11 @@
       <h1>Suue's shop</h1>
       <button class="btn quiet" id="menuBtn">Menu</button>
     </div>
-    <canvas id="stage" class="px" role="img" aria-label="Suue behind her counter"></canvas>
-    <div class="bubble" id="mood" aria-live="polite"></div>
-    <p id="next"></p>
+    <div class="stagebox">
+      <canvas id="stage" class="px" role="img" aria-label="Suue behind her counter"></canvas>
+      <div class="saywrap"><div id="say" aria-live="polite"></div></div>
+    </div>
+    <div class="dbox" id="mood"></div>
 
     <div class="panel counter">
       <p id="goal"></p>
@@ -279,6 +288,16 @@ $("menuBtn").onclick = showMenu;
 $("choose").onclick = openPicker;
 $("again").onclick = () => (tutorial ? startTutorial() : startMatch(lastDiff));
 
+const MOOD_SAY = {
+  calm: "Good day, traveller. What brings you to my shop?",
+  cheerful: "Ha! The sun is bright and my purse is light. Let us trade!",
+  greedy: "Gold, gold, gold... go on, tell me what you can pay.",
+  grumpy: "Hmph. Be quick, I have no time for idle chatter.",
+  suspicious: "I know that look. You are hiding something, are you not?",
+  lonely: "The shop is so quiet today... stay a while, will you?",
+  generous: "I feel kind today. Perhaps I can spare a little.",
+  proud: "Only the finest wares stand in my shop. Mind your tone.",
+};
 // Suue's lines in the tutorial, by how many cards have been played
 const TUTOR = [
   "Welcome, traveller. Haggling is a duel of wits. Every card costs my patience, and you win when the price falls to 80 gold. Begin with small talk: it builds trust.",
@@ -290,7 +309,7 @@ function suueLine(s) {
   if (s.status === "won") return tutorial ? "You have the knack. Now choose how bold you are." : "Hmph. Fine, take it, and tell no one how little I got for it.";
   if (s.status === "lost") return tutorial ? "My patience is spent! Try the lesson once more." : "Away with you! Come back when you have learned to haggle.";
   if (tutorial) return TUTOR[s.log.length] ?? "Keep haggling, and mind my patience.";
-  return MOOD_HINT[s.mood];
+  return MOOD_SAY[s.mood];
 }
 
 // ---------- drawing the shop ----------
@@ -309,10 +328,8 @@ function draw() {
   $("patience").setAttribute("aria-label", `${Math.max(0, s.patience)} of ${maxPatience}`);
   $("trust").replaceChildren(...pips(s.trust, 3, "gem"));
   $("trust").setAttribute("aria-label", `${s.trust} of 3`);
-  $("mood").textContent = suueLine(s);
-  $("next").textContent = s.status !== "playing" ? "" : tutorial
-    ? `Suue's mood now: ${MOOD_HINT[s.mood]} Next turn: ${MOOD_HINT[s.next]}`
-    : "Next turn: " + MOOD_HINT[s.next];
+  $("say").textContent = suueLine(s);
+  $("mood").textContent = s.status !== "playing" ? "* The haggling is over." : `* ${MOOD_HINT[s.mood]}\n* Next turn: ${MOOD_HINT[s.next]}`;
   $("deck").textContent = `Cards left in deck: ${s.deck.length}`;
   $("result").className = s.status === "playing" ? "" : s.status;
   $("result").textContent = { won: tutorial ? "Lesson complete! The tutorial item is only for practice." : `Sold! The ${s.item.name} is yours for ${s.price} gold.`,
