@@ -46,8 +46,12 @@ function shuffle(list, rng) {
   return list;
 }
 
-export function newGame(name, price, difficulty = "easy", rng = Math.random) {
-  const { patience, need } = DIFFICULTY[difficulty];
+// Collector's perk: each item the wallet owns adds 1 starting patience, up to +3
+export const perkBonus = (flags = []) => Math.min(3, flags.filter(Boolean).length);
+
+export function newGame(name, price, difficulty = "easy", rng = Math.random, bonus = 0) {
+  const { patience: base, need } = DIFFICULTY[difficulty];
+  const patience = base + bonus;
   const deck = shuffle(Object.entries(DECK).flatMap(([c, n]) => Array(n).fill(c)), rng);
   return {
     item: { name, price, target: Math.round(price * (100 - need) / 100) },

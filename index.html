@@ -45,6 +45,7 @@
   #title { width: min(86vw, 472px); height: auto; }
   #ribbon { width: min(66vw, 368px); height: auto; }
   .menufoot { position: absolute; bottom: 3%; left: 0; right: 0; display: grid; justify-items: center; gap: .6rem; text-align: center; padding: 0 1rem; transition: opacity .3s; }
+  .perkbtn { background: rgba(20, 14, 10, .78); color: var(--parchment); }
   .sign { font-size: 32px; padding: .5rem 3rem; }
   .tag { margin: 0; color: var(--parchment); background: rgba(20, 14, 10, .78); padding: .3rem .9rem; border-radius: 4px; max-width: 30rem; }
   .menu.enter .menustage { transform: translate(-50%, -50%) scale(2.2); }
@@ -199,6 +200,7 @@
     <h1 class="titlebox"><canvas id="title" class="px" role="img" aria-label="Bargain"></canvas><canvas id="ribbon" class="px" role="img" aria-label="with Suue"></canvas></h1>
     <div class="menufoot">
       <button class="btn sign" id="start">Start</button>
+      <button class="btn quiet perkbtn" id="perks">Connect wallet for item perks</button>
       <p class="tag">Haggle the price down before her patience runs out. Win the item, then keep it on KUB.</p>
     </div>
   </section>
@@ -214,7 +216,7 @@
         <p id="goal"></p>
         <div class="price" aria-live="polite"><span id="price"></span><span>gold</span></div>
         <div class="bar" aria-hidden="true"><div id="bar"></div></div>
-        <div class="meter"><b>Patience</b><div class="pips" id="patience" role="img"></div></div>
+        <div class="meter"><b>Patience</b><span id="perknote"></span><div class="pips" id="patience" role="img"></div></div>
         <div class="meter"><b>Trust</b><div class="pips" id="trust" role="img"></div></div>
       </div>
       <div class="saywrap" id="saywrap"><div id="say"></div></div>
@@ -262,7 +264,7 @@
 </div>
 
 <script type="module">
-import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard, tutorialGame } from "./bargain.js";
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard, tutorialGame, perkBonus } from "./bargain.js";
 import { ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, drawStage, drawDoor, drawBackdrop, drawTitle, drawRibbon, sprite } from "./art.js";
 
 // BargainItems on KUB Mainnet (chain 96)
@@ -285,7 +287,7 @@ const el = (tag, props = {}, ...kids) => {
   node.append(...kids);
   return node;
 };
-let bob = 0, lastFace, lastItem, state, maxPatience, tutorial = false, lastDiff = "easy", contract, account;
+let bonus = 0, bob = 0, lastFace, lastItem, state, maxPatience, tutorial = false, lastDiff = "easy", contract, account;
 
 // ---------- saved in this browser: tutorial done, today's free rerolls, the offered items ----------
 const store = {
@@ -347,7 +349,7 @@ $("reroll").onclick = () => {
 const calm = () => 0; // the tutorial keeps every mood after the scripted ones calm
 function startMatch(diff) {
   const [name, price] = ITEMS[diff][picks[diff]];
-  state = newGame(name, price, diff);
+  state = newGame(name, price, diff, Math.random, bonus);
   maxPatience = state.patience;
   tutorial = false; lastDiff = diff;
   dealMode = "all"; showShop(); draw();
@@ -465,6 +467,7 @@ function draw() {
   const w = Math.max(0, Math.min(100, 100 * (s.item.price - s.price) / (s.item.price - s.item.target)));
   if (w > lastW) { $("bar").classList.remove("grow"); void $("bar").offsetWidth; $("bar").classList.add("grow"); }
   lastW = w; $("bar").style.width = w + "%";
+  $("perknote").textContent = !tutorial && bonus ? ` (+${bonus} from your items)` : "";
   $("patience").replaceChildren(...pips(Math.max(0, s.patience), maxPatience, "pip"));
   $("patience").setAttribute("aria-label", `${Math.max(0, s.patience)} of ${maxPatience}`);
   $("trust").replaceChildren(...pips(s.trust, 3, "gem"));
@@ -514,7 +517,10 @@ async function connect() {
 }
 
 async function loadCollection() {
-  drawCollection(await contract.owned(account));
+  const flags = await contract.owned(account);
+  drawCollection(flags);
+  bonus = perkBonus(flags);
+  $("perks").textContent = bonus ? `Item perk: +${bonus} patience` : "No items yet: win one for a perk";
 }
 
 // Run a wallet or chain action and show any failure on the page
@@ -529,6 +535,12 @@ $("collect").onclick = () => run("Connecting...", async () => {
   await loadCollection();
   return "Connected: " + account;
 });
+
+$("perks").onclick = async () => {
+  $("perks").textContent = "Connecting...";
+  try { await connect(); await loadCollection(); }
+  catch (e) { $("perks").textContent = "Wallet: " + (e.reason || e.shortMessage || e.message); }
+};
 
 $("claim").onclick = () => run("Confirm in MetaMask, then wait a few seconds...", async () => {
   await connect();

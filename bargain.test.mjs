@@ -2,7 +2,7 @@
 import { PALETTE, ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, suue } from "./art.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { newGame, playCard, tutorialGame, ITEM_NAMES } from "./bargain.js";
+import { newGame, playCard, tutorialGame, ITEM_NAMES, perkBonus, DIFFICULTY } from "./bargain.js";
 
 const calm = () => 0; // rng that always picks the "calm" mood
 // A 100-gold item on easy (16 patience, target 58), with a chosen hand, mood and trust
@@ -78,3 +78,11 @@ assert.deepEqual([tut.price, tut.patience], [78, 6]);
 square(TUTORIAL_ICON, 16, 16, "tutorial icon");
 
 console.log("all rule checks passed");
+
+// collector's perk: +1 starting patience per owned item, capped at +3
+assert.equal(perkBonus([]), 0);
+assert.equal(perkBonus([true, false, true]), 2);
+assert.equal(perkBonus(Array(12).fill(true)), 3);
+assert.equal(newGame("Perk", 100, "hard", Math.random, 2).patience, DIFFICULTY.hard.patience + 2);
+assert.equal(newGame("No perk", 100, "hard").patience, DIFFICULTY.hard.patience);
+console.log("perk checks passed");
