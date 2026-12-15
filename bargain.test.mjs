@@ -1,0 +1,59 @@
+// run: node bargain.test.mjs
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { newGame, playCard, ITEM_NAMES } from "./bargain.js";
+
+const calm = () => 0; // rng that always picks the "calm" mood
+// A 100-gold item on easy (16 patience, target 58), with a chosen hand, mood and trust
+const rig = (hand, mood = "calm", trust = 0) => ({ ...newGame("Test", 100, "easy"), hand, mood, next: "calm", trust });
+const play = (s) => playCard(s, 0, calm);
+
+// Winning: 7 walk aways (-6% each) reach 58 with 2 patience left
+let s = rig(Array(7).fill("walk away"));
+for (let i = 0; i < 7; i++) s = play(s);
+assert.equal(s.price, 58);
+assert.equal(s.patience, 2);
+assert.equal(s.status, "won");
+
+// Losing: failed bluffs (no trust) cost 3 patience each, 16 -> below 0 on the 6th
+s = rig(Array(6).fill("bluff"));
+for (let i = 0; i < 6; i++) s = play(s);
+assert.equal(s.status, "lost");
+
+// Each card, price 100 and patience 16 to start
+const after = (card, mood, trust) => play(rig([card], mood, trust));
+let r = after("bluff");                    assert.deepEqual([r.price, r.patience], [100, 13]);
+r = after("bluff", "calm", 1);             assert.deepEqual([r.price, r.patience, r.trust], [92, 15, 0]);
+r = after("bluff", "suspicious", 1);       assert.deepEqual([r.price, r.patience], [100, 13]);
+r = after("aggressive", "calm");           assert.deepEqual([r.price, r.patience], [92, 13]);
+r = after("aggressive", "greedy");         assert.deepEqual([r.price, r.patience], [92, 10]);
+r = after("plead", "calm", 2);             assert.deepEqual([r.price, r.trust], [91, 0]);
+r = after("plead", "grumpy", 0);           assert.equal(r.price, 99);
+r = after("flirtatious", "cheerful");      assert.deepEqual([r.price, r.trust], [92, 1]);
+r = after("flirtatious", "calm");          assert.deepEqual([r.price, r.patience], [100, 14]);
+r = after("small talk", "calm");           assert.equal(r.trust, 1);
+r = after("small talk", "lonely");         assert.equal(r.trust, 2);
+r = after("small talk", "calm", 3);        assert.equal(r.trust, 3); // trust caps at 3
+r = after("counteroffer", "calm");         assert.equal(r.price, 96);
+r = after("counteroffer", "proud");        assert.equal(r.price, 98);
+r = after("counteroffer", "generous");     assert.equal(r.price, 93); // +3% bonus
+r = after("walk away", "greedy");          assert.deepEqual([r.price, r.patience], [86, 14]);
+
+// Prices scale: the same card takes 8% of whatever the item costs
+const big = { ...newGame("Big", 500, "hard"), hand: ["aggressive"], mood: "calm" };
+assert.equal(play(big).price, 460);
+
+// A fresh game: 4 cards in hand, 16 in the deck, target set by difficulty
+const g = newGame("Steel sword", 700, "hard");
+assert.equal(g.hand.length, 4);
+assert.equal(g.deck.length, 16);
+assert.equal(g.patience, 11);
+assert.equal(g.item.target, 336); // must fall 52%
+
+// The contract lists the same 12 items in the same order as the game (the NFT item number)
+const sol = readFileSync(new URL("./BargainItems.sol", import.meta.url), "utf8");
+const inContract = [...sol.matchAll(/names\.push\("([^"]+)"\)/g)].map((m) => m[1]);
+assert.equal(ITEM_NAMES.length, 12);
+assert.deepEqual(inContract, ITEM_NAMES);
+
+console.log("all rule checks passed");

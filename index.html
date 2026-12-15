@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bargain with Suue</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 2rem auto; padding: 0 1rem; background: #1b1410; color: #eee; }
+  button, select { font: inherit; padding: .5rem 1rem; cursor: pointer; }
+  #hand button { margin: .25rem; min-width: 8.5rem; text-align: left; }
+  #hand small { display: block; opacity: .75; }
+  .stats { display: flex; gap: 1.5rem; font-size: 1.2rem; }
+  #log { opacity: .7; font-size: .85rem; }
+</style>
+<h1>Bargain with Suue</h1>
+<p>
+  <label>Difficulty <select id="diff"></select></label>
+  <label>Item <select id="item"></select></label>
+  <button id="new">New match</button>
+</p>
+<p id="goal"></p>
+<div class="stats" aria-live="polite">
+  <span>Price <b id="price"></b></span>
+  <span>Patience <b id="patience"></b></span>
+  <span>Trust <b id="trust"></b>/3</span>
+</div>
+<p id="mood"></p>
+<p id="next"></p>
+<div id="hand" role="group" aria-label="Your hand"></div>
+<p id="result" role="status"></p>
+<p>
+  <button id="claim" hidden>Claim as NFT on KUB Mainnet</button>
+  <button id="collect">My collection</button>
+</p>
+<p id="chain" role="status"></p>
+<ul id="coll"></ul>
+<p id="deck"></p>
+<ol id="log"></ol>
+
+<script type="module">
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard } from "./bargain.js";
+
+// BargainItems on KUB Mainnet (chain 96)
+const CONTRACT = "0x5557483cE567b0030E941cEA7634D0F08F3dDEcF";
+const KUB_MAINNET = {
+  chainId: "0x60", // 96
+  chainName: "KUB Mainnet",
+  rpcUrls: ["https://rpc.kubchain.io"],
+  nativeCurrency: { name: "KUB", symbol: "KUB", decimals: 18 },
+  blockExplorerUrls: ["https://kubscan.com"],
+};
+const ABI = [
+  "function claim(uint8 item)",
+  "function owned(address who) view returns (bool[])",
+];
+
+const $ = (id) => document.getElementById(id);
+let state, contract, account;
+
+for (const [d, { patience }] of Object.entries(DIFFICULTY)) $("diff").add(new Option(`${d} (patience ${patience})`, d));
+function fillItems() {
+  $("item").replaceChildren(...ITEMS[$("diff").value].map(([name, price], i) => new Option(`${name} (${price} gold)`, i)));
+}
+$("diff").onchange = fillItems;
+fillItems();
+
+function draw() {
+  const s = state;
+  $("goal").textContent = `Get the ${s.item.name} down to ${s.item.target} gold or less.`;
+  $("price").textContent = s.price;
+  $("patience").textContent = s.patience;
+  $("trust").textContent = s.trust;
+  $("mood").textContent = "Now: " + MOOD_HINT[s.mood];
+  $("next").textContent = s.status === "playing" ? "Next turn: " + MOOD_HINT[s.next] : "";
+  $("deck").textContent = `Cards left in deck: ${s.deck.length}`;
+  $("claim").hidden = s.status !== "won";
+  $("result").textContent = { won: `Sold! The ${s.item.name} is yours for ${s.price} gold.`,
+    lost: "Suue throws you out of the shop.", playing: "" }[s.status];
+  $("hand").replaceChildren(...s.hand.map((card, i) => {
+    const b = document.createElement("button");
+    b.textContent = card;
+    const hint = document.createElement("small");
+    hint.textContent = CARD_HELP[card];
+    b.append(hint);
+    b.disabled = s.status !== "playing";
+    b.onclick = () => { state = playCard(state, i); draw(); };
+    return b;
+  }));
+  $("log").replaceChildren(...s.log.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+}
+
+// Connect MetaMask to KUB Mainnet the first time it is needed
+async function connect() {
+  if (contract) return;
+  if (!window.ethereum) throw new Error("MetaMask not found in this browser.");
+  if (!CONTRACT) throw new Error("The contract address is not set yet.");
+  const { BrowserProvider, Contract } = await import("https://cdn.jsdelivr.net/npm/ethers@6.13.5/+esm");
+  await ethereum.request({ method: "eth_requestAccounts" });
+  await ethereum.request({ method: "wallet_addEthereumChain", params: [KUB_MAINNET] }); // adds and switches
+  const signer = await new BrowserProvider(ethereum).getSigner();
+  contract = new Contract(CONTRACT, ABI, signer);
+  account = signer.address;
+}
+
+async function loadCollection() {
+  const flags = await contract.owned(account);
+  const mine = ITEM_NAMES.filter((_, i) => flags[i]);
+  $("coll").replaceChildren(...(mine.length ? mine : ["Nothing yet. Win a match and claim an item."])
+    .map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+}
+
+// Run a wallet or chain action and show any failure on the page
+async function run(message, action) {
+  $("chain").textContent = message;
+  try { $("chain").textContent = await action(); }
+  catch (e) { $("chain").textContent = "Failed: " + (e.reason || e.shortMessage || e.message); }
+}
+
+$("collect").onclick = () => run("Connecting...", async () => {
+  await connect();
+  await loadCollection();
+  return "Connected: " + account;
+});
+
+$("claim").onclick = () => run("Confirm in MetaMask, then wait a few seconds...", async () => {
+  await connect();
+  const tx = await contract.claim(ITEM_NAMES.indexOf(state.item.name));
+  await tx.wait();
+  await loadCollection();
+  $("claim").hidden = true;
+  return `Claimed! See it on KUB Scan: https://kubscan.com/tx/${tx.hash}`;
+});
+
+$("new").onclick = () => {
+  const [name, price] = ITEMS[$("diff").value][$("item").value];
+  state = newGame(name, price, $("diff").value);
+  draw();
+};
+$("new").click();
+</script>
+</html>
