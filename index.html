@@ -174,6 +174,13 @@
   .slot .px { width: 48px; height: 48px; filter: brightness(0); opacity: .35; }
   .slot.owned { border-color: var(--gold); background: #3d2a3a; box-shadow: inset 0 0 0 2px #a8741d, 0 0 14px rgba(227, 167, 47, .45); }
   .slot.owned .px { filter: none; opacity: 1; }
+  .slot { cursor: help; }
+  #tip { position: fixed; z-index: 30; width: 240px; padding: .6rem .75rem; pointer-events: none; text-align: left; line-height: 1.3;
+    background: var(--parchment); color: var(--ink); border: 3px solid #5a3620; border-radius: 6px; box-shadow: 0 6px 0 rgba(0, 0, 0, .45); }
+  #tip[hidden] { display: none; }
+  #tip span { display: block; }
+  #tip b { display: block; font-weight: 400; font-size: 16px; }
+  #tip .perk { margin-top: .4rem; padding-top: .35rem; border-top: 2px dashed #9a7a52; color: #7a3a10; }
   details { margin-top: 1.5rem; color: var(--muted); }
   summary { cursor: pointer; }
   #log { font-size: 16px; }
@@ -240,6 +247,7 @@
 
     <h2>Your collection</h2>
     <ul class="slots" id="coll"></ul>
+    <div id="tip" role="tooltip" hidden></div>
 
     <details><summary>Match log</summary><ol id="log"></ol></details>
   </section>
@@ -499,9 +507,40 @@ function draw() {
 }
 
 // ---------- collection and claiming (wallet is only asked for here) ----------
+const ITEM_INFO = {
+  "Rusty sword": "Pitted and dull, but it still remembers a hundred small fights.",
+  Antidote: "A bitter green draught that sends most poisons packing.",
+  "Herb bundle": "Dried herbs tied with twine. Smells like a calmer day.",
+  "Clay pot": "A sturdy pot, fired in a village kiln. Holds stew or secrets.",
+  "Iron dagger": "A plain, honest blade with a worn leather grip.",
+  "Wolf hide": "A thick grey pelt. Warm, heavy and a little proud.",
+  "Blue dye": "Deep blue, ground from rare flowers. It stains everything it loves.",
+  "Preserved plums": "Sweet, sticky and sealed in a jar since last autumn.",
+  "Steel helmet": "Polished steel with a dent from a story its owner never tells.",
+  "Painted vase": "Hand-painted with tiny birds. Suue pretends not to care about it.",
+  "Crimson dye": "A red so rich that nobles argue over it.",
+  "Fire resistant potion": "Drink it and flames lose interest in you for a while.",
+};
+const tip = $("tip");
+function showTip(li, name, owned) {
+  const tier = Object.keys(ITEMS).find((d) => ITEMS[d].some(([n]) => n === name));
+  tip.replaceChildren(el("b", { textContent: name }), el("span", { textContent: ITEM_INFO[name] }),
+    el("span", { className: "perk", textContent: owned
+      ? "Perk active: +1 starting patience (up to +3 across all your items)."
+      : `Perk: +1 starting patience once you own it. Win it from Suue on ${tier}.` }));
+  tip.hidden = false;
+  const r = li.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+  tip.style.left = x + "px";
+  tip.style.top = (r.top - h - 10 < 8 ? r.bottom + 10 : r.top - h - 10) + "px";
+}
 function drawCollection(flags = []) {
-  $("coll").replaceChildren(...ITEM_NAMES.map((name, i) => el("li", { className: "slot" + (flags[i] ? " owned" : "") },
-    sprite(ITEM_ICONS[i]), el("span", { textContent: name }))));
+  $("coll").replaceChildren(...ITEM_NAMES.map((name, i) => {
+    const li = el("li", { className: "slot" + (flags[i] ? " owned" : ""), tabIndex: 0 }, sprite(ITEM_ICONS[i]), el("span", { textContent: name }));
+    li.onpointerenter = li.onfocus = () => showTip(li, name, !!flags[i]);
+    li.onpointerleave = li.onblur = () => { tip.hidden = true; };
+    return li;
+  }));
 }
 drawCollection();
 
