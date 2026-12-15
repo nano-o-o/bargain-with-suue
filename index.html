@@ -186,6 +186,33 @@
   #log { font-size: 16px; }
   footer { margin-top: 2rem; font-size: 16px; color: var(--muted); overflow-wrap: anywhere; }
 
+  /* Desktop: the shop fills the whole window, with the mood box right above the cards */
+  @media (min-width: 901px) and (min-height: 620px) {
+    body:has(#shop:not([hidden])) { overflow: hidden; padding: 0; }
+    .wrap { max-width: none; margin: 0; }
+    #shop:not([hidden]) { position: fixed; inset: 0; z-index: 2; background: #1c202c; }
+    .shophead { position: absolute; top: 14px; right: 16px; z-index: 7; margin: 0; }
+    .shophead h1 { display: none; }
+    .stagebox { position: absolute; inset: 0; margin: 0; overflow: hidden; }
+    #stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); border: 0; box-shadow: none; transform: translate(-50%, -50%); }
+    .counter { left: 20px; top: 16px; width: 360px; }
+    .saywrap { right: 20px; top: 64px; width: min(420px, 30vw); }
+    #hand { bottom: 40px; }
+    .dbox { position: absolute; left: 50%; bottom: 316px; transform: translateX(-50%); z-index: 4; width: min(720px, 56vw); min-height: 0; background: rgba(43, 26, 16, .93); }
+    #deck { position: absolute; left: 20px; bottom: 12px; z-index: 4; margin: 0; text-shadow: 2px 2px 0 #000; }
+    .endbox { position: absolute; left: 50%; bottom: 316px; transform: translateX(-50%); z-index: 8; width: min(640px, 60vw); padding: 1rem;
+      background: var(--wood); border: 3px solid var(--ink); box-shadow: 0 8px 0 rgba(0, 0, 0, .45); }
+    .endbox:has(#result:empty) { display: none; }
+    #shop:has(#result:not(:empty)) .dbox { display: none; }
+    #result { margin-top: 0; }
+    #shop h2, #coll, #shop details { display: none; }
+  }
+  /* shorter windows: keep Suue's face clear by moving the mood box (and the end-of-match box) to the left, under the price panel */
+  @media (min-width: 901px) and (min-height: 620px) and (max-height: 899px) {
+    .dbox, .endbox { left: 20px; bottom: auto; top: 190px; transform: none; width: 360px; }
+    #result { font-size: 16px; }
+  }
+
   @media (max-width: 700px) {
     .diffcards { grid-template-columns: 1fr 1fr; }
     .stagebox { margin-bottom: 0; display: grid; gap: .8rem; }
@@ -233,17 +260,18 @@
     </div>
     <div class="dbox" id="mood" aria-live="polite"></div>
     <p id="deck"></p>
-    <div id="result" role="status"></div>
-    <div class="after" id="after" hidden>
-      <button class="btn" id="again">Play again</button>
-      <button class="btn quiet" id="choose">Choose a difficulty</button>
+    <div class="endbox">
+      <div id="result" role="status"></div>
+      <div class="after" id="after" hidden>
+        <button class="btn" id="again">Play again</button>
+        <button class="btn quiet" id="choose">Choose a difficulty</button>
+      </div>
+      <div class="claimbar">
+        <button class="btn" id="claim" hidden>Claim as NFT on KUB Mainnet</button>
+        <button class="btn quiet" id="collect">View collection</button>
+      </div>
+      <p id="chain" role="status"></p>
     </div>
-
-    <div class="claimbar">
-      <button class="btn" id="claim" hidden>Claim as NFT on KUB Mainnet</button>
-      <button class="btn quiet" id="collect">Show my collection</button>
-    </div>
-    <p id="chain" role="status"></p>
 
     <h2>Your collection</h2>
     <ul class="slots" id="coll"></ul>
@@ -581,11 +609,7 @@ async function run(message, action) {
   catch (e) { $("chain").textContent = "Failed: " + (e.reason || e.shortMessage || e.message); }
 }
 
-$("collect").onclick = () => run("Connecting...", async () => {
-  await connect();
-  await loadCollection();
-  return "Connected: " + account;
-});
+$("collect").onclick = () => $("viewcoll").click();
 
 // Menu: view the collection (reads the wallet, so this is where it connects)
 const closeColl = () => { $("collview").hidden = true; tip.hidden = true; };
