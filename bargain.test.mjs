@@ -2,7 +2,7 @@
 import { PALETTE, ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, suue } from "./art.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { newGame, playCard, tutorialGame, ITEM_NAMES, perkBonus, DIFFICULTY } from "./bargain.js";
+import { newGame, playCard, tutorialGame, ITEM_NAMES, DIFFICULTY } from "./bargain.js";
 
 const calm = () => 0; // rng that always picks the "calm" mood
 // A 100-gold item on easy (16 patience, target 58), with a chosen hand, mood and trust
@@ -79,10 +79,31 @@ square(TUTORIAL_ICON, 16, 16, "tutorial icon");
 
 console.log("all rule checks passed");
 
-// collector's perk: +1 starting patience per owned item, capped at +3
-assert.equal(perkBonus([]), 0);
-assert.equal(perkBonus([true, false, true]), 2);
-assert.equal(perkBonus(Array(12).fill(true)), 3);
-assert.equal(newGame("Perk", 100, "hard", Math.random, 2).patience, DIFFICULTY.hard.patience + 2);
+// item perks
+import { PERKS, perksFor, activeItems } from "./bargain.js";
+assert.deepEqual(Object.keys(PERKS), ITEM_NAMES);                       // every item has exactly one perk
+const flagsFor = (...names) => ITEM_NAMES.map((n) => names.includes(n));
+const pg = (hand, perks, mood = "calm", trust = 0) => ({ ...newGame("Test", 100, "easy", Math.random, perks), hand, deck: ["small talk", "small talk"], mood, next: "calm", ...(trust ? { trust } : {}) });
+// rusty sword: aggressive costs 2 instead of 3
+assert.equal(playCard(pg(["aggressive"], perksFor(flagsFor("Rusty sword"))), 0).patience, DIFFICULTY.easy.patience - 2);
+// antidote: a caught bluff costs 1
+assert.equal(playCard(pg(["bluff"], perksFor(flagsFor("Antidote"))), 0).patience, DIFFICULTY.easy.patience - 1);
+// herb bundle: small talk gives 2 trust
+assert.equal(playCard(pg(["small talk"], perksFor(flagsFor("Herb bundle"))), 0).trust, 2);
+// clay pot: counteroffer 7%, iron dagger: aggressive 11%
+assert.equal(playCard(pg(["counteroffer"], perksFor(flagsFor("Clay pot"))), 0).price, 93);
+assert.equal(playCard(pg(["aggressive"], perksFor(flagsFor("Iron dagger"))), 0).price, 89);
+// wolf hide / crimson dye start trust; blue dye lowers the opening price; helmet adds patience
+assert.equal(newGame("T", 100, "easy", Math.random, perksFor(flagsFor("Wolf hide"))).trust, 1);
+assert.equal(newGame("T", 100, "easy", Math.random, perksFor(flagsFor("Crimson dye"))).trust, 2);
+assert.equal(newGame("T", 200, "easy", Math.random, perksFor(flagsFor("Blue dye"))).price, 194);
+assert.equal(newGame("T", 100, "hard", Math.random, perksFor(flagsFor("Steel helmet"))).patience, DIFFICULTY.hard.patience + 2);
+// plums: plead is free; vase: walk away costs 1; fire potion: grumpy no longer halves plead
+assert.equal(playCard(pg(["plead"], perksFor(flagsFor("Preserved plums"))), 0).patience, DIFFICULTY.easy.patience);
+assert.equal(playCard(pg(["walk away"], perksFor(flagsFor("Painted vase"))), 0).patience, DIFFICULTY.easy.patience - 1);
+assert.equal(playCard(pg(["plead"], perksFor(flagsFor("Fire resistant potion")), "grumpy"), 0).price, 97);
+// only the 3 rarest owned items count, and no perks means unchanged rules
+assert.deepEqual(activeItems(Array(12).fill(true)), ["Painted vase", "Crimson dye", "Fire resistant potion"]);
+assert.deepEqual(perksFor([]), {});
 assert.equal(newGame("No perk", 100, "hard").patience, DIFFICULTY.hard.patience);
 console.log("perk checks passed");

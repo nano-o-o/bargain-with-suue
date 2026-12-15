@@ -46,16 +46,46 @@ function shuffle(list, rng) {
   return list;
 }
 
-// Collector's perk: each item the wallet owns adds 1 starting patience, up to +3
-export const perkBonus = (flags = []) => Math.min(3, flags.filter(Boolean).length);
+// Item perks: each owned item changes the rules a little. Only the 3 rarest owned items count.
+// Fields: patience/trust = start bonus, open = opening price drop %, talkTrust = extra trust from Small talk,
+// cost[card] = patience saved, boost[card] = extra % drop, bluffCaught = patience lost when caught, pleadGrumpy = Plead ignores grumpy.
+export const PERKS = {
+  "Rusty sword": { text: "Aggressive costs 1 less patience.", cost: { aggressive: 1 } },
+  Antidote: { text: "A caught Bluff costs 1 patience, not 3.", bluffCaught: 1 },
+  "Herb bundle": { text: "Small talk gives 1 extra trust.", talkTrust: 1 },
+  "Clay pot": { text: "Counteroffer drops the price 3% more.", boost: { counteroffer: 3 } },
+  "Iron dagger": { text: "Aggressive drops the price 3% more.", boost: { aggressive: 3 } },
+  "Wolf hide": { text: "Start each haggle with 1 trust.", trust: 1 },
+  "Blue dye": { text: "The opening price is 3% lower.", open: 3 },
+  "Preserved plums": { text: "Plead costs no patience.", cost: { plead: 1 } },
+  "Steel helmet": { text: "Start with 2 extra patience.", patience: 2 },
+  "Painted vase": { text: "Walk away costs 1 less patience.", cost: { "walk away": 1 } },
+  "Crimson dye": { text: "Start each haggle with 2 trust.", trust: 2 },
+  "Fire resistant potion": { text: "A grumpy Suue no longer weakens Plead.", pleadGrumpy: true },
+};
+export const MAX_PERKS = 3;
+// The owned items whose perks are active: the rarest (last in ITEM_NAMES) first, up to MAX_PERKS
+export const activeItems = (flags = []) => ITEM_NAMES.filter((_, i) => flags[i]).slice(-MAX_PERKS);
+export function perksFor(flags = []) {
+  const out = {};
+  for (const name of activeItems(flags)) {
+    for (const [k, v] of Object.entries(PERKS[name])) {
+      if (k === "text") continue;
+      if (typeof v === "object") out[k] = Object.fromEntries([...Object.entries(out[k] ?? {}), ...Object.entries(v)]);
+      else if (typeof v === "boolean") out[k] = out[k] || v;
+      else out[k] = (out[k] ?? 0) + v;   // bluffCaught only comes from one item, so summing is safe
+    }
+  }
+  return out;
+}
 
-export function newGame(name, price, difficulty = "easy", rng = Math.random, bonus = 0) {
+export function newGame(name, price, difficulty = "easy", rng = Math.random, perks = {}) {
   const { patience: base, need } = DIFFICULTY[difficulty];
-  const patience = base + bonus;
+  const patience = base + (perks.patience ?? 0);
   const deck = shuffle(Object.entries(DECK).flatMap(([c, n]) => Array(n).fill(c)), rng);
   return {
     item: { name, price, target: Math.round(price * (100 - need) / 100) },
-    price, patience, trust: 0,
+    price: price - Math.round(price * (perks.open ?? 0) / 100), patience, trust: perks.trust ?? 0, perks,
     hand: deck.splice(0, 4), deck,
     mood: pick(rng, MOODS), next: pick(rng, MOODS),
     status: "playing", log: [],
@@ -67,23 +97,25 @@ export function playCard(state, index, rng = Math.random) {
   const s = structuredClone(state);
   const card = s.hand.splice(index, 1)[0];
   const unit = s.item.price / 100;
-  const drop = (pct) => { s.price -= Math.round((pct + (s.mood === "generous" ? 3 : 0)) * unit); };
+  const perks = s.perks ?? {};
+  const drop = (pct) => { s.price -= Math.round((pct + (s.mood === "generous" ? 3 : 0) + (perks.boost?.[card] ?? 0)) * unit); };
+  const pay = (n) => { s.patience -= Math.max(0, n - (perks.cost?.[card] ?? 0)); };
   const trust = (n) => { s.trust = Math.max(0, Math.min(3, s.trust + n)); };
 
-  if (card === "small talk") { s.patience -= 1; trust(s.mood === "lonely" ? 2 : 1); }
+  if (card === "small talk") { pay(1); trust((s.mood === "lonely" ? 2 : 1) + (perks.talkTrust ?? 0)); }
   else if (card === "plead") {
     const full = 3 + 3 * s.trust;
-    drop(s.mood === "grumpy" ? Math.floor(full / 2) : full);
-    s.patience -= 1; s.trust = 0;
-  } else if (card === "aggressive") { drop(8); s.patience -= s.mood === "greedy" ? 6 : 3; }
+    drop(s.mood === "grumpy" && !perks.pleadGrumpy ? Math.floor(full / 2) : full);
+    pay(1); s.trust = 0;
+  } else if (card === "aggressive") { drop(8); pay(s.mood === "greedy" ? 6 : 3); }
   else if (card === "bluff") {
-    if (s.trust > 0 && s.mood !== "suspicious") { drop(8); s.patience -= 1; trust(-1); }
-    else s.patience -= 3;
+    if (s.trust > 0 && s.mood !== "suspicious") { drop(8); pay(1); trust(-1); }
+    else pay(perks.bluffCaught ?? 3);
   } else if (card === "flirtatious") {
-    if (s.mood === "cheerful") { drop(8); s.patience -= 1; trust(1); }
-    else s.patience -= 2;
-  } else if (card === "counteroffer") { drop(s.mood === "proud" ? 2 : 4); s.patience -= 1; }
-  else if (card === "walk away") { drop(s.mood === "greedy" ? 14 : 6); s.patience -= 2; }
+    if (s.mood === "cheerful") { drop(8); pay(1); trust(1); }
+    else pay(2);
+  } else if (card === "counteroffer") { drop(s.mood === "proud" ? 2 : 4); pay(1); }
+  else if (card === "walk away") { drop(s.mood === "greedy" ? 14 : 6); pay(2); }
   s.log.push(`${card} (${s.mood}) -> price ${s.price}, patience ${s.patience}, trust ${s.trust}`);
 
   if (s.price <= s.item.target) s.status = "won";

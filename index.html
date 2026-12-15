@@ -209,7 +209,7 @@
     <h1 class="titlebox"><canvas id="title" class="px" role="img" aria-label="Bargain"></canvas><canvas id="ribbon" class="px" role="img" aria-label="with Suue"></canvas></h1>
     <div class="menufoot">
       <button class="btn sign" id="start">Start</button>
-      <button class="btn quiet perkbtn" id="perks">Connect wallet for item perks</button>
+      <button class="btn quiet perkbtn" id="viewcoll">View collection</button>
       <p class="tag">Haggle the price down before her patience runs out. Win the item, then keep it on KUB.</p>
     </div>
   </section>
@@ -225,7 +225,7 @@
         <p id="goal"></p>
         <div class="price" aria-live="polite"><span id="price"></span><span>gold</span></div>
         <div class="bar" aria-hidden="true"><div id="bar"></div></div>
-        <div class="meter"><b>Patience</b><span id="perknote"></span><div class="pips" id="patience" role="img"></div></div>
+        <div class="meter"><b>Patience</b><div class="pips" id="patience" role="img"></div></div>
         <div class="meter"><b>Trust</b><div class="pips" id="trust" role="img"></div></div>
       </div>
       <div class="saywrap" id="saywrap"><div id="say"></div></div>
@@ -247,7 +247,6 @@
 
     <h2>Your collection</h2>
     <ul class="slots" id="coll"></ul>
-    <div id="tip" role="tooltip" hidden></div>
 
     <details><summary>Match log</summary><ol id="log"></ol></details>
   </section>
@@ -260,6 +259,17 @@
 </div>
 
 <button class="btn quiet mute" id="mute" aria-pressed="false">Sound on</button>
+
+<div id="tip" role="tooltip" hidden></div>
+
+<div class="overlay" id="collview" role="dialog" aria-modal="true" aria-labelledby="colltitle" hidden>
+  <div class="panel picker">
+    <h2 id="colltitle">Your collection</h2>
+    <p id="collstatus"></p>
+    <ul class="slots" id="coll2"></ul>
+    <div class="pickfoot"><button class="btn quiet" id="closecoll">Back</button></div>
+  </div>
+</div>
 
 <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="picktitle" hidden>
   <div class="panel picker">
@@ -274,7 +284,7 @@
 </div>
 
 <script type="module">
-import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard, tutorialGame, perkBonus } from "./bargain.js";
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard, tutorialGame, PERKS, MAX_PERKS, perksFor, activeItems } from "./bargain.js";
 import { ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, drawStage, drawDoor, drawBackdrop, drawTitle, drawRibbon, sprite } from "./art.js";
 
 // BargainItems on KUB Mainnet (chain 96)
@@ -297,7 +307,7 @@ const el = (tag, props = {}, ...kids) => {
   node.append(...kids);
   return node;
 };
-let bonus = 0, bob = 0, lastFace, lastItem, state, maxPatience, tutorial = false, lastDiff = "easy", contract, account;
+let perks = {}, active = [], bob = 0, lastFace, lastItem, state, maxPatience, tutorial = false, lastDiff = "easy", contract, account;
 
 // ---------- saved in this browser: tutorial done, today's free rerolls, the offered items ----------
 const store = {
@@ -359,7 +369,8 @@ $("reroll").onclick = () => {
 const calm = () => 0; // the tutorial keeps every mood after the scripted ones calm
 function startMatch(diff) {
   const [name, price] = ITEMS[diff][picks[diff]];
-  state = newGame(name, price, diff, Math.random, bonus);
+  state = newGame(name, price, diff, Math.random, perks);
+  state.activeNames = [...active];
   maxPatience = state.patience;
   tutorial = false; lastDiff = diff;
   dealMode = "all"; showShop(); draw();
@@ -477,14 +488,13 @@ function draw() {
   const w = Math.max(0, Math.min(100, 100 * (s.item.price - s.price) / (s.item.price - s.item.target)));
   if (w > lastW) { $("bar").classList.remove("grow"); void $("bar").offsetWidth; $("bar").classList.add("grow"); }
   lastW = w; $("bar").style.width = w + "%";
-  $("perknote").textContent = !tutorial && bonus ? ` (+${bonus} from your items)` : "";
   $("patience").replaceChildren(...pips(Math.max(0, s.patience), maxPatience, "pip"));
   $("patience").setAttribute("aria-label", `${Math.max(0, s.patience)} of ${maxPatience}`);
   $("trust").replaceChildren(...pips(s.trust, 3, "gem"));
   $("trust").setAttribute("aria-label", `${s.trust} of 3`);
   const line = suueLine(s);
   if (line !== lastSay) { lastSay = line; say($("say"), line); $("saywrap").classList.remove("pop"); void $("saywrap").offsetWidth; $("saywrap").classList.add("pop"); }
-  say($("mood"), s.status !== "playing" ? "* The haggling is over." : `* ${MOOD_HINT[s.mood]}\n* Next turn: ${MOOD_HINT[s.next]}`);
+  say($("mood"), s.status !== "playing" ? "* The haggling is over." : `* ${MOOD_HINT[s.mood]}\n* Next turn: ${MOOD_HINT[s.next]}` + (!tutorial && s.activeNames?.length ? `\n* Your perks: ${s.activeNames.map((n) => PERKS[n].text).join(" ")}` : ""));
   $("deck").textContent = `Cards left in deck: ${s.deck.length}`;
   $("result").className = s.status === "playing" ? "" : s.status;
   $("result").textContent = { won: tutorial ? "Lesson complete! The tutorial item is only for practice." : `Sold! The ${s.item.name} is yours for ${s.price} gold.`,
@@ -526,8 +536,8 @@ function showTip(li, name, owned) {
   const tier = Object.keys(ITEMS).find((d) => ITEMS[d].some(([n]) => n === name));
   tip.replaceChildren(el("b", { textContent: name }), el("span", { textContent: ITEM_INFO[name] }),
     el("span", { className: "perk", textContent: owned
-      ? "Perk active: +1 starting patience (up to +3 across all your items)."
-      : `Perk: +1 starting patience once you own it. Win it from Suue on ${tier}.` }));
+      ? (active.includes(name) ? `Perk active: ${PERKS[name].text}` : `Perk (inactive, only your ${MAX_PERKS} rarest items count): ${PERKS[name].text}`)
+      : `Perk: ${PERKS[name].text} Win it from Suue on ${tier}.` }));
   tip.hidden = false;
   const r = li.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
@@ -535,7 +545,7 @@ function showTip(li, name, owned) {
   tip.style.top = (r.top - h - 10 < 8 ? r.bottom + 10 : r.top - h - 10) + "px";
 }
 function drawCollection(flags = []) {
-  $("coll").replaceChildren(...ITEM_NAMES.map((name, i) => {
+  for (const id of ["coll", "coll2"]) $(id).replaceChildren(...ITEM_NAMES.map((name, i) => {
     const li = el("li", { className: "slot" + (flags[i] ? " owned" : ""), tabIndex: 0 }, sprite(ITEM_ICONS[i]), el("span", { textContent: name }));
     li.onpointerenter = li.onfocus = () => showTip(li, name, !!flags[i]);
     li.onpointerleave = li.onblur = () => { tip.hidden = true; };
@@ -560,8 +570,8 @@ async function connect() {
 async function loadCollection() {
   const flags = await contract.owned(account);
   drawCollection(flags);
-  bonus = perkBonus(flags);
-  $("perks").textContent = bonus ? `Item perk: +${bonus} patience` : "No items yet: win one for a perk";
+  perks = perksFor(flags); active = activeItems(flags);
+  $("collstatus").textContent = active.length ? `Active perks (your ${MAX_PERKS} rarest items): ${active.join(", ")}.` : "No items yet. Win one from Suue to earn a perk.";
 }
 
 // Run a wallet or chain action and show any failure on the page
@@ -577,11 +587,18 @@ $("collect").onclick = () => run("Connecting...", async () => {
   return "Connected: " + account;
 });
 
-$("perks").onclick = async () => {
-  $("perks").textContent = "Connecting...";
+// Menu: view the collection (reads the wallet, so this is where it connects)
+const closeColl = () => { $("collview").hidden = true; tip.hidden = true; };
+$("viewcoll").onclick = async () => {
+  $("collview").hidden = false;
+  $("collstatus").textContent = "Connecting to your wallet...";
+  $("closecoll").focus();
   try { await connect(); await loadCollection(); }
-  catch (e) { $("perks").textContent = "Wallet: " + (e.reason || e.shortMessage || e.message); }
+  catch (e) { $("collstatus").textContent = "Could not read your wallet: " + (e.reason || e.shortMessage || e.message); }
 };
+$("closecoll").onclick = closeColl;
+$("collview").addEventListener("click", (e) => { if (e.target === $("collview")) closeColl(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("collview").hidden) closeColl(); });
 
 $("claim").onclick = () => run("Confirm in MetaMask, then wait a few seconds...", async () => {
   await connect();
