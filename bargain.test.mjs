@@ -1,4 +1,5 @@
 // run: node bargain.test.mjs
+import { PALETTE, ITEM_ICONS, CARD_ICONS, MOOD_FACE, suue } from "./art.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { newGame, playCard, ITEM_NAMES } from "./bargain.js";
@@ -55,5 +56,18 @@ const sol = readFileSync(new URL("./BargainItems.sol", import.meta.url), "utf8")
 const inContract = [...sol.matchAll(/names\.push\("([^"]+)"\)/g)].map((m) => m[1]);
 assert.equal(ITEM_NAMES.length, 12);
 assert.deepEqual(inContract, ITEM_NAMES);
+
+// Pixel art: every map is rectangular, uses only palette colours, and covers every item, card and mood
+const square = (rows, w, h, label) => {
+  assert.equal(rows.length, h, `${label} has ${rows.length} rows`);
+  rows.forEach((r, i) => assert.equal(r.length, w, `${label} row ${i} is ${r.length} wide`));
+  for (const ch of rows.join("")) assert.ok(ch === "." || ch in PALETTE, `${label} uses unknown colour ${ch}`);
+};
+assert.equal(ITEM_ICONS.length, 12);
+ITEM_ICONS.forEach((m, i) => square(m, 10, 10, `item ${i}`));
+for (const [card, m] of Object.entries(CARD_ICONS)) square(m, 10, 10, `card ${card}`);
+assert.equal(Object.keys(CARD_ICONS).length, 7);
+for (const face of new Set(Object.values(MOOD_FACE))) square(suue(face), 20, 24, `suue ${face}`);
+assert.equal(Object.keys(MOOD_FACE).length, 8);
 
 console.log("all rule checks passed");

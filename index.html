@@ -3,41 +3,162 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bargain with Suue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 2rem auto; padding: 0 1rem; background: #1b1410; color: #eee; }
-  button, select { font: inherit; padding: .5rem 1rem; cursor: pointer; }
-  #hand button { margin: .25rem; min-width: 8.5rem; text-align: left; }
-  #hand small { display: block; opacity: .75; }
-  .stats { display: flex; gap: 1.5rem; font-size: 1.2rem; }
-  #log { opacity: .7; font-size: .85rem; }
+  :root {
+    --plank: #2b1a10; --plank-line: #22140c; --wood: #5a3a1e; --wood-dark: #3a2412;
+    --parchment: #e6d3a3; --parchment-edge: #8b6b3a; --ink: #2a1b0d;
+    --gold: #e3a72f; --seal: #a8322a; --muted: #b9a37c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 1.5rem 1rem 3rem; color: #f3e6c6;
+    font: 400 1.05rem/1.45 "Pixelify Sans", system-ui, sans-serif;
+    background: var(--plank) repeating-linear-gradient(90deg, transparent 0 118px, var(--plank-line) 118px 120px);
+  }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 2.4rem; font-weight: 600; color: var(--gold); text-shadow: 3px 3px 0 #000; }
+  h2 { margin: 2rem 0 .75rem; font-size: 1.4rem; font-weight: 600; color: var(--gold); }
+  .tag { margin: .25rem 0 1.25rem; color: var(--muted); }
+  .panel { background: var(--wood); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); padding: .9rem 1rem; }
+  .px { image-rendering: pixelated; display: block; }
+  button, select { font: inherit; color: var(--ink); }
+  select { background: var(--parchment); border: 3px solid var(--ink); padding: .35rem .5rem; }
+  .btn { background: var(--gold); border: 3px solid var(--ink); box-shadow: 0 4px 0 #8a5d10; padding: .45rem 1rem; font-weight: 600; cursor: pointer; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a5d10; }
+  .btn.quiet { background: var(--parchment); box-shadow: 0 4px 0 var(--parchment-edge); }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+  .setup { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; }
+  .setup label { display: flex; align-items: center; gap: .5rem; }
+
+  .scene { display: grid; grid-template-columns: 210px 1fr; gap: 1.25rem; margin-top: 1.25rem; }
+  .npc { text-align: center; }
+  .wall { background: #6d4a2a; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); padding: .75rem .5rem 0; }
+  #suue { width: 160px; height: 192px; margin: 0 auto; }
+  .bubble { position: relative; margin-top: 1rem; padding: .6rem .75rem; text-align: left; color: var(--ink);
+    background: var(--parchment); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--parchment-edge); }
+  .bubble::before { content: ""; position: absolute; top: -11px; left: 50%; margin-left: -8px; width: 13px; height: 13px;
+    background: var(--parchment); border-left: 3px solid var(--ink); border-top: 3px solid var(--ink); transform: rotate(45deg); }
+  #next { margin: .6rem 0 0; font-size: .9rem; color: var(--muted); text-align: left; }
+
+  .counter { display: grid; gap: 1rem; align-content: start; }
+  .item { display: flex; gap: 1rem; align-items: center; }
+  #itemicon { width: 80px; height: 80px; flex: none; background: var(--wood-dark); border: 3px solid var(--ink); padding: 6px; }
+  #goal { margin: 0; }
+  .price { display: flex; align-items: baseline; gap: .75rem; }
+  #price { font-size: 3.2rem; font-weight: 600; line-height: 1; color: var(--gold); text-shadow: 3px 3px 0 #000; }
+  .bar { height: 14px; margin-top: .5rem; background: var(--wood-dark); border: 3px solid var(--ink); }
+  #bar { height: 100%; width: 0; background: var(--gold); }
+  .meter { display: flex; align-items: center; gap: .75rem; margin-top: .6rem; }
+  .meter b { min-width: 4.5rem; font-weight: 600; }
+  .pips { display: flex; flex-wrap: wrap; gap: 3px; }
+  .pip { width: 11px; height: 16px; background: var(--wood-dark); border: 2px solid var(--ink); }
+  .pip.on { background: var(--gold); }
+  .gem { width: 18px; height: 18px; transform: rotate(45deg); margin: 0 4px; background: var(--wood-dark); border: 2px solid var(--ink); }
+  .gem.on { background: #5fd0d0; }
+
+  #result:empty { display: none; }
+  #result { padding: .9rem 1rem; border: 3px solid var(--ink); font-weight: 600; font-size: 1.25rem; }
+  #result.won { background: var(--gold); color: var(--ink); }
+  #result.lost { background: var(--seal); color: #fff; }
+
+  #hand { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .9rem; margin-top: 1.5rem; }
+  .card { display: grid; gap: .35rem; justify-items: start; align-content: start; text-align: left; cursor: pointer; padding: .7rem;
+    background: var(--parchment); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--parchment-edge); }
+  .card:hover:not(:disabled) { transform: translateY(-3px); }
+  .card:disabled { opacity: .5; cursor: default; }
+  .card .px { width: 40px; height: 40px; }
+  .card strong { font-size: 1.15rem; font-weight: 600; text-transform: capitalize; }
+  .card small { font-size: .9rem; line-height: 1.3; color: #5a4526; }
+  #deck { margin: 1rem 0 0; color: var(--muted); }
+
+  .claimbar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1.25rem; }
+  #chain { margin: .6rem 0 0; overflow-wrap: anywhere; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .75rem; padding: 0; margin: 0; list-style: none; }
+  .slot { display: grid; justify-items: center; gap: .3rem; padding: .6rem .4rem; text-align: center; font-size: .9rem;
+    background: var(--wood-dark); border: 3px solid var(--ink); }
+  .slot .px { width: 50px; height: 50px; filter: brightness(0); opacity: .35; }
+  .slot.owned { border-color: var(--gold); background: var(--wood); }
+  .slot.owned .px { filter: none; opacity: 1; }
+  details { margin-top: 1.5rem; color: var(--muted); }
+  summary { cursor: pointer; }
+  #log { font-size: .9rem; }
+  footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
+  a { color: var(--gold); }
+
+  @media (max-width: 640px) {
+    h1 { font-size: 1.9rem; }
+    .scene { grid-template-columns: 1fr; }
+    .npc { display: grid; grid-template-columns: 120px 1fr; gap: .75rem; text-align: left; align-items: start; }
+    #suue { width: 100px; height: 120px; }
+    .bubble { margin-top: 0; }
+    .bubble::before { display: none; }
+    #next { grid-column: 1 / -1; margin: 0; }
+    #price { font-size: 2.6rem; }
+  }
 </style>
-<h1>Bargain with Suue</h1>
-<p>
-  <label>Difficulty <select id="diff"></select></label>
-  <label>Item <select id="item"></select></label>
-  <button id="new">New match</button>
-</p>
-<p id="goal"></p>
-<div class="stats" aria-live="polite">
-  <span>Price <b id="price"></b></span>
-  <span>Patience <b id="patience"></b></span>
-  <span>Trust <b id="trust"></b>/3</span>
+
+<div class="wrap">
+  <h1>Bargain with Suue</h1>
+  <p class="tag">Haggle the price down before her patience runs out. Win the item, then keep it on KUB.</p>
+
+  <div class="panel setup">
+    <label>Difficulty <select id="diff"></select></label>
+    <label>Item <select id="item"></select></label>
+    <button class="btn" id="new">New match</button>
+  </div>
+
+  <div class="scene">
+    <div class="npc">
+      <div class="wall"><canvas id="suue" class="px" role="img" aria-label="Suue"></canvas></div>
+      <div class="bubble" id="mood" aria-live="polite"></div>
+      <p id="next"></p>
+    </div>
+
+    <div class="counter">
+      <div class="panel">
+        <div class="item">
+          <canvas id="itemicon" class="px" aria-hidden="true"></canvas>
+          <p id="goal"></p>
+        </div>
+        <div class="price" aria-live="polite">
+          <span id="price"></span><span>gold</span>
+        </div>
+        <div class="bar" aria-hidden="true"><div id="bar"></div></div>
+        <div class="meter"><b>Patience</b><div class="pips" id="patience" role="img"></div></div>
+        <div class="meter"><b>Trust</b><div class="pips" id="trust" role="img"></div></div>
+      </div>
+      <div id="result" role="status"></div>
+    </div>
+  </div>
+
+  <div id="hand" role="group" aria-label="Your hand"></div>
+  <p id="deck"></p>
+
+  <div class="claimbar">
+    <button class="btn" id="claim" hidden>Claim as NFT on KUB Mainnet</button>
+    <button class="btn quiet" id="collect">Show my collection</button>
+  </div>
+  <p id="chain" role="status"></p>
+
+  <h2>Your collection</h2>
+  <ul class="slots" id="coll"></ul>
+
+  <details><summary>Match log</summary><ol id="log"></ol></details>
+
+  <footer>
+    Items are NFTs on KUB Mainnet:
+    <a href="https://kubscan.com/address/0x5557483cE567b0030E941cEA7634D0F08F3dDEcF" target="_blank" rel="noopener">0x5557483cE567b0030E941cEA7634D0F08F3dDEcF</a>
+  </footer>
 </div>
-<p id="mood"></p>
-<p id="next"></p>
-<div id="hand" role="group" aria-label="Your hand"></div>
-<p id="result" role="status"></p>
-<p>
-  <button id="claim" hidden>Claim as NFT on KUB Mainnet</button>
-  <button id="collect">My collection</button>
-</p>
-<p id="chain" role="status"></p>
-<ul id="coll"></ul>
-<p id="deck"></p>
-<ol id="log"></ol>
 
 <script type="module">
 import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard } from "./bargain.js";
+import { ITEM_ICONS, CARD_ICONS, MOOD_FACE, suue, paint, sprite } from "./art.js";
 
 // BargainItems on KUB Mainnet (chain 96)
 const CONTRACT = "0x5557483cE567b0030E941cEA7634D0F08F3dDEcF";
@@ -54,7 +175,12 @@ const ABI = [
 ];
 
 const $ = (id) => document.getElementById(id);
-let state, contract, account;
+const el = (tag, props = {}, ...kids) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+};
+let state, maxPatience, contract, account;
 
 for (const [d, { patience }] of Object.entries(DIFFICULTY)) $("diff").add(new Option(`${d} (patience ${patience})`, d));
 function fillItems() {
@@ -63,30 +189,42 @@ function fillItems() {
 $("diff").onchange = fillItems;
 fillItems();
 
+const pips = (n, max, cls) => Array.from({ length: max }, (_, i) => el("span", { className: `${cls}${i < n ? " on" : ""}` }));
+
 function draw() {
   const s = state;
-  $("goal").textContent = `Get the ${s.item.name} down to ${s.item.target} gold or less.`;
+  const id = ITEM_NAMES.indexOf(s.item.name);
+  const face = s.status === "won" ? "happy" : s.status === "lost" ? "annoyed" : MOOD_FACE[s.mood];
+  paint($("suue"), suue(face));
+  $("suue").setAttribute("aria-label", `Suue, ${s.status === "playing" ? s.mood : s.status === "won" ? "pleased" : "annoyed"}`);
+  paint($("itemicon"), ITEM_ICONS[id]);
+  $("goal").textContent = `${s.item.name}. Get it down to ${s.item.target} gold or less.`;
   $("price").textContent = s.price;
-  $("patience").textContent = s.patience;
-  $("trust").textContent = s.trust;
-  $("mood").textContent = "Now: " + MOOD_HINT[s.mood];
+  $("bar").style.width = Math.max(0, Math.min(100, 100 * (s.item.price - s.price) / (s.item.price - s.item.target))) + "%";
+  $("patience").replaceChildren(...pips(Math.max(0, s.patience), maxPatience, "pip"));
+  $("patience").setAttribute("aria-label", `${Math.max(0, s.patience)} of ${maxPatience}`);
+  $("trust").replaceChildren(...pips(s.trust, 3, "gem"));
+  $("trust").setAttribute("aria-label", `${s.trust} of 3`);
+  $("mood").textContent = { won: "Hmph. Fine, take it, and tell no one how little I got for it.",
+    lost: "Away with you! Come back when you have learned to haggle.", playing: MOOD_HINT[s.mood] }[s.status];
   $("next").textContent = s.status === "playing" ? "Next turn: " + MOOD_HINT[s.next] : "";
   $("deck").textContent = `Cards left in deck: ${s.deck.length}`;
-  $("claim").hidden = s.status !== "won";
+  $("result").className = s.status === "playing" ? "" : s.status;
   $("result").textContent = { won: `Sold! The ${s.item.name} is yours for ${s.price} gold.`,
-    lost: "Suue throws you out of the shop.", playing: "" }[s.status];
-  $("hand").replaceChildren(...s.hand.map((card, i) => {
-    const b = document.createElement("button");
-    b.textContent = card;
-    const hint = document.createElement("small");
-    hint.textContent = CARD_HELP[card];
-    b.append(hint);
-    b.disabled = s.status !== "playing";
-    b.onclick = () => { state = playCard(state, i); draw(); };
-    return b;
-  }));
-  $("log").replaceChildren(...s.log.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+    lost: "Suue throws you out of the shop. Try another match.", playing: "" }[s.status];
+  $("claim").hidden = s.status !== "won";
+  $("hand").replaceChildren(...s.hand.map((card, i) => el("button", {
+    className: "card", disabled: s.status !== "playing", onclick: () => { state = playCard(state, i); draw(); },
+  }, sprite(CARD_ICONS[card]), el("strong", { textContent: card }), el("small", { textContent: CARD_HELP[card] }))));
+  $("log").replaceChildren(...s.log.map((t) => el("li", { textContent: t })));
 }
+
+// Collection grid: every item is a slot; owned items are lit
+function drawCollection(flags = []) {
+  $("coll").replaceChildren(...ITEM_NAMES.map((name, i) => el("li", { className: "slot" + (flags[i] ? " owned" : "") },
+    sprite(ITEM_ICONS[i]), el("span", { textContent: name }))));
+}
+drawCollection();
 
 // Connect MetaMask to KUB Mainnet the first time it is needed
 async function connect() {
@@ -102,10 +240,7 @@ async function connect() {
 }
 
 async function loadCollection() {
-  const flags = await contract.owned(account);
-  const mine = ITEM_NAMES.filter((_, i) => flags[i]);
-  $("coll").replaceChildren(...(mine.length ? mine : ["Nothing yet. Win a match and claim an item."])
-    .map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+  drawCollection(await contract.owned(account));
 }
 
 // Run a wallet or chain action and show any failure on the page
@@ -133,6 +268,7 @@ $("claim").onclick = () => run("Confirm in MetaMask, then wait a few seconds..."
 $("new").onclick = () => {
   const [name, price] = ITEMS[$("diff").value][$("item").value];
   state = newGame(name, price, $("diff").value);
+  maxPatience = state.patience;
   draw();
 };
 $("new").click();
