@@ -331,22 +331,23 @@ function arch(ctx, cx, top, halfW, rise, bottom, colour) {
 // The shop: a warm wall with an arched alcove, shelves of wares and lanterns, Suue behind her counter.
 // Everything is soft-shaded with no black outlines.
 export const STAGE_W = 160, STAGE_H = 90;
+const PAD_X = 16, PAD_Y = 9;   // extra wall, shelf and counter around the scene so Suue looks smaller in a wider room
 const mix = (a, b, t) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const [x, y] = [p(a), p(b)];
   return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
-const SHELF_ITEMS = { left: [[3, 1, 4], [2, 7, 0]], right: [[8, 11, 9], [6, 10, 5]] }; // [upper row ids], [lower row ids]
+const SHELF_ITEMS = { left: [[10, 3, 1, 4], [9, 2, 7, 0]], right: [[8, 11, 9, 6], [6, 10, 5, 3]] }; // [upper row ids], [lower row ids]
 
 export function drawStage(canvas, face, itemRows, bob = 0) {
-  canvas.width = STAGE_W * 2; canvas.height = STAGE_H * 2;   // twice the resolution so Suue can be finely drawn
+  canvas.width = (STAGE_W + 2 * PAD_X) * 2; canvas.height = (STAGE_H + 2 * PAD_Y) * 2;   // twice the resolution so Suue can be finely drawn
   const ctx = canvas.getContext("2d");
-  ctx.scale(2, 2);
+  ctx.scale(2, 2); ctx.translate(PAD_X, PAD_Y);
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   const A = (a, fn) => { ctx.globalAlpha = a; fn(); ctx.globalAlpha = 1; };
 
-  for (let y = 0; y < 72; y++) for (let x = 0; x < STAGE_W; x++) R(x, y, 1, 1, dither(x, y, y / 72, ["#2b2036", "#3d2a42", "#573a40", "#6a4638"])); // dithered wall gradient
-  for (let x = 4; x < STAGE_W; x += 8) A(0.12, () => R(x, 0, 1, 72, "#1a1022"));            // plank seams
-  for (let i = 0; i < 24; i++) A(0.05, () => R(0, 0, 24 - i, 72, "#000"));                    // vignette
-  for (let i = 0; i < 24; i++) A(0.05, () => R(STAGE_W - 24 + i, 0, 24 - i, 72, "#000"));
-  R(0, 72, STAGE_W, 18, "#3a2412");
+  for (let y = -PAD_Y; y < 72; y++) for (let x = -PAD_X; x < STAGE_W + PAD_X; x++) R(x, y, 1, 1, dither(x, y, (y + PAD_Y) / (72 + PAD_Y), ["#2b2036", "#3d2a42", "#573a40", "#6a4638"])); // dithered wall gradient
+  for (let x = -12; x < STAGE_W + PAD_X; x += 8) A(0.12, () => R(x, -PAD_Y, 1, 72 + PAD_Y, "#1a1022"));   // plank seams
+  for (let i = 0; i < 24; i++) A(0.05, () => R(-PAD_X, -PAD_Y, 24 + PAD_X - i, 72 + PAD_Y, "#000"));       // vignette
+  for (let i = 0; i < 24; i++) A(0.05, () => R(STAGE_W - 24 + i, -PAD_Y, 24 + PAD_X - i, 72 + PAD_Y, "#000"));
+  R(-PAD_X, 72, STAGE_W + 2 * PAD_X, 18 + PAD_Y, "#3a2412");
 
   // alcove behind Suue: wooden arch, glowing inside
   const arch = (cx, top, hw, rise, bottom, colour) => { ctx.fillStyle = colour;
@@ -362,7 +363,7 @@ export function drawStage(canvas, face, itemRows, bob = 0) {
     R(x, y, 46, 2, "#a8743a"); R(x, y, 46, 1, "#d49a5a"); A(0.3, () => R(x, y + 2, 46, 3, "#000"));
     ids.forEach((id, i) => { const ix = x + 1 + i * 15; A(0.25, () => R(ix + 2, y - 2, 12, 2, "#000")); blit(ctx, ITEM_ICONS[id], ix, y - 16, true); });
   };
-  shelf(0, 32, SHELF_ITEMS.left[0]); shelf(0, 52, SHELF_ITEMS.left[1]);
+  shelf(-15, 32, SHELF_ITEMS.left[0]); shelf(-15, 52, SHELF_ITEMS.left[1]);
   shelf(114, 32, SHELF_ITEMS.right[0]); shelf(114, 52, SHELF_ITEMS.right[1]);
 
   // lanterns with a soft glow
@@ -372,13 +373,13 @@ export function drawStage(canvas, face, itemRows, bob = 0) {
     R(x - 3, 15, 7, 1, "#7c5232"); R(x - 3, 16, 7, 7, "#e8a940"); R(x - 2, 17, 5, 5, "#ffe9a3"); R(x - 1, 18, 3, 3, "#fff6d0"); R(x - 3, 23, 7, 1, "#7c5232");
   }
 
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); blit(ctx, suue(face), 112, 36 + bob * 2); ctx.restore();   // Suue, behind the counter, at full detail
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); blit(ctx, suue(face), 112 + 2 * PAD_X, 36 + bob * 2 + 2 * PAD_Y); ctx.restore();   // Suue, behind the counter, at full detail
 
   // counter, her hands (rings, gold bracelets) resting on it, coins, the item being haggled over
-  R(14, 72, 132, 3, "#a8743a"); R(14, 72, 132, 1, "#d49a5a");
-  for (let y = 75; y < 90; y++) R(14, y, 132, 1, mix("#5a3a1e", "#3a2412", (y - 75) / 15));
-  for (let x = 28; x < 146; x += 20) A(0.35, () => R(x, 75, 1, 15, "#1a0f08"));
-  A(0.35, () => R(14, 75, 2, 15, "#1a0f08")); A(0.35, () => R(144, 75, 2, 15, "#1a0f08"));
+  R(-PAD_X, 72, STAGE_W + 2 * PAD_X, 3, "#a8743a"); R(-PAD_X, 72, STAGE_W + 2 * PAD_X, 1, "#d49a5a");
+  for (let y = 75; y < 90 + PAD_Y; y++) R(-PAD_X, y, STAGE_W + 2 * PAD_X, 1, mix("#5a3a1e", "#3a2412", (y - 75) / (15 + PAD_Y)));
+  for (let x = -12; x < STAGE_W + PAD_X; x += 20) A(0.35, () => R(x, 75, 1, 15 + PAD_Y, "#1a0f08"));
+  A(0.35, () => R(-PAD_X, 75, 2, 15 + PAD_Y, "#1a0f08")); A(0.35, () => R(STAGE_W + PAD_X - 2, 75, 2, 15 + PAD_Y, "#1a0f08"));
   for (const mirrored of [false, true]) {
     const X = (x, w = 1) => (mirrored ? STAGE_W - x - w : x);
     R(X(46, 14), 63 + bob, 14, 8, "#5a3a28"); R(X(46, 14), 63 + bob, 14, 1, "#7d4129");          // sleeve
