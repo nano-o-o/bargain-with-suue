@@ -47,7 +47,7 @@
   .menufoot { position: absolute; bottom: 3%; left: 0; right: 0; display: grid; justify-items: center; gap: .6rem; text-align: center; padding: 0 1rem; transition: opacity .3s; }
   .sign { font-size: 32px; padding: .5rem 3rem; }
   .tag { margin: 0; color: var(--parchment); background: rgba(20, 14, 10, .78); padding: .3rem .9rem; border-radius: 4px; max-width: 30rem; }
-  .menu.enter .menustage { transform: translate(-50%, -50%) scale(3); opacity: 0; }
+  .menu.enter .menustage { transform: translate(-50%, -50%) scale(2.2); }
   .menu.enter .titlebox, .menu.enter .menufoot { opacity: 0; }
 
   /* difficulty overlay */
@@ -331,7 +331,7 @@ function openPicker() {
   drawPicker();
   $("cards").querySelector("button").focus();
 }
-function closePicker() { $("overlay").hidden = true; }
+function closePicker() { $("overlay").hidden = true; $("menu").classList.remove("enter"); $("doorwrap").classList.remove("open"); }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("overlay").hidden) closePicker(); });
 $("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) closePicker(); });
 $("closepick").onclick = closePicker;
@@ -374,12 +374,12 @@ $("mute").onclick = () => { muted = !muted; store.set("muted", muted); showMute(
 showMute();
 // The door swings open, then the shop (or the difficulty cards) appears
 $("start").onclick = () => {
-  const go = () => { $("menu").classList.remove("enter"); $("doorwrap").classList.remove("open"); $("start").disabled = false; store.get("tutorialDone", false) ? openPicker() : startTutorial(); };
+  const go = () => { $("start").disabled = false; store.get("tutorialDone", false) ? openPicker() : startTutorial(); };
   sfx("door");
   if (reduced) return go();
   $("start").disabled = true;
   $("doorwrap").classList.add("open");
-  setTimeout(() => $("menu").classList.add("enter"), 700);   // then the camera moves through the door
+  setTimeout(() => $("menu").classList.add("enter"), 700);   // then the camera moves up to the open doorstep and stays there
   setTimeout(go, 1350);
 };
 document.addEventListener("click", (e) => {
