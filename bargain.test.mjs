@@ -65,7 +65,7 @@ const square = (rows, w, h, label) => {
 };
 assert.equal(ITEM_ICONS.length, 12);
 ITEM_ICONS.forEach((m, i) => square(m, 16, 16, `item ${i}`));
-for (const [card, m] of Object.entries(CARD_ICONS)) square(m, 10, 10, `card ${card}`);
+for (const [card, m] of Object.entries(CARD_ICONS)) square(m, 16, 16, `card ${card}`);
 assert.equal(Object.keys(CARD_ICONS).length, 7);
 for (const face of new Set(Object.values(MOOD_FACE))) square(suue(face), 96, 108, `suue ${face}`);
 assert.equal(Object.keys(MOOD_FACE).length, 8);

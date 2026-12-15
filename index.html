@@ -33,19 +33,22 @@
   :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   a { color: var(--gold); }
 
-  /* main menu */
-  .menu { display: grid; justify-items: center; gap: 1.25rem; text-align: center; padding: 1rem 0 2rem; }
-  .logo { display: grid; justify-items: center; gap: 0; line-height: 1; filter: drop-shadow(3px 0 0 #f3e6c6) drop-shadow(-3px 0 0 #f3e6c6) drop-shadow(0 3px 0 #f3e6c6) drop-shadow(0 -3px 0 #f3e6c6); }
-  .logo-main { font-size: 64px; color: #f3d77a; letter-spacing: 3px; text-shadow: -4px 0 #2a1b0d, 4px 0 #2a1b0d, 0 -4px #2a1b0d, 0 4px #2a1b0d, -4px -4px #2a1b0d, 4px -4px #2a1b0d, -4px 4px #2a1b0d, 4px 4px #2a1b0d, 0 8px #2a1b0d, 4px 8px #2a1b0d, -4px 8px #2a1b0d; }
-  .logo-ribbon { margin-top: 8px; padding: 6px 40px 8px; font-size: 32px; color: #2a1b0d; background: linear-gradient(#e8b878, #c98a4a);
-    clip-path: polygon(0 12%, 6% 12%, 6% 0, 94% 0, 94% 12%, 100% 12%, 96% 56%, 100% 100%, 94% 100%, 94% 88%, 6% 88%, 6% 100%, 0 100%, 4% 56%); }
-  .menu h1 { margin: 0; }
-  .menustage { position: relative; width: 100%; max-width: 780px; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); }
-  #backdrop { width: 100%; height: auto; aspect-ratio: 160 / 90; }
-  .menustage .doorwrap { position: absolute; left: 35%; width: 30%; bottom: 13.3%; }
-  #door { width: 100%; height: auto; aspect-ratio: 48 / 62; }
+  /* main menu: a close-up of the shop front filling the whole screen */
+  body:has(#menu:not([hidden])) { overflow: hidden; }
+  .menu { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #1c202c; }
+  .menustage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%);
+    transform-origin: 50% 60%; transition: transform .7s ease-in, opacity .7s ease-in; }
+  #backdrop { display: block; width: 100%; height: 100%; }
+  .menustage .doorwrap { position: absolute; left: 36.875%; top: 31.11%; width: 26.25%; }
+  #door { display: block; width: 100%; height: auto; aspect-ratio: 42 / 52; }
+  .titlebox { position: absolute; top: 3%; left: 0; right: 0; margin: 0; display: grid; justify-items: center; gap: 8px; pointer-events: none; transition: opacity .3s; }
+  #title { width: min(86vw, 472px); height: auto; }
+  #ribbon { width: min(66vw, 368px); height: auto; }
+  .menufoot { position: absolute; bottom: 3%; left: 0; right: 0; display: grid; justify-items: center; gap: .6rem; text-align: center; padding: 0 1rem; transition: opacity .3s; }
   .sign { font-size: 32px; padding: .5rem 3rem; }
-  .tag { margin: 0; color: var(--muted); max-width: 30rem; }
+  .tag { margin: 0; color: var(--parchment); background: rgba(20, 14, 10, .78); padding: .3rem .9rem; border-radius: 4px; max-width: 30rem; }
+  .menu.enter .menustage { transform: translate(-50%, -50%) scale(3); opacity: 0; }
+  .menu.enter .titlebox, .menu.enter .menufoot { opacity: 0; }
 
   /* difficulty overlay */
   .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; overflow: auto; background: rgba(10, 5, 2, .8); }
@@ -65,7 +68,7 @@
   /* shop */
   .shophead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
   .shophead h1 { font-size: 32px; }
-  .stagebox { position: relative; margin-bottom: 150px; }
+  .stagebox { position: relative; margin-bottom: 180px; }
   #stage { width: 100%; height: auto; aspect-ratio: 160 / 90; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); }
 
   /* the haggle: price, patience and trust sit over the scene, top left */
@@ -107,32 +110,45 @@
   #result.lost { background: var(--seal); color: #fff; }
   .after { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
 
-  /* the hand: tall cards fanned across the bottom of the scene */
-  #hand { position: absolute; left: 50%; bottom: -135px; transform: translateX(-50%); display: flex; justify-content: center; width: 100%; pointer-events: none; }
-  .card { --rot: 0deg; --drop: 0px; position: relative; flex: none; width: 140px; aspect-ratio: 2 / 3; margin: 0 -2px; padding: 1.55rem .55rem .5rem;
-    display: grid; grid-template-rows: auto 1fr auto; gap: .25rem; text-align: center; cursor: pointer; pointer-events: auto; color: var(--parchment);
-    background: linear-gradient(160deg, #4a2e17, #2b1a10); border: 3px solid var(--parchment);
-    box-shadow: inset 0 0 0 3px var(--ink), 0 7px 0 rgba(0, 0, 0, .45); border-radius: 6px;
-    transform: translateY(var(--drop)) rotate(var(--rot)); transition: transform .15s, box-shadow .15s;
-    animation: deal .35s ease-out backwards; animation-delay: calc(var(--i) * 60ms); }
-  .card::before { content: ""; position: absolute; top: -11px; left: 50%; width: 14px; height: 14px; margin-left: -7px;
-    background: var(--gold); border: 2px solid var(--ink); transform: rotate(45deg); }
-  .card:hover:not(:disabled), .card:focus-visible { transform: translateY(-30px) rotate(0deg) scale(1.06); z-index: 5; box-shadow: inset 0 0 0 3px var(--ink), 0 12px 0 rgba(0, 0, 0, .4); }
+  /* the hand: plank-wood cards fanned across the bottom of the scene */
+  #hand { position: absolute; left: 50%; bottom: -170px; transform: translateX(-50%); display: flex; justify-content: center; width: 100%; pointer-events: none; }
+  .card { --rot: 0deg; --drop: 0px; position: relative; flex: none; width: 168px; margin: 0 -6px; padding: 0; display: grid; grid-template-rows: auto auto 1fr auto;
+    text-align: center; cursor: pointer; pointer-events: auto; color: var(--parchment); font: inherit;
+    background: repeating-linear-gradient(90deg, #6a4128 0 20px, #5a3620 20px 22px); border: 3px solid #d9c9a8; border-radius: 8px;
+    box-shadow: inset 0 0 0 2px #2a1810, 0 7px 0 rgba(0, 0, 0, .45);
+    transform: translateY(var(--drop)) rotate(var(--rot)); transition: transform .15s, box-shadow .15s; }
+  .card.deal { animation: deal .35s ease-out backwards; animation-delay: calc(var(--i) * 60ms); }
+  .card.fresh { animation: slide .5s ease-out backwards; }
+  .card.burn { pointer-events: none; animation: burn .55s ease-in forwards; z-index: 6; }
+  .card.burn::after { content: ""; position: absolute; inset: -4px; border-radius: 8px; background: linear-gradient(0deg, #ff5a1e, #ffb23a 45%, transparent 85%); mix-blend-mode: screen; animation: flames .55s ease-in forwards; }
+  .card::before { content: ""; position: absolute; top: -11px; left: 50%; width: 14px; height: 14px; margin-left: -7px; background: var(--gold); border: 2px solid var(--ink); transform: rotate(45deg); }
+  .card:hover:not(:disabled), .card:focus-visible { transform: translateY(-30px) rotate(0deg) scale(1.06); z-index: 5; box-shadow: inset 0 0 0 2px #2a1810, 0 12px 0 rgba(0, 0, 0, .4); }
   .card:disabled { opacity: .55; cursor: default; }
-  .card strong { position: absolute; top: .45rem; left: .6rem; right: .6rem; font-size: 16px; font-weight: 400; text-transform: capitalize; text-align: left; }
-  .cband { display: grid; place-items: center; margin: .2rem -.55rem; background: var(--parchment); clip-path: polygon(0 12%, 100% 0, 100% 88%, 0 100%); }
-  .cband .px { width: 60px; height: 60px; }
-  .card small { font-size: 16px; line-height: 1.25; color: #e8d6ad; }
+  .ctitle { display: block; padding: 4px 8px; background: #2a1d17; border-bottom: 2px solid #1a100a; border-radius: 4px 4px 0 0; text-transform: capitalize; }
+  .cart { display: grid; place-items: center; padding: 8px 0 4px; }
+  .cart .px { width: 80px; height: 80px; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .4)); }
+  .cdesc { padding: 0 8px; line-height: 1.2; color: #e8d6ad; }
+  .cfx { display: grid; gap: 3px; padding: 6px; }
+  .fx { display: block; padding: 0 6px; line-height: 18px; text-align: left; background: #2a1d17; border-left: 6px solid var(--c); border-radius: 3px; }
+  .fx-price { --c: #e0a63a; } .fx-patience { --c: #c4382b; } .fx-trust { --c: #3fb8b8; }
 
   @keyframes deal { from { opacity: 0; transform: translateY(70px) rotate(0deg); } }
   @keyframes pop { from { opacity: 0; transform: rotate(3deg) scale(.85); } }
   @keyframes bump { 40% { transform: scale(1.25); } }
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
   @keyframes bob { 50% { transform: translateY(-6px); } }
-  .menu h1 { animation: rise .8s ease-out backwards; }
-  .menustage { animation: rise .8s .15s ease-out backwards; }
+  .titlebox { animation: rise .8s ease-out backwards; }
+  .menustage { animation: fade .8s ease-out backwards; }
   .sign { animation: rise .8s .35s ease-out backwards, bob 2.4s 1.5s ease-in-out infinite; }
   .tag { animation: rise .8s .5s ease-out backwards; }
+  @keyframes slide { from { opacity: 0; transform: translate(240px, 30px) rotate(25deg); } }
+  @keyframes burn { 35% { filter: brightness(1.5) sepia(1) saturate(4) hue-rotate(-25deg); }
+    100% { opacity: 0; transform: translateY(calc(var(--drop) - 50px)) rotate(var(--rot)) scale(.85); filter: brightness(.2) sepia(1) contrast(2); } }
+  @keyframes flames { from { opacity: 0; transform: translateY(40%); } 40% { opacity: 1; } to { opacity: 0; transform: translateY(-20%); } }
+  @keyframes clk { 40% { transform: scale(.92); filter: brightness(1.3); } }
+  @keyframes shine { 30% { filter: brightness(1.8); } }
+  .btn.clicked { animation: clk .25s ease-out; }
+  #bar.grow { animation: shine .6s; }
   #shop:not([hidden]) { animation: rise .5s ease-out; }
   .overlay:not([hidden]) { animation: fade .25s ease-out; }
   .diffcard { animation: rise .4s ease-out backwards; animation-delay: calc(var(--i) * 80ms); }
@@ -140,10 +156,10 @@
 
   /* door: the leaf swings open on its left hinge, light spills out from behind it */
   .doorwrap { position: relative; perspective: 700px; }
-  .glow { position: absolute; left: 4%; right: 4%; top: 4%; bottom: 6%; border-radius: 50% 50% 0 0 / 26% 26% 0 0;
+  .glow { position: absolute; inset: 0; border-radius: 50% 50% 0 0 / 40% 40% 0 0;
     background: radial-gradient(circle at 50% 60%, #fff2b8, #f0b24a 45%, #8a4a1a); opacity: 0; transition: opacity .4s; }
   .doorwrap.open .glow { opacity: 1; }
-  .doorwrap canvas { position: relative; transform-origin: left center; transition: transform .8s ease-in; animation-fill-mode: both; }
+  .doorwrap canvas { position: relative; transform-origin: left center; transition: transform .8s ease-in; }
   .doorwrap.open canvas { transform: rotateY(-100deg); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
@@ -161,8 +177,6 @@
   footer { margin-top: 2rem; font-size: 16px; color: var(--muted); overflow-wrap: anywhere; }
 
   @media (max-width: 700px) {
-    .logo-main { font-size: 48px; }
-    .logo-ribbon { font-size: 16px; padding: 4px 28px 6px; }
     .diffcards { grid-template-columns: 1fr 1fr; }
     .stagebox { margin-bottom: 0; display: grid; gap: .8rem; }
     .counter, .saywrap { position: static; width: auto; transform: none; }
@@ -170,20 +184,22 @@
     .saywrap { order: 1; filter: none; }
     #say { clip-path: none; border: 3px solid var(--ink); padding: .7rem .9rem; }
     #hand { position: static; transform: none; flex-wrap: wrap; gap: .9rem; justify-content: center; order: 3; padding: .6rem .4rem 0; }
-    .card { width: 44%; margin: 0; transform: none; }
+    .card { width: 46%; margin: 0; transform: none; }
     .dbox { margin-top: 1.1rem; }
   }
 </style>
 
 <div class="wrap">
   <section id="menu" class="menu">
-    <h1 class="logo"><span class="logo-main">Bargain</span><span class="logo-ribbon">with Suue</span></h1>
-    <div class="menustage">
-      <canvas id="backdrop" class="px" role="img" aria-label="A medieval town at sunset"></canvas>
+    <div class="menustage" id="menustage">
+      <canvas id="backdrop" class="px" role="img" aria-label="The front of Suue's shop, with lanterns and a wooden door"></canvas>
       <div class="doorwrap" id="doorwrap"><div class="glow"></div><canvas id="door" class="px" role="img" aria-label="The shop door"></canvas></div>
     </div>
-    <button class="btn sign" id="start">Start</button>
-    <p class="tag">Haggle the price down before her patience runs out. Win the item, then keep it on KUB.</p>
+    <h1 class="titlebox"><canvas id="title" class="px" role="img" aria-label="Bargain"></canvas><canvas id="ribbon" class="px" role="img" aria-label="with Suue"></canvas></h1>
+    <div class="menufoot">
+      <button class="btn sign" id="start">Start</button>
+      <p class="tag">Haggle the price down before her patience runs out. Win the item, then keep it on KUB.</p>
+    </div>
   </section>
 
   <section id="shop" hidden>
@@ -244,7 +260,7 @@
 
 <script type="module">
 import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard, tutorialGame } from "./bargain.js";
-import { ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, drawStage, drawDoor, drawBackdrop, sprite } from "./art.js";
+import { ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, drawStage, drawDoor, drawBackdrop, drawTitle, drawRibbon, sprite } from "./art.js";
 
 // BargainItems on KUB Mainnet (chain 96)
 const CONTRACT = "0x5557483cE567b0030E941cEA7634D0F08F3dDEcF";
@@ -287,7 +303,7 @@ if (!Object.keys(ITEMS).every(validPick)) picks = randomPicks();
 
 // ---------- screens ----------
 function showMenu() { $("shop").hidden = true; $("menu").hidden = false; closePicker(); }
-function showShop() { lastSay = ""; lastPrice = ""; $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
+function showShop() { lastSay = ""; lastPrice = ""; lastW = 0; busy = false; $("bar").style.width = "0%"; void $("bar").offsetWidth; $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
 
 const FLAVOUR = { easy: "A gentle haggle.", normal: "Suue digs in her heels.", hard: "Suue guards every coin." };
 function drawPicker() {
@@ -331,22 +347,28 @@ function startMatch(diff) {
   state = newGame(name, price, diff);
   maxPatience = state.patience;
   tutorial = false; lastDiff = diff;
-  showShop(); draw();
+  dealMode = "all"; showShop(); draw();
 }
 function startTutorial() {
   state = tutorialGame();
   maxPatience = state.patience;
   tutorial = true;
-  showShop(); draw();
+  dealMode = "all"; showShop(); draw();
 }
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // The door swings open, then the shop (or the difficulty cards) appears
 $("start").onclick = () => {
-  const go = () => { $("doorwrap").classList.remove("open"); store.get("tutorialDone", false) ? openPicker() : startTutorial(); };
+  const go = () => { $("menu").classList.remove("enter"); $("doorwrap").classList.remove("open"); $("start").disabled = false; store.get("tutorialDone", false) ? openPicker() : startTutorial(); };
   if (reduced) return go();
+  $("start").disabled = true;
   $("doorwrap").classList.add("open");
-  setTimeout(go, 850);
+  setTimeout(() => $("menu").classList.add("enter"), 700);   // then the camera moves through the door
+  setTimeout(go, 1350);
 };
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".btn");
+  if (b && !b.disabled) { b.classList.remove("clicked"); void b.offsetWidth; b.classList.add("clicked"); }
+});
 $("menuBtn").onclick = showMenu;
 $("choose").onclick = openPicker;
 $("again").onclick = () => (tutorial ? startTutorial() : startMatch(lastDiff));
@@ -392,6 +414,24 @@ let lastSay = "", lastPrice = "";
 function renderStage() { drawStage($("stage"), lastFace, lastItem, bob); }
 setInterval(() => { if (!$("shop").hidden && lastFace) { bob = bob ? 0 : 1; renderStage(); } }, 700);
 
+// What each card says and does. Mood effects are in the hover text.
+const CARD_UI = {
+  "small talk": ["A friendly word.", [["trust", "+1 trust"], ["patience", "-1 patience"]]],
+  plead: ["Beg, with feeling.", [["price", "-3% + trust"], ["trust", "spends trust"], ["patience", "-1 patience"]]],
+  aggressive: ["Bang the counter.", [["price", "-8% price"], ["patience", "-3 patience"]]],
+  bluff: ["Keep a straight face.", [["price", "-8% price"], ["trust", "-1 trust"], ["patience", "-1 patience"]]],
+  flirtatious: ["A rose and a smile.", [["price", "-8% price"], ["trust", "+1 trust"], ["patience", "-1 patience"]]],
+  counteroffer: ["Name your coin.", [["price", "-4% price"], ["patience", "-1 patience"]]],
+  "walk away": ["Turn for the door.", [["price", "-6% price"], ["patience", "-2 patience"]]],
+};
+let dealMode = "", busy = false, lastW = 0;
+// The card burns up, then the play resolves and a new card slides in
+function playIt(i, node) {
+  if (busy) return;
+  busy = true;
+  node.classList.add("burn");
+  setTimeout(() => { state = playCard(state, i, tutorial ? calm : undefined); dealMode = "last"; busy = false; draw(); }, reduced ? 0 : 520);
+}
 function draw() {
   const s = state;
   const id = ITEM_NAMES.indexOf(s.item.name);
@@ -401,7 +441,9 @@ function draw() {
   $("goal").textContent = `${s.item.name}. Get it down to ${s.item.target} gold or less.`;
   if (lastPrice !== "" && lastPrice !== String(s.price)) { $("price").classList.remove("bump"); void $("price").offsetWidth; $("price").classList.add("bump"); }
   lastPrice = $("price").textContent = s.price;
-  $("bar").style.width = Math.max(0, Math.min(100, 100 * (s.item.price - s.price) / (s.item.price - s.item.target))) + "%";
+  const w = Math.max(0, Math.min(100, 100 * (s.item.price - s.price) / (s.item.price - s.item.target)));
+  if (w > lastW) { $("bar").classList.remove("grow"); void $("bar").offsetWidth; $("bar").classList.add("grow"); }
+  lastW = w; $("bar").style.width = w + "%";
   $("patience").replaceChildren(...pips(Math.max(0, s.patience), maxPatience, "pip"));
   $("patience").setAttribute("aria-label", `${Math.max(0, s.patience)} of ${maxPatience}`);
   $("trust").replaceChildren(...pips(s.trust, 3, "gem"));
@@ -417,10 +459,16 @@ function draw() {
   $("after").hidden = s.status === "playing";
   if (tutorial && s.status === "won") store.set("tutorialDone", true);
   const mid = (s.hand.length - 1) / 2;
-  $("hand").replaceChildren(...s.hand.map((card, i) => el("button", {
-    className: "card", disabled: s.status !== "playing", style: `--i:${i};--rot:${(i - mid) * 5}deg;--drop:${Math.abs(i - mid) * 7}px`,
-    onclick: () => { state = playCard(state, i, tutorial ? calm : undefined); draw(); },
-  }, el("strong", { textContent: card }), el("span", { className: "cband" }, sprite(CARD_ICONS[card])), el("small", { textContent: CARD_HELP[card] }))));
+  $("hand").replaceChildren(...s.hand.map((card, i) => {
+    const [say, fx] = CARD_UI[card];
+    return el("button", {
+      className: "card" + (dealMode === "all" ? " deal" : dealMode === "last" && i === s.hand.length - 1 ? " fresh" : ""),
+      disabled: s.status !== "playing", title: CARD_HELP[card], style: `--i:${i};--rot:${(i - mid) * 5}deg;--drop:${Math.abs(i - mid) * 7}px`,
+      onclick: (e) => playIt(i, e.currentTarget),
+    }, el("span", { className: "ctitle", textContent: card }), el("span", { className: "cart" }, sprite(CARD_ICONS[card])),
+    el("span", { className: "cdesc", textContent: say }), el("span", { className: "cfx" }, ...fx.map(([k, t]) => el("span", { className: `fx fx-${k}`, textContent: t }))));
+  }));
+  dealMode = "";
   $("log").replaceChildren(...s.log.map((t) => el("li", { textContent: t })));
 }
 
@@ -471,6 +519,7 @@ $("claim").onclick = () => run("Confirm in MetaMask, then wait a few seconds..."
 });
 
 drawDoor($("door"));
+drawTitle($("title")); drawRibbon($("ribbon"));
 drawBackdrop($("backdrop"));
 </script>
 </html>

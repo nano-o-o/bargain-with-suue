@@ -242,36 +242,44 @@ export const ITEM_ICONS = [
 // The tutorial's practice item (not an NFT)
 export const TUTORIAL_ICON = potion(RED, (g) => { dot(g, [[9, 7], [9, 8], [10, 7], [10, 8], [10, 6], [10, 9]], "r"); });
 
-// ---------- Card icons, 10 x 10 ----------
+// ---------- Card art, 16 x 16, shaded and outline-free like the item icons ----------
+const pad = (a) => a.map((r) => r.padEnd(16, ".")).concat(Array(16 - a.length).fill(".".repeat(16)));
+const mk = (fn) => { const g = tg(); fn(g); return rows(g); };
 export const CARD_ICONS = {
-  "small talk": [
-    "..........", ".oooooooo.", ".onnnnnno.", ".onSnSnSo.", ".onnnnnno.",
-    ".oooonooo.", "...onno...", "...ono....", "...oo.....", "..........",
-  ],
-  plead: [
-    "..........", ".rr....rr.", "rprr..rrrr", "rrrrrrrrrr", "rrrrrrrrrr",
-    ".rrrrrrrr.", "..rrrrrr..", "...rrrr...", "....rr....", "..........",
-  ],
-  aggressive: [
-    "......yy..", ".....yy...", "....yy....", "...yyyyy..", ".....yy...",
-    "....yy....", "...yy.....", "..yy......", ".yy.......", "..........",
-  ],
-  bluff: [
-    "..........", ".oooooooo.", ".ornnnnro.", ".onnnnnno.", ".onnrrnno.",
-    ".onnrrnno.", ".onnnnnno.", ".ornnnnro.", ".oooooooo.", "..........",
-  ],
-  flirtatious: [
-    "..........", "...rrrr...", "..rrRRrr..", "..rRrrRr..", "..rrRRrr..",
-    "...rrrr...", "....g.....", "...gg.g...", "....gGg...", "....G.....",
-  ],
-  counteroffer: [
-    "..........", "...oooo...", "..oyyyyo..", "..oyYYyo..", "..oooooo..",
-    "..oyyyyo..", "..oyYYyo..", "..oooooo..", "..........", "..........",
-  ],
-  "walk away": [
-    "..........", "..wW......", "..wW......", "..wW......", "..wWW.....",
-    "..wwWWW...", "..wwwWWWW.", ".WWWWWWWW.", ".oooooooo.", "..........",
-  ],
+  "small talk": mk((g) => {
+    for (let r = 2; r <= 10; r++) for (let c = 1; c <= 14; c++) if (!((r === 2 || r === 10) && (c === 1 || c === 14))) put(g, r, c, r <= 3 ? "," : r >= 9 ? "A" : "n");
+    dot(g, [[11, 4], [11, 5], [12, 3], [12, 4], [13, 2]], "A");
+    dot(g, [[6, 4], [6, 5], [6, 7], [6, 8], [6, 10], [6, 11]], "W");
+  }),
+  plead: mk((g) => {
+    for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) {
+      const x = (c - 7.5) / 6.8, y = -(r - 6.5) / 6.8;
+      if ((x * x + y * y - 1) ** 3 - x * x * y ** 3 <= 0) put(g, r, c, shade(((r - 6) + (c - 7.5)) / 12, RED));
+    }
+    dot(g, [[3, 3], [4, 3], [3, 4]], "*");
+  }),
+  aggressive: mk((g) => pad([
+    "........$$$$....", ".......$$$$y....", "......$$$$y.....", ".....$$$$yy.....", "....$$$$yyyyyy..",
+    "...$$$yyyyyyY...", "......yyyyYY....", ".....yyyyYY.....", "....yyyYY.......", "...yyyYY........",
+    "..yyYY..........", "..yYY...........", "..YY............", "..Y.............",
+  ]).forEach((row, r) => [...row].forEach((ch, c) => ch !== "." && put(g, r, c, ch)))),
+  bluff: mk((g) => {
+    blob(g, 7.5, 7.5, 7, 6, CREAM);
+    dot(g, [[5, 4], [5, 5], [5, 6], [5, 9], [5, 10], [5, 11], [6, 4], [6, 5], [6, 10], [6, 11]], "W");
+    dot(g, [[10, 5], [11, 6], [11, 7], [11, 8], [11, 9], [10, 10]], "W"); dot(g, [[8, 2], [8, 3], [8, 12], [8, 13]], "(");
+  }),
+  flirtatious: mk((g) => {
+    blob(g, 5, 7.5, 4.5, 5, RED);
+    dot(g, [[4, 6], [4, 7], [5, 8], [6, 7], [5, 6]], ")"); dot(g, [[3, 5], [3, 6]], "*");
+    for (let r = 9; r < 16; r++) { put(g, r, 7, "5"); put(g, r, 8, "6"); }
+    blob(g, 12, 11.5, 2, 3, GREEN); blob(g, 11, 3.5, 1.6, 2.6, GREEN);
+  }),
+  counteroffer: mk((g) => { for (const r of [12, 9, 6, 3]) blob(g, r, 7.5, 2.4, 6.5, GOLD); dot(g, [[3, 5], [3, 6], [6, 5], [6, 6]], ","); }),
+  "walk away": mk((g) => pad([
+    "....<<<<........", "....<<ww........", "....<<ww........", "....<<ww........", "....<<ww........",
+    "....<<wwW.......", "....<<wwwwW.....", "...<<<wwwwwWW...", "..<<<wwwwwwwWW..", "..<<wwwwwwwwWW..",
+    "..WWWWWWWWWWWW..", "..eeeeeeeeeeee..",
+  ]).forEach((row, r) => [...row].forEach((ch, c) => ch !== "." && put(g, r, c, ch)))),
 };
 
 // ---------- Drawing ----------
@@ -388,54 +396,111 @@ export function dither(x, y, t, pal) {
   return (f - i) * 16 > BAYER[y & 3][x & 3] + 0.5 ? pal[i + 1] : pal[i];
 }
 export const BACK_W = 160, BACK_H = 90;
+// ---------- Main menu: a close-up of the shop front, drawn to fill the screen ----------
 export function drawBackdrop(canvas) {
   canvas.width = BACK_W; canvas.height = BACK_H;
   const ctx = canvas.getContext("2d");
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-  const sky = ["#3d2a6a", "#7a3f86", "#c25a82", "#ee8a62", "#f6c070"];
-  for (let y = 0; y < 70; y++) for (let x = 0; x < BACK_W; x++) R(x, y, 1, 1, dither(x, y, y / 70, sky));
-  // clouds: lit on top, shaded underneath
-  for (const [cx, cy, rx, ry] of [[24, 16, 22, 3], [120, 12, 28, 3], [80, 30, 30, 2.5], [140, 36, 18, 2], [14, 40, 16, 2]]) {
-    for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++)
-      if (inEllipse(y, x, cy, cx, ry, rx)) R(x, y, 1, 1, dither(x, y, (y - cy + ry) / (2 * ry), ["#ffd29a", "#f0a07a", "#b4587e"]));
+  const A = (a, fn) => { ctx.globalAlpha = a; fn(); ctx.globalAlpha = 1; };
+  // stone wall: staggered blocks, each a slightly different blue-grey
+  for (let y = 0; y < 82; y += 7) for (let x = -((y / 7) % 2) * 8; x < BACK_W; x += 16) {
+    const v = hash(x + 99, y) % 5, w = 14 + (hash(y, x) % 3);
+    R(x, y, 16, 7, "#2a3042"); R(x + 1, y + 1, w, 5, ["#4b5468", "#434c60", "#515b70", "#3d465a", "#485166"][v]);
+    R(x + 1, y + 1, w, 1, "#6a748a"); R(x + 1, y + 5, w, 1, "#353d50");
   }
-  // a far castle skyline, in one hazy purple
-  const haze = "#7a4a8e";
-  for (const [x, w, h] of [[2, 14, 30], [20, 10, 38], [34, 12, 28], [118, 12, 36], [134, 10, 26], [146, 14, 40]]) {
-    R(x, 70 - h, w, h, haze);
-    for (let c = x; c < x + w; c += 4) R(c, 70 - h - 2, 2, 2, haze);
+  // warm light from the lanterns on the stone
+  for (const lx of [34, 126]) for (let i = 0; i < 10; i++) A(0.055, () => { ctx.fillStyle = "#ffbf5a"; ctx.beginPath(); ctx.ellipse(lx, 36, 34 - i * 3, 30 - i * 2.6, 0, 0, 7); ctx.fill(); });
+  // stone arch around the door (door: x 59..101, y 28..80)
+  for (let y = 22; y < 80; y++) for (let x = 50; x < 110; x++) {
+    const d = Math.hypot(x - 80, y - 49), top = y <= 49, side = !top && ((x >= 55 && x < 59) || (x >= 101 && x < 105));
+    if ((top && d >= 21 && d <= 26) || side) {
+      const k = top ? Math.floor(Math.atan2(y - 49, x - 80) * 6) : Math.floor(y / 7), lit = (k + (x < 80 ? 1 : 0)) % 2;
+      R(x, y, 1, 1, lit ? "#d9cfba" : "#bcb29c");
+      if (top ? Math.abs(((Math.atan2(y - 49, x - 80) * 6) % 1)) < 0.06 : y % 7 === 0) R(x, y, 1, 1, "#8f866f");
+    }
   }
-  // gatehouse behind the door: stone with crenellations and slit windows
-  const stone = "#7e6a8c", mortar = "#5e4a70";
-  R(46, 14, 68, 64, stone);
-  for (let y = 16; y < 78; y += 4) { R(46, y, 68, 1, mortar); for (let x = 46 + ((y / 4) % 2) * 4; x < 114; x += 8) R(x, y, 1, 4, mortar); }
-  for (let x = 46; x < 114; x += 8) { R(x, 10, 5, 4, stone); R(x, 10, 5, 1, "#a08ab0"); }
-  R(46, 14, 2, 64, "#a08ab0"); R(112, 14, 2, 64, "#4e3a60");
-  for (const x of [56, 76, 96]) { R(x, 20, 3, 6, "#2a1a3a"); R(x + 1, 21, 1, 4, "#ffd07a"); }
-  // half-timbered houses on both sides, lit windows
-  const house = (x, y, w, h, flip) => {
-    R(x, y, w, h, "#c9a074"); R(x, y, w, 2, "#8a6a4a");
-    for (let i = 0; i <= w; i += 8) R(x + i - (i === w ? 1 : 0), y, 1, h, "#5a3a2a");       // timber posts
-    R(x, y + Math.floor(h / 2), w, 1, "#5a3a2a");
-    for (let i = 3; i < w - 3; i += 8) { R(x + i, y + 4, 4, 5, "#2a1a2a"); R(x + i + 1, y + 5, 2, 3, "#ffd07a"); R(x + i, y + Math.floor(h / 2) + 4, 4, 5, "#2a1a2a"); R(x + i + 1, y + Math.floor(h / 2) + 5, 2, 3, "#f0a050"); }
-    for (let r = 0; r < 12; r++) { const inset = Math.floor((11 - r) * (w / 2 + 3) / 12); R(x - 3 + inset, y - 12 + r, w + 6 - inset * 2, 1, r % 4 === 0 ? "#8a4458" : "#6e3448"); }
-    R(x + (flip ? 3 : w - 8), y - 16, 4, 6, "#6a4a5a");                                        // chimney
-  };
-  house(0, 40, 30, 36, false); house(130, 36, 30, 40, true); house(30, 52, 18, 24, false); house(112, 54, 18, 22, true);
-  // cobbled street fading into the dusk
-  for (let y = 76; y < BACK_H; y++) for (let x = 0; x < BACK_W; x++)
-    R(x, y, 1, 1, ((x + (y >> 2) * 3) % 8 === 0 || y % 4 === 0) ? "#3a2c48" : dither(x, y, (y - 76) / 14, ["#6a5470", "#4a3a5a", "#2e2240"]));
+  R(53, 79, 52, 2, "#9a917c");                                                              // threshold stone
+  // wall lanterns on iron brackets
+  for (const lx of [34, 126]) {
+    R(lx - 1, 20, 2, 9, "#2a2230"); R(lx - 6, 29, 12, 2, "#2a2230");
+    R(lx - 5, 31, 10, 14, "#3a2a2a"); R(lx - 4, 32, 8, 12, "#ffcf6a"); R(lx - 3, 33, 6, 10, "#ffe9a3"); R(lx - 1, 35, 2, 6, "#fff8d8"); R(lx - 6, 45, 12, 2, "#2a2230");
+  }
+  // barrel, flowers, cobbles
+  R(8, 60, 20, 22, "#7a4a26"); for (let x = 10; x < 28; x += 4) R(x, 60, 1, 22, "#5a3418"); R(8, 66, 20, 2, "#3a3440"); R(8, 74, 20, 2, "#3a3440"); R(10, 60, 16, 1, "#a8683a");
+  for (let y = 82; y < BACK_H; y++) for (let x = 0; x < BACK_W; x++) {
+    const row = Math.floor((y - 82) / 4), off = (row % 2) * 6, edge = y % 4 === 0 || (x + off) % 12 === 0;
+    R(x, y, 1, 1, edge ? "#2a2430" : ["#6a6070", "#756b7c", "#5e5468"][hash(Math.floor((x + off) / 12), row) % 3]);
+  }
+  A(0.18, () => { ctx.fillStyle = "#ffbf5a"; ctx.beginPath(); ctx.ellipse(80, 84, 40, 6, 0, 0, 7); ctx.fill(); });
+  for (const [px, py] of [[3, 82], [150, 81], [138, 83], [14, 83]]) {
+    for (let i = 0; i < 7; i++) R(px + i * 2 - 2, py - (i % 3) * 2 - 2, 2, 4 + (i % 3) * 2, i % 2 ? "#3f8a4a" : "#2f6b3c");
+    R(px + 2, py - 7, 2, 2, "#c58bd6"); R(px + 7, py - 5, 2, 2, "#fff0a8");
+  }
 }
 
-// The main menu door: arched plank door with a ring handle, on a stone step.
+// The shop door, 42 x 52: vertical planks, iron bands and a latch
 export function drawDoor(canvas) {
-  canvas.width = 48; canvas.height = 62;
+  canvas.width = 42; canvas.height = 52;
   const ctx = canvas.getContext("2d");
   const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-  arch(ctx, 24, 2, 22, 16, 58, "#3a2412");     // frame
-  arch(ctx, 24, 5, 19, 14, 58, "#8a5a2b");     // planks
-  for (const x of [11, 19, 28, 36]) R(x, 12, 1, 46, "#5e3a1a");
-  R(6, 24, 36, 2, "#3a2412"); R(6, 44, 36, 2, "#3a2412");  // iron-look braces
-  R(31, 34, 4, 4, "#e0a63a"); R(32, 35, 2, 2, "#3a2412"); R(30, 33, 1, 6, "#a8741d");  // ring handle
-  R(2, 58, 44, 4, "#6e655d"); R(2, 58, 44, 1, "#a39a90");  // stone step
+  const planks = ["#a8683a", "#8e5430", "#b4743f", "#7a4626", "#9c6034", "#8a5030"];
+  for (let y = 0; y < 52; y++) for (let x = 0; x < 42; x++) {
+    const dy = 21 - y, inside = y >= 21 || Math.hypot(x - 20.5, dy) <= 21;
+    if (!inside) continue;
+    const p = Math.floor(x / 7), lx = x % 7;
+    ctx.fillStyle = lx === 0 ? "#4a2a16" : lx === 1 ? "#c98a4a" : planks[p % 6];
+    ctx.fillRect(x, y, 1, 1);
+    if ((hash(x, y) % 17) === 0) R(x, y, 1, 1, "#5e3418");                                   // grain
+  }
+  R(0, 14, 42, 3, "#3a3340"); R(0, 36, 42, 3, "#3a3340"); R(0, 14, 42, 1, "#5a5260"); R(0, 36, 42, 1, "#5a5260");
+  for (const x of [4, 12, 20, 28, 36]) { R(x, 15, 2, 1, "#8a8296"); R(x, 37, 2, 1, "#8a8296"); }
+  R(28, 24, 9, 6, "#3a3340"); R(29, 25, 7, 1, "#6a6276"); R(31, 28, 3, 3, "#e0a63a"); R(32, 29, 1, 1, "#3a3340");   // latch with a gold ring
+  R(0, 51, 42, 1, "#2a1810");
 }
+
+// Custom title lettering: chunky 7 x 9 glyphs drawn here, not a font
+const GLYPH = {
+  A: [".#####.", "#######", "##...##", "##...##", "#######", "#######", "##...##", "##...##", "##...##"],
+  B: ["######.", "##..###", "##...##", "##..###", "######.", "##..###", "##...##", "##..###", "######."],
+  R: ["######.", "##..###", "##...##", "##..###", "######.", "####...", "##.###.", "##..###", "##...##"],
+  G: [".#####.", "###.###", "##...##", "##.....", "##.####", "##..###", "##...##", "###.###", ".#####."],
+  I: ["#######", "..###..", "..###..", "..###..", "..###..", "..###..", "..###..", "..###..", "#######"],
+  N: ["##...##", "###..##", "####.##", "#######", "##.####", "##..###", "##...##", "##...##", "##...##"],
+  W: ["##...##", "##...##", "##...##", "##.#.##", "##.#.##", "#######", "#######", "###.###", "##...##"],
+  T: ["#######", "#######", "..###..", "..###..", "..###..", "..###..", "..###..", "..###..", "..###.."],
+  H: ["##...##", "##...##", "##...##", "#######", "#######", "##...##", "##...##", "##...##", "##...##"],
+  S: [".######", "###..##", "##.....", "###....", ".#####.", "....###", ".....##", "##..###", "######."],
+  U: ["##...##", "##...##", "##...##", "##...##", "##...##", "##...##", "##...##", "###.###", ".#####."],
+  E: ["#######", "##.....", "##.....", "#####..", "#####..", "##.....", "##.....", "##.....", "#######"],
+  " ": [".....", ".....", ".....", ".....", ".....", ".....", ".....", ".....", "....."],
+};
+function lettering(ctx, text, x0, y0, fills, outline) {
+  let x = x0;
+  for (const ch of text) {
+    GLYPH[ch].forEach((row, r) => [...row].forEach((v, c) => {
+      if (v !== "#") return;
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [1, -1], [-1, 1], [0, 2], [1, 2]]) { ctx.fillStyle = outline; ctx.fillRect(x + c + dx, y0 + r + dy, 1, 1); }
+    }));
+    x += GLYPH[ch][0].length + 1;
+  }
+  x = x0;
+  for (const ch of text) {
+    GLYPH[ch].forEach((row, r) => [...row].forEach((v, c) => { if (v === "#") { ctx.fillStyle = fills[r < 3 ? 0 : r < 6 ? 1 : 2]; ctx.fillRect(x + c, y0 + r, 1, 1); } }));
+    x += GLYPH[ch][0].length + 1;
+  }
+}
+export function drawTitle(canvas) {
+  canvas.width = 59; canvas.height = 14;
+  lettering(canvas.getContext("2d"), "BARGAIN", 2, 2, ["#fff0a8", "#f0c04a", "#c98a2a"], "#2a1b0d");
+}
+// "WITH SUUE" in cream on a dark red ribbon, so it reads clearly
+export function drawRibbon(canvas) {
+  canvas.width = 92; canvas.height = 17;
+  const ctx = canvas.getContext("2d");
+  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  R(6, 1, 80, 15, "#8a2a2a"); R(6, 1, 80, 1, "#b84a44"); R(6, 15, 80, 1, "#5e1a1a");
+  R(0, 3, 6, 12, "#6a1c1c"); R(86, 3, 6, 12, "#6a1c1c");
+  for (let i = 0; i < 4; i++) { R(0, 7 + i, 2 + i, 1, "#14100c"); R(90 - i, 7 + i, 2 + i, 1, "#14100c"); }
+  lettering(ctx, "WITH SUUE", 10, 4, ["#fff6dc", "#fff6dc", "#e8d6ad"], "#3a1010");
+}
+
