@@ -196,7 +196,7 @@
     .stagebox { position: absolute; inset: 0; margin: 0; overflow: hidden; }
     #stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); border: 0; box-shadow: none; transform: translate(-50%, -50%); }
     .counter { left: 20px; top: 16px; width: 360px; }
-    .saywrap { right: auto; left: calc(50% + 14vw); top: max(64px, 9vh); width: min(420px, 28vw); }
+    .saywrap { right: auto; left: calc(50% + 11vw); top: max(64px, 15vh); width: min(420px, 28vw); }
     #hand { bottom: -60px; }
     .card:hover:not(:disabled), .card:focus-visible { transform: translateY(-70px) rotate(0deg) scale(1.06); }
     .dbox { position: absolute; left: 50%; bottom: 240px; transform: translateX(-50%); z-index: 4; width: min(720px, 56vw); min-height: 0; background: rgba(43, 26, 16, .93); }
@@ -213,6 +213,20 @@
     .dbox, .endbox { left: 20px; bottom: auto; top: 190px; transform: none; width: 360px; }
     #result { font-size: 16px; }
   }
+
+  /* winning: the room dims and the item you won lights up and moves to the middle (desktop) */
+  #winfx { display: none; }
+  @media (min-width: 901px) and (min-height: 620px) {
+    #winfx:not([hidden]) { display: block; position: absolute; inset: 0; z-index: 6; background: rgba(8, 4, 14, .68); pointer-events: none; animation: dim .6s ease-out; }
+    .winitem { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); animation: winfly 1s .15s cubic-bezier(.2, .8, .2, 1) backwards; }
+    .winitem::before { content: ""; position: absolute; inset: -110px; border-radius: 50%; z-index: -1; animation: glow 1.6s ease-in-out infinite alternate;
+      background: radial-gradient(circle, rgba(255, 225, 130, .8), rgba(255, 180, 60, .25) 45%, transparent 70%); }
+    .winitem canvas { width: 192px; height: 192px; filter: drop-shadow(0 0 14px #ffe08a) drop-shadow(0 0 30px #ffb23a); }
+  }
+  @keyframes dim { from { opacity: 0; } }
+  @keyframes winfly { from { left: 60%; top: 78%; transform: translate(-50%, -50%) scale(.45); } }
+  @keyframes glow { to { transform: scale(1.12); opacity: .8; } }
+  @media (prefers-reduced-motion: reduce) { #winfx, .winitem, .winitem::before { animation: none !important; } }
 
   @media (max-width: 700px) {
     .diffcards { grid-template-columns: 1fr 1fr; }
@@ -261,6 +275,7 @@
     </div>
     <div class="dbox" id="mood" aria-live="polite"></div>
     <p id="deck"></p>
+    <div id="winfx" hidden><div class="winitem" id="winitem"></div></div>
     <div class="endbox">
       <div id="result" role="status"></div>
       <div class="after" id="after" hidden>
@@ -357,7 +372,7 @@ if (!Object.keys(ITEMS).every(validPick)) picks = randomPicks();
 
 // ---------- screens ----------
 function showMenu() { $("shop").hidden = true; $("menu").hidden = false; window.restartFlies?.(); closePicker(); }
-function showShop() { lastStatus = "playing"; lastSay = ""; lastPrice = ""; lastW = 0; busy = false; $("bar").style.width = "0%"; void $("bar").offsetWidth; $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
+function showShop() { $("winfx").hidden = true; lastStatus = "playing"; lastSay = ""; lastPrice = ""; lastW = 0; busy = false; $("bar").style.width = "0%"; void $("bar").offsetWidth; $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
 
 const FLAVOUR = { easy: "A gentle haggle.", normal: "Suue digs in her heels.", hard: "Suue guards every coin." };
 function drawPicker() {
@@ -511,6 +526,8 @@ function draw() {
   $("goal").textContent = `${s.item.name}. Get it down to ${s.item.target} gold or less.`;
   if (lastPrice !== "" && Number(lastPrice) > s.price) sfx("coins");
   if (s.status !== lastStatus && s.status !== "playing") { sfx(s.status === "won" ? "win" : "lose"); setTimeout(() => sfx(s.status === "won" ? "voice-win" : "voice-lose"), 900); }
+  if (s.status === "won") { if (lastStatus !== "won") $("winitem").replaceChildren(sprite(lastItem, "px")); $("winfx").hidden = false; }
+  else $("winfx").hidden = true;
   lastStatus = s.status;
   if (lastPrice !== "" && lastPrice !== String(s.price)) { $("price").classList.remove("bump"); void $("price").offsetWidth; $("price").classList.add("bump"); }
   lastPrice = $("price").textContent = s.price;

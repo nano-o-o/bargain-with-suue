@@ -360,7 +360,8 @@ export function drawStage(canvas, face, itemRows, bob = 0) {
 
   // shelves with wares, each with a soft shadow beneath
   const shelf = (x, y, ids) => {
-    R(x, y, 46, 2, "#a8743a"); R(x, y, 46, 1, "#d49a5a"); A(0.3, () => R(x, y + 2, 46, 3, "#000"));
+    const w = ids.length * 15 + 1;   // the board runs under every item on it
+    R(x, y, w, 2, "#a8743a"); R(x, y, w, 1, "#d49a5a"); A(0.3, () => R(x, y + 2, w, 3, "#000"));
     ids.forEach((id, i) => { const ix = x + 1 + i * 15; A(0.25, () => R(ix + 2, y - 2, 12, 2, "#000")); blit(ctx, ITEM_ICONS[id], ix, y - 16, true); });
   };
   shelf(-15, 32, SHELF_ITEMS.left[0]); shelf(-15, 52, SHELF_ITEMS.left[1]);
