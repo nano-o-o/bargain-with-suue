@@ -350,10 +350,11 @@
     <ul class="inv" id="inv"></ul>
     <div class="pickfoot"><button class="btn" id="buyslot">Buy a slot</button><button class="btn quiet" id="closecoll">Back</button></div>
     <details>
-      <summary>Save code (copy your progress to another device)</summary>
+      <summary>Save code and reset</summary>
       <textarea class="code" id="code" aria-label="Save code" spellcheck="false"></textarea>
       <div class="pickfoot"><button class="btn quiet" id="copycode">Copy save code</button><button class="btn quiet" id="loadcode">Load save code</button></div>
       <p id="codemsg" role="status"></p>
+      <div class="pickfoot"><button class="btn quiet" id="resetbtn">Reset progress</button><span>Erases items, BAR and the tutorial. Copy your save code first if you want it back.</span></div>
     </details>
   </div>
 </div>
@@ -658,6 +659,18 @@ $("loadcode").onclick = () => {
   $("codemsg").textContent = "Loaded.";
 };
 $("code").oninput = () => { loadArmed = false; };
+// Reset needs two presses. It keeps only the sound setting.
+let resetArmed = false;
+const disarmReset = () => { resetArmed = false; $("resetbtn").textContent = "Reset progress"; };
+$("resetbtn").onclick = () => {
+  if (!resetArmed) { resetArmed = true; $("resetbtn").textContent = "Press again to erase everything"; return; }
+  disarmReset();
+  store.set("tutorialDone", false); store.set("rerolls", {});
+  commit(newSave());
+  introShown = false;
+  closeColl();
+  fadeThen(() => startWorld("house", "start"));
+};
 
 // ---------- the walking world ----------
 let world, raf = 0, lastT = 0, fading = false, talking = null, introShown = false, joy = { x: 0, y: 0 };
@@ -816,7 +829,7 @@ async function run(message, action) {
 
 // Menu: open your items
 const closeColl = () => { $("collview").hidden = true; };
-function openItems() { $("collview").hidden = false; $("codemsg").textContent = ""; loadArmed = false; drawInv(); $("closecoll").focus(); }
+function openItems() { disarmReset(); $("collview").hidden = false; $("codemsg").textContent = ""; loadArmed = false; drawInv(); $("closecoll").focus(); }
 $("collect").onclick = openItems;
 $("closecoll").onclick = closeColl;
 $("collview").addEventListener("click", (e) => { if (e.target === $("collview")) closeColl(); });
