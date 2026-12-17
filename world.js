@@ -4,8 +4,8 @@ export const TILE = 16, COLS = 20, ROWS = 11, W = COLS * TILE, H = ROWS * TILE;
 export const SPEED = 60, NPC_SPEED = 28, REACH = 22; // pixels per second; how close you must stand to use something
 const BOX_W = 10, BOX_H = 8;
 
-// # wall  . floor or path  , grass  B bed  C chest  D house exit  T tree  H house  S shop  d house door  s shop door
-export const SOLID = new Set("#BCDTHSds");
+// # wall  . floor or path  , grass  B bed  C chest  D indoor exit  T tree  H house  S shop  d house door  s shop door  F shelf  K counter
+export const SOLID = new Set("#BCDTHSdsFK");
 export const MAPS = {
   house: {
     rows: [
@@ -40,6 +40,23 @@ export const MAPS = {
     ],
     spawns: { home: [5, 6], shop: [14, 6] },
     use: { d: ["home", "Go home"], s: ["suue", "Enter Suue's shop"] },
+  },
+  shop: {
+    rows: [
+      "####################",
+      "#..................#",
+      "#.FF............FF.#",
+      "#.FF..KKKKKKKK..FF.#",
+      "#.FF............FF.#",
+      "#..................#",
+      "#..................#",
+      "#..................#",
+      "#..................#",
+      "#..................#",
+      "#########D##########",
+    ],
+    spawns: { door: [9, 8], counter: [9, 4] },
+    use: { D: ["outshop", "Go outside"] },
   },
 };
 
@@ -80,6 +97,11 @@ export const FOLK = [
     ] },
 ];
 
+// Suue stands behind her counter. She does not wander, and you can talk to her from a bit further away (the counter is in the way).
+const SUUE = { id: "suue", name: "Suue", color: "#8a5a2a", at: [9, 2], stay: true, reach: 34, chat: [], lines: [] };
+MAPS.street.folk = FOLK;
+MAPS.shop.folk = [SUUE];
+
 const rowsOf = (map) => map.rows;
 export const tileAt = (map, c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS ? "#" : rowsOf(map)[r][c]);
 export const tileCentre = ([c, r]) => [c * TILE + TILE / 2, r * TILE + TILE / 2];
@@ -116,10 +138,10 @@ export function enter(world, mapId, spawn, rng = Math.random) {
   map.rows.forEach((row, r) => [...row].forEach((ch, c) => {
     if (map.use[ch]) world.things.push({ kind: "tile", id: map.use[ch][0], prompt: map.use[ch][1], x: c * TILE + TILE / 2, y: r * TILE + TILE / 2 });
   }));
-  world.npcs = mapId === "street" ? FOLK.map((f) => {
+  world.npcs = (map.folk ?? []).map((f) => {
     const [x, y] = tileCentre(f.at);
     return { ...f, x, y, mode: "idle", timer: 1 + rng() * 3, cool: 5 + rng() * 5, hold: false, say: "", next: 0, tx: x, ty: y };
-  }) : [];
+  });
   return world;
 }
 export const createWorld = (mapId = "house", spawn = "start", rng) => enter({ player: { x: 0, y: 0, dir: "down" } }, mapId, spawn, rng);
@@ -127,10 +149,10 @@ export const createWorld = (mapId = "house", spawn = "start", rng) => enter({ pl
 // What the player could use right now: the nearest door, chest or townsperson within REACH, or null
 export function nearest(world) {
   const { x, y } = world.player;
-  let best = null, bestD = REACH;
-  for (const t of [...world.things, ...world.npcs.map((n) => ({ kind: "npc", id: n.id, prompt: `Talk to ${n.name}`, x: n.x, y: n.y }))]) {
+  let best = null, bestD = Infinity;
+  for (const t of [...world.things, ...world.npcs.map((n) => ({ kind: "npc", id: n.id, prompt: `Talk to ${n.name}`, x: n.x, y: n.y, reach: n.reach }))]) {
     const d = Math.hypot(t.x - x, t.y - y);
-    if (d <= bestD) { best = t; bestD = d; }
+    if (d <= (t.reach ?? REACH) && d < bestD) { best = t; bestD = d; }
   }
   return best;
 }
@@ -139,7 +161,7 @@ export const talk = (npc) => npc.lines[npc.next++ % npc.lines.length];
 
 function stepNpc(world, n, dt, rng) {
   n.timer -= dt; n.cool = Math.max(0, n.cool - dt);
-  if (n.hold) return;
+  if (n.hold || n.stay) return;
   if (n.mode === "walk") {
     if (Math.hypot(n.tx - n.x, n.ty - n.y) < 2 || !move(world.map, n, n.tx - n.x, n.ty - n.y, dt, NPC_SPEED)) { n.mode = "idle"; n.timer = 1 + rng() * 3; }
   } else if (n.mode === "chat") {
@@ -167,7 +189,7 @@ export function step(world, input, dt, rng = Math.random, frozen = false) {
   for (const n of world.npcs) stepNpc(world, n, dt, rng);
   // two idle townsfolk who end up close together stop and talk, taking turns
   for (const a of world.npcs) for (const b of world.npcs) {
-    if (a === b || a.mode !== "idle" || b.mode !== "idle" || a.hold || b.hold || a.cool > 0 || b.cool > 0 || Math.hypot(a.x - b.x, a.y - b.y) > 30) continue;
+    if (a === b || a.mode !== "idle" || b.mode !== "idle" || a.hold || b.hold || a.stay || b.stay || a.cool > 0 || b.cool > 0 || Math.hypot(a.x - b.x, a.y - b.y) > 30) continue;
     for (const [n, speak] of [[a, [0, 2.5]], [b, [2.5, 5]]]) Object.assign(n, { mode: "chat", chatLen: 5, timer: 5, speak, line: pick(rng, n.chat) });
   }
 }

@@ -541,7 +541,7 @@ export function drawRibbon(canvas) {
 
 
 // ---------- the walking world: placeholder blocks until the PNG tileset exists ----------
-const TILE_COLOUR = { ".": "#c9a56a", ",": "#5f8f3f", "#": "#4a2f1c", B: "#b04a4a", C: "#d9a53a", D: "#7a4a22", T: "#2f5a2a", H: "#8a3a2a", S: "#3a5a8a", d: "#5a3414", s: "#5a3414" };
+const TILE_COLOUR = { ".": "#c9a56a", ",": "#5f8f3f", "#": "#4a2f1c", B: "#b04a4a", C: "#d9a53a", D: "#7a4a22", T: "#2f5a2a", H: "#8a3a2a", S: "#3a5a8a", d: "#5a3414", s: "#5a3414", F: "#6a4a2a", K: "#9a6a3a" };
 const layers = {};
 function mapLayer(mapId, map) {
   if (layers[mapId]) return layers[mapId];
@@ -549,6 +549,7 @@ function mapLayer(mapId, map) {
   map.rows.forEach((row, r) => [...row].forEach((ch, col) => {
     g.fillStyle = TILE_COLOUR[ch]; g.fillRect(col * 16, r * 16, 16, 16);
     if (ch === "C") { g.fillStyle = "#7a5a14"; g.fillRect(col * 16 + 2, r * 16 + 6, 12, 2); }
+    if (ch === "F") { g.fillStyle = "#e0b04a"; g.fillRect(col * 16 + 3, r * 16 + 3, 4, 4); g.fillStyle = "#6a9ac0"; g.fillRect(col * 16 + 9, r * 16 + 9, 4, 4); }
     if ("dsD".includes(ch)) { g.fillStyle = "#f0d070"; g.fillRect(col * 16 + 11, r * 16 + 8, 2, 2); }
   }));
   return c;

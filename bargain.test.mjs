@@ -177,7 +177,7 @@ for (const [id, m] of Object.entries(MAPS)) {
   assert.equal(m.rows.length, ROWS, `${id} rows`);
   m.rows.forEach((r, i) => assert.equal(r.length, COLS, `${id} row ${i} is ${r.length} wide`));
   // every tile character is known, so a typo shows up here
-  for (const ch of m.rows.join("")) assert.ok(".,#BCDTHSds".includes(ch), `${id} unknown tile ${ch}`);
+  for (const ch of m.rows.join("")) assert.ok(".,#BCDTHSdsFK".includes(ch), `${id} unknown tile ${ch}`);
   for (const [name, at] of Object.entries(m.spawns)) assert.ok(!blocked(m, ...tileCentre(at)), `${id} spawn ${name} is inside a wall`);
 }
 let w = createWorld("street", "home", () => 0.5);
@@ -232,4 +232,18 @@ assert.deepEqual([w.npcs[1].x, w.npcs[1].y], [px, py]);
 // frozen players stay put (dialogue open)
 const [fx, fy] = [w.player.x, w.player.y]; step(w, { dx: 1, dy: 1 }, 0.05, rng, true);
 assert.deepEqual([w.player.x, w.player.y], [fx, fy]);
+// Suue's shop: she stays behind the counter, the counter keeps you out, and you can talk to her from in front of it
+const shop = createWorld("shop", "counter", () => 0.5);
+assert.equal(shop.npcs.length, 1);
+assert.equal(nearest(shop).id, "suue");
+enter(shop, "shop", "door", () => 0.5); assert.equal(nearest(shop), null);
+Object.assign(shop.player, { x: tileCentre([9, 9])[0], y: tileCentre([9, 9])[1] });
+assert.equal(nearest(shop).id, "outshop");
+enter(shop, "shop", "counter", () => 0.5);
+for (let i = 0; i < 100; i++) move(MAPS.shop, shop.player, 0, -1, 0.02);           // try to walk through the counter
+assert.ok(shop.player.y >= 4 * TILE + 4 - 0.01, "the counter stops you");
+assert.equal(nearest(shop).id, "suue");
+const suue0 = [shop.npcs[0].x, shop.npcs[0].y];
+for (let i = 0; i < 60 * 120; i++) step(shop, { dx: 0, dy: 0 }, 1 / 60, rng);
+assert.deepEqual([shop.npcs[0].x, shop.npcs[0].y], suue0);
 console.log("world checks passed");

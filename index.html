@@ -288,7 +288,7 @@
   <section id="shop" hidden>
     <div class="shophead">
       <h1>Suue's shop</h1>
-      <button class="btn quiet" id="menuBtn">Leave the shop</button>
+      <button class="btn quiet" id="menuBtn">Step back</button>
     </div>
     <div class="stagebox">
       <canvas id="stage" class="px" role="img" aria-label="Suue behind her counter"></canvas>
@@ -413,7 +413,7 @@ showBar();
 
 // ---------- screens ----------
 function showMenu() { stopWorld(); $("shop").hidden = true; $("menu").hidden = false; $("menu").classList.remove("scene"); window.restartFlies?.(); closePicker(); }
-function showShop() { $("winfx").hidden = true; lastStatus = "playing"; lastSay = ""; lastPrice = ""; lastW = 0; busy = false; $("bar").style.width = "0%"; void $("bar").offsetWidth; $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
+function showShop() { stopWorld(); $("winfx").hidden = true; lastStatus = "playing"; lastSay = ""; lastPrice = ""; lastW = 0; busy = false; $("bar").style.width = "0%"; void $("bar").offsetWidth; $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
 
 const FLAVOUR = { easy: "A gentle haggle.", normal: "Suue digs in her heels.", hard: "Suue guards every coin." };
 function drawPicker() {
@@ -440,11 +440,9 @@ function openPicker() {
   $("cards").querySelector("button").focus();
 }
 function closePicker() { $("overlay").hidden = true; $("menu").classList.remove("enter"); $("doorwrap").classList.remove("open"); }
-// Back from the picker: out of the shop door to the street, or just back to the shop's end screen if a match was on
-const leavePicker = () => { const fromDoor = !$("menu").hidden; closePicker(); if (fromDoor) startWorld("street", "shop"); };
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("overlay").hidden) leavePicker(); });
-$("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) leavePicker(); });
-$("closepick").onclick = leavePicker;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("overlay").hidden) closePicker(); });
+$("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) closePicker(); });
+$("closepick").onclick = closePicker;
 $("reroll").onclick = () => {
   if (rerollsUsed() >= FREE_REROLLS) return;
   store.set("rerolls", { day: today(), used: rerollsUsed() + 1 });
@@ -491,7 +489,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest(".btn");
   if (b && !b.disabled) { sfx("click"); b.classList.remove("clicked"); void b.offsetWidth; b.classList.add("clicked"); }
 });
-$("menuBtn").onclick = () => startWorld("street", "shop");
+$("menuBtn").onclick = () => startWorld("shop", "counter");
 $("choose").onclick = openPicker;
 $("again").onclick = () => (tutorial ? startTutorial() : startMatch(lastDiff, lastIdx));
 
@@ -687,7 +685,7 @@ function startWorld(mapId, spawn) {
   world = world ? enter(world, mapId, spawn) : createWorld(mapId, spawn);
   $("bubbles").replaceChildren();
   for (const k of Object.keys(bubbles)) delete bubbles[k];
-  $("map").setAttribute("aria-label", mapId === "house" ? "Your house" : "The street outside your house");
+  $("map").setAttribute("aria-label", { house: "Your house", street: "The street outside your house", shop: "Inside Suue's shop" }[mapId]);
   $("menu").hidden = true; $("menu").classList.remove("scene"); $("shop").hidden = true; $("world").hidden = false;
   closePicker(); showBar(); window.scrollTo(0, 0);
   lastT = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
@@ -744,6 +742,7 @@ function interact() {
   if ($("world").hidden || fading || overlayOpen()) return;
   const t = nearest(world);
   if (!t) return;
+  if (t.id === "suue" && t.kind === "npc") return talkToSuue();
   if (t.kind === "npc") {
     const n = world.npcs.find((o) => o.id === t.id);
     Object.assign(n, { hold: true, say: "", mode: n.mode === "chat" ? "idle" : n.mode, cool: 10 });
@@ -752,6 +751,7 @@ function interact() {
   else if (t.id === "leave") fadeThen(() => startWorld("street", "home"));
   else if (t.id === "home") fadeThen(() => startWorld("house", "door"));
   else if (t.id === "suue") enterShop();
+  else if (t.id === "outshop") fadeThen(() => startWorld("street", "shop"));
 }
 
 // Into Suue's shop: the door swings open on the shop front, then the first-timer's scene or the picker
@@ -766,19 +766,22 @@ const OPENING = [
   ["Suue", "Did you get born yesterday or something? ...Fine. I will teach you how to bargain, so you do not get scammed elsewhere."],
   ["Suue", "You better buy something afterwards, okay?!"],
 ].map(([who, text]) => ({ who, text }));
+// Walking up to Suue: the first time she gives her opening speech and then the lesson; after that a greeting and the picker
+const GREETINGS = ["Welcome back! What shall we haggle over today?", "Ah, my favourite customer. Or my most stubborn one.", "Have a look around. Nothing here is cheap, mind you."];
+function talkToSuue() {
+  if (!store.get("tutorialDone", false)) return dialogue(OPENING, startTutorial);
+  dialogue([{ who: "Suue", text: GREETINGS[Math.floor(Math.random() * GREETINGS.length)] }], openPicker);
+}
+// Through Suue's door: it swings open on the shop front, then you are standing just inside
 function enterShop() {
   stopWorld();
   $("menu").classList.remove("enter"); $("doorwrap").classList.remove("open"); $("menu").classList.add("scene"); $("menu").hidden = false;
-  const go = () => {
-    if (store.get("tutorialDone", false)) return openPicker();
-    $("fade").classList.add("on");   // first visit: a black screen and Suue's opening lines, then the lesson
-    setTimeout(() => dialogue(OPENING, () => { startTutorial(); $("fade").classList.remove("on"); }), reduced ? 0 : 500);
-  };
+  const inside = () => fadeThen(() => startWorld("shop", "door"));
   sfx("door");
-  if (reduced) return go();
+  if (reduced) return inside();
   $("doorwrap").classList.add("open");
   setTimeout(() => $("menu").classList.add("enter"), 700);
-  setTimeout(go, 1350);
+  setTimeout(inside, 1350);
 }
 
 const MOVE_KEYS = ["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"];
