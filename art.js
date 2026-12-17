@@ -567,3 +567,13 @@ export function drawWorld(canvas, world) {
     g.fillStyle = e.you ? "#3a6aa8" : "#2a1b0d"; g.fillRect(x - 6, y - 12, 12, 4);
   }
 }
+
+// A square close-up of Suue's head for the dialogue box, cut from her full picture
+export function portrait(canvas, face) {
+  const full = document.createElement("canvas");
+  paint(full, suue(face));
+  canvas.width = canvas.height = 80;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(full, 8, 0, 80, 80, 0, 0, 80, 80); // her hair and face, down to the chin
+}

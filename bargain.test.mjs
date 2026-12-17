@@ -247,3 +247,27 @@ const suue0 = [shop.npcs[0].x, shop.npcs[0].y];
 for (let i = 0; i < 60 * 120; i++) step(shop, { dx: 0, dy: 0 }, 1 / 60, rng);
 assert.deepEqual([shop.npcs[0].x, shop.npcs[0].y], suue0);
 console.log("world checks passed");
+
+// text pauses at punctuation
+import { delayAfter, LETTER_MS } from "./typing.js";
+const line = "Hi, you. Hmm... 3.5!?";
+const at = (ch, nth = 0) => { let i = -1; for (let k = 0; k <= nth; k++) i = line.indexOf(ch, i + 1); return delayAfter(line, i + 1); };
+assert.equal(delayAfter(line, 1), LETTER_MS);                       // a letter
+assert.equal(at(","), LETTER_MS + 150);                              // comma
+assert.equal(at("."), LETTER_MS + 300);                              // full stop
+assert.equal(at(".", 1) + at(".", 2) + at(".", 3), 3 * (LETTER_MS + 300)); // every dot of "..." pauses
+assert.equal(at(".", 4), LETTER_MS);                                 // but not the dot in 3.5
+assert.equal(at("!"), LETTER_MS + 300);                              // "!?" pauses after each
+console.log("typing checks passed");
+
+// long lines split into pages that end in "-"
+import { paginate } from "./typing.js";
+const fits20 = (s) => s.length <= 20;
+const long = "Did you get born yesterday or something? Fine. I will teach you";
+const pg2 = paginate(long, fits20);
+assert.ok(pg2.length > 1);
+pg2.forEach((p, i) => { assert.ok(fits20(p), p); assert.equal(p.endsWith("-"), i < pg2.length - 1); });
+assert.equal(pg2.map((p, i) => (i < pg2.length - 1 ? p.slice(0, -1) : p)).join(" "), long);   // nothing lost
+assert.deepEqual(paginate("Short line.", fits20), ["Short line."]);                        // short lines stay whole
+assert.deepEqual(paginate("Supercalifragilisticexpialidocious yes", fits20), ["Supercalifragilisticexpialidocious-", "yes"]); // a word too long still moves on
+console.log("paging checks passed");

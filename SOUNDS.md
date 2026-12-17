@@ -14,6 +14,7 @@ with exactly the file name below. Any file that is missing is simply skipped by 
 | `coins.mp3` | A few gold coins clinking on a wooden counter, short, 0.7 seconds |
 | `win.mp3` | Short cheerful medieval fanfare on a lute and flute, 2 seconds, success |
 | `lose.mp3` | Short sad descending trombone-like horn, comical failure, medieval, 2 seconds |
+| `blip.mp3` | A single tiny soft wooden tick, 8-bit, about 0.05 seconds, plays once per letter while dialogue types out |
 
 ## Suue's voice (ElevenLabs "Text to Speech", one voice for all lines)
 
