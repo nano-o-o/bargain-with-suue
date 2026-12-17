@@ -1,9 +1,9 @@
 // Rules of one bargaining match. No DOM here, so node can test it.
 // Card drops are percent of the item's starting price, so any item plays the same.
 export const DIFFICULTY = {
-  easy: { patience: 16, need: 42 }, // need = percent the price must fall
-  normal: { patience: 14, need: 47 },
-  hard: { patience: 11, need: 52 },
+  easy: { patience: 16, need: 42, ceil: 70 }, // need = percent the price must fall, ceil = best item quality a win can roll
+  normal: { patience: 14, need: 47, ceil: 85 },
+  hard: { patience: 11, need: 52, ceil: 100 },
 };
 // [name, price]. The order is the NFT item number in BargainItems.sol: easy 0-3, normal 4-7, hard 8-11.
 export const ITEMS = {
@@ -46,34 +46,51 @@ function shuffle(list, rng) {
   return list;
 }
 
-// Item perks: each owned item changes the rules a little. Only the 3 rarest owned items count.
+// Item perks: an equipped item changes the rules a little. Quality scales every number (see perkOf).
 // Fields: patience/trust = start bonus, open = opening price drop %, talkTrust = extra trust from Small talk,
-// cost[card] = patience saved, boost[card] = extra % drop, bluffCaught = patience lost when caught, pleadGrumpy = Plead ignores grumpy.
+// cost[card] = patience saved, boost[card] = extra % drop, bluffSave = patience saved when a Bluff is caught,
+// pleadGrumpy = Plead ignores grumpy (only on at quality 50%+). {n} in text is the scaled number.
 export const PERKS = {
-  "Rusty sword": { text: "Aggressive costs 1 less patience.", cost: { aggressive: 1 } },
-  Antidote: { text: "A caught Bluff costs 1 patience, not 3.", bluffCaught: 1 },
-  "Herb bundle": { text: "Small talk gives 1 extra trust.", talkTrust: 1 },
-  "Clay pot": { text: "Counteroffer drops the price 3% more.", boost: { counteroffer: 3 } },
-  "Iron dagger": { text: "Aggressive drops the price 3% more.", boost: { aggressive: 3 } },
-  "Wolf hide": { text: "Start each haggle with 1 trust.", trust: 1 },
-  "Blue dye": { text: "The opening price is 3% lower.", open: 3 },
-  "Preserved plums": { text: "Plead costs no patience.", cost: { plead: 1 } },
-  "Steel helmet": { text: "Start with 2 extra patience.", patience: 2 },
-  "Painted vase": { text: "Walk away costs 1 less patience.", cost: { "walk away": 1 } },
-  "Crimson dye": { text: "Start each haggle with 2 trust.", trust: 2 },
+  "Rusty sword": { text: "Aggressive costs {n} less patience.", cost: { aggressive: 1 } },
+  Antidote: { text: "A caught Bluff costs {n} less patience.", bluffSave: 2 },
+  "Herb bundle": { text: "Small talk gives {n} extra trust.", talkTrust: 1 },
+  "Clay pot": { text: "Counteroffer drops the price {n}% more.", boost: { counteroffer: 3 } },
+  "Iron dagger": { text: "Aggressive drops the price {n}% more.", boost: { aggressive: 3 } },
+  "Wolf hide": { text: "Start each haggle with {n} trust.", trust: 1 },
+  "Blue dye": { text: "The opening price is {n}% lower.", open: 3 },
+  "Preserved plums": { text: "Plead costs {n} less patience.", cost: { plead: 1 } },
+  "Steel helmet": { text: "Start with {n} extra patience.", patience: 2 },
+  "Painted vase": { text: "Walk away costs {n} less patience.", cost: { "walk away": 1 } },
+  "Crimson dye": { text: "Start each haggle with {n} trust.", trust: 2 },
   "Fire resistant potion": { text: "A grumpy Suue no longer weakens Plead.", pleadGrumpy: true },
 };
-export const MAX_PERKS = 3;
-// The owned items whose perks are active: the rarest (last in ITEM_NAMES) first, up to MAX_PERKS
-export const activeItems = (flags = []) => ITEM_NAMES.filter((_, i) => flags[i]).slice(-MAX_PERKS);
-export function perksFor(flags = []) {
+export const FLAG_PERK_QUALITY = 50; // on/off perks switch on at this quality
+// Quality 1% gives about half the base number, 50% the base, 100% one and a half times it (at least 1).
+const scale = (v, q) => Math.max(1, Math.round(v * (0.5 + q / 100)));
+export function perkOf(name, q) {
   const out = {};
-  for (const name of activeItems(flags)) {
-    for (const [k, v] of Object.entries(PERKS[name])) {
-      if (k === "text") continue;
-      if (typeof v === "object") out[k] = Object.fromEntries([...Object.entries(out[k] ?? {}), ...Object.entries(v)]);
+  for (const [k, v] of Object.entries(PERKS[name])) {
+    if (k === "text") continue;
+    if (typeof v === "object") out[k] = Object.fromEntries(Object.entries(v).map(([c, n]) => [c, scale(n, q)]));
+    else if (typeof v === "boolean") out[k] = q >= FLAG_PERK_QUALITY;
+    else out[k] = scale(v, q);
+  }
+  return out;
+}
+export function perkText(name, q) {
+  const [, v] = Object.entries(perkOf(name, q))[0];
+  const n = typeof v === "object" ? Object.values(v)[0] : v;
+  const flag = typeof v === "boolean";
+  return PERKS[name].text.replace("{n}", n) + (flag && !v ? ` Needs quality ${FLAG_PERK_QUALITY}%+.` : "");
+}
+// items = [{ id, q }]: the equipped copies. Their perks add up.
+export function perksFor(items = []) {
+  const out = {};
+  for (const { id, q } of items) {
+    for (const [k, v] of Object.entries(perkOf(ITEM_NAMES[id], q))) {
+      if (typeof v === "object") { const sum = out[k] ??= {}; for (const [c, n] of Object.entries(v)) sum[c] = (sum[c] ?? 0) + n; }
       else if (typeof v === "boolean") out[k] = out[k] || v;
-      else out[k] = (out[k] ?? 0) + v;   // bluffCaught only comes from one item, so summing is safe
+      else out[k] = (out[k] ?? 0) + v;
     }
   }
   return out;
@@ -85,7 +102,7 @@ export function newGame(name, price, difficulty = "easy", rng = Math.random, per
   const deck = shuffle(Object.entries(DECK).flatMap(([c, n]) => Array(n).fill(c)), rng);
   return {
     item: { name, price, target: Math.round(price * (100 - need) / 100) },
-    price: price - Math.round(price * (perks.open ?? 0) / 100), patience, trust: perks.trust ?? 0, perks,
+    price: price - Math.round(price * (perks.open ?? 0) / 100), patience, start: patience, diff: difficulty, trust: Math.min(3, perks.trust ?? 0), perks,
     hand: deck.splice(0, 4), deck,
     mood: pick(rng, MOODS), next: pick(rng, MOODS),
     status: "playing", log: [],
@@ -110,7 +127,7 @@ export function playCard(state, index, rng = Math.random) {
   } else if (card === "aggressive") { drop(8); pay(s.mood === "greedy" ? 6 : 3); }
   else if (card === "bluff") {
     if (s.trust > 0 && s.mood !== "suspicious") { drop(8); pay(1); trust(-1); }
-    else pay(perks.bluffCaught ?? 3);
+    else pay(3 - (perks.bluffSave ?? 0));
   } else if (card === "flirtatious") {
     if (s.mood === "cheerful") { drop(8); pay(1); trust(1); }
     else pay(2);
@@ -139,3 +156,77 @@ export function tutorialGame() {
     mood: "calm", next: "lonely",
   };
 }
+
+// ---------- what a win pays ----------
+export const WIN_BAR = { easy: 5, normal: 10, hard: 20 };
+// Quality of the item you win: mostly skill (patience left), some luck, capped by the difficulty. 100% needs a near-perfect haggle and luck.
+export function winPrize(s, rng = Math.random) {
+  const skill = Math.min(1, Math.max(0, s.patience) / (s.start * 0.3));
+  const base = 0.6 * skill + 0.4 * rng();
+  return { q: Math.max(1, Math.round(DIFFICULTY[s.diff].ceil * base)), bar: WIN_BAR[s.diff] };
+}
+const ITEM_PRICES = Object.values(ITEMS).flat().map(([, price]) => price);
+export const sellValue = (id, q) => Math.max(1, Math.round(ITEM_PRICES[id] / 20 * (0.5 + q / 100)));
+
+// ---------- the player's save: BAR, item copies with quality, equipment slots ----------
+export const START_SLOTS = 3, MAX_SLOTS = 6;
+const SLOT_COST = [100, 250, 500]; // BAR for the 4th, 5th and 6th slot
+export const newSave = () => ({ bar: 0, slots: START_SLOTS, inv: [], equipped: [], next: 1 });
+export const slotCost = (save) => SLOT_COST[save.slots - START_SLOTS]; // undefined when all slots are bought
+export const equippedItems = (save) => save.inv.filter((it) => save.equipped.includes(it.uid));
+const edit = (save, fn) => { const s = structuredClone(save); fn(s); return s; };
+export const addItem = (save, id, q) => edit(save, (s) => { s.inv.push({ uid: s.next++, id, q }); });
+export const toggleEquip = (save, uid) => edit(save, (s) => {
+  if (!s.inv.some((it) => it.uid === uid)) return;
+  if (s.equipped.includes(uid)) s.equipped = s.equipped.filter((u) => u !== uid);
+  else if (s.equipped.length < s.slots) s.equipped.push(uid);
+});
+export const sellItem = (save, uid) => edit(save, (s) => {
+  const it = s.inv.find((i) => i.uid === uid);
+  if (!it) return;
+  s.bar += sellValue(it.id, it.q);
+  s.inv = s.inv.filter((i) => i !== it);
+  s.equipped = s.equipped.filter((u) => u !== uid);
+});
+export const buySlot = (save) => edit(save, (s) => {
+  const cost = slotCost(s);
+  if (cost === undefined || s.bar < cost) return;
+  s.bar -= cost; s.slots++;
+});
+
+// Anything read from localStorage or a pasted save code goes through here: bad parts are dropped.
+const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+export function cleanSave(raw) {
+  const out = newSave();
+  if (!raw || typeof raw !== "object") return out;
+  if (int(raw.bar, 0, 1e9)) out.bar = raw.bar;
+  if (int(raw.slots, START_SLOTS, MAX_SLOTS)) out.slots = raw.slots;
+  const seen = new Set();
+  for (const it of Array.isArray(raw.inv) ? raw.inv : []) {
+    if (it && int(it.uid, 1, 1e9) && !seen.has(it.uid) && int(it.id, 0, ITEM_NAMES.length - 1) && int(it.q, 1, 100)) {
+      seen.add(it.uid); out.inv.push({ uid: it.uid, id: it.id, q: it.q });
+    }
+  }
+  out.equipped = (Array.isArray(raw.equipped) ? raw.equipped : []).filter((u, i, all) => seen.has(u) && all.indexOf(u) === i).slice(0, out.slots);
+  out.next = Math.max(1, ...out.inv.map((it) => it.uid + 1));
+  return out;
+}
+// The save code is the save as text (base64 of JSON) to copy to another device. Returns null if it is not one.
+export const saveCode = (save, tutorialDone) => btoa(JSON.stringify({ v: 1, save, tutorialDone: !!tutorialDone }));
+export function readCode(code) {
+  try {
+    const o = JSON.parse(atob(String(code).trim()));
+    return o.v === 1 ? { save: cleanSave(o.save), tutorialDone: o.tutorialDone === true } : null;
+  } catch { return null; }
+}
+
+// ---------- the shop's daily stock ----------
+export const STOCK_SIZE = 3;
+// Same text gives the same numbers, so the stock stays put all day and rerolling just changes the text
+const seeded = (text) => {
+  let a = [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
+  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+};
+// { easy: [item index in ITEMS.easy, ...], normal: [...], hard: [...] }
+export const dailyStock = (day, rerolls = 0) => Object.fromEntries(Object.entries(ITEMS).map(([d, list]) =>
+  [d, shuffle(list.map((_, i) => i), seeded(`${day}|${rerolls}|${d}`)).slice(0, STOCK_SIZE)]));

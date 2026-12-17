@@ -79,31 +79,157 @@ square(TUTORIAL_ICON, 16, 16, "tutorial icon");
 
 console.log("all rule checks passed");
 
-// item perks
-import { PERKS, perksFor, activeItems } from "./bargain.js";
+// item perks (an item at quality 50% gives exactly its base numbers)
+import { PERKS, perksFor, perkOf, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, cleanSave, saveCode, readCode, dailyStock, equippedItems, STOCK_SIZE, ITEMS } from "./bargain.js";
 assert.deepEqual(Object.keys(PERKS), ITEM_NAMES);                       // every item has exactly one perk
-const flagsFor = (...names) => ITEM_NAMES.map((n) => names.includes(n));
+const withItems = (...names) => perksFor(names.map((n) => ({ id: ITEM_NAMES.indexOf(n), q: 50 })));
 const pg = (hand, perks, mood = "calm", trust = 0) => ({ ...newGame("Test", 100, "easy", Math.random, perks), hand, deck: ["small talk", "small talk"], mood, next: "calm", ...(trust ? { trust } : {}) });
 // rusty sword: aggressive costs 2 instead of 3
-assert.equal(playCard(pg(["aggressive"], perksFor(flagsFor("Rusty sword"))), 0).patience, DIFFICULTY.easy.patience - 2);
+assert.equal(playCard(pg(["aggressive"], withItems("Rusty sword")), 0).patience, DIFFICULTY.easy.patience - 2);
 // antidote: a caught bluff costs 1
-assert.equal(playCard(pg(["bluff"], perksFor(flagsFor("Antidote"))), 0).patience, DIFFICULTY.easy.patience - 1);
+assert.equal(playCard(pg(["bluff"], withItems("Antidote")), 0).patience, DIFFICULTY.easy.patience - 1);
 // herb bundle: small talk gives 2 trust
-assert.equal(playCard(pg(["small talk"], perksFor(flagsFor("Herb bundle"))), 0).trust, 2);
+assert.equal(playCard(pg(["small talk"], withItems("Herb bundle")), 0).trust, 2);
 // clay pot: counteroffer 7%, iron dagger: aggressive 11%
-assert.equal(playCard(pg(["counteroffer"], perksFor(flagsFor("Clay pot"))), 0).price, 93);
-assert.equal(playCard(pg(["aggressive"], perksFor(flagsFor("Iron dagger"))), 0).price, 89);
-// wolf hide / crimson dye start trust; blue dye lowers the opening price; helmet adds patience
-assert.equal(newGame("T", 100, "easy", Math.random, perksFor(flagsFor("Wolf hide"))).trust, 1);
-assert.equal(newGame("T", 100, "easy", Math.random, perksFor(flagsFor("Crimson dye"))).trust, 2);
-assert.equal(newGame("T", 200, "easy", Math.random, perksFor(flagsFor("Blue dye"))).price, 194);
-assert.equal(newGame("T", 100, "hard", Math.random, perksFor(flagsFor("Steel helmet"))).patience, DIFFICULTY.hard.patience + 2);
+assert.equal(playCard(pg(["counteroffer"], withItems("Clay pot")), 0).price, 93);
+assert.equal(playCard(pg(["aggressive"], withItems("Iron dagger")), 0).price, 89);
+// wolf hide / crimson dye start trust (capped at 3); blue dye lowers the opening price; helmet adds patience
+assert.equal(newGame("T", 100, "easy", Math.random, withItems("Wolf hide")).trust, 1);
+assert.equal(newGame("T", 100, "easy", Math.random, withItems("Crimson dye")).trust, 2);
+assert.equal(newGame("T", 100, "easy", Math.random, withItems("Crimson dye", "Wolf hide", "Crimson dye")).trust, 3);
+assert.equal(newGame("T", 200, "easy", Math.random, withItems("Blue dye")).price, 194);
+assert.equal(newGame("T", 100, "hard", Math.random, withItems("Steel helmet")).patience, DIFFICULTY.hard.patience + 2);
 // plums: plead is free; vase: walk away costs 1; fire potion: grumpy no longer halves plead
-assert.equal(playCard(pg(["plead"], perksFor(flagsFor("Preserved plums"))), 0).patience, DIFFICULTY.easy.patience);
-assert.equal(playCard(pg(["walk away"], perksFor(flagsFor("Painted vase"))), 0).patience, DIFFICULTY.easy.patience - 1);
-assert.equal(playCard(pg(["plead"], perksFor(flagsFor("Fire resistant potion")), "grumpy"), 0).price, 97);
-// only the 3 rarest owned items count, and no perks means unchanged rules
-assert.deepEqual(activeItems(Array(12).fill(true)), ["Painted vase", "Crimson dye", "Fire resistant potion"]);
+assert.equal(playCard(pg(["plead"], withItems("Preserved plums")), 0).patience, DIFFICULTY.easy.patience);
+assert.equal(playCard(pg(["walk away"], withItems("Painted vase")), 0).patience, DIFFICULTY.easy.patience - 1);
+assert.equal(playCard(pg(["plead"], withItems("Fire resistant potion"), "grumpy"), 0).price, 97);
+// no perks means unchanged rules; two items with the same card perk add up
 assert.deepEqual(perksFor([]), {});
 assert.equal(newGame("No perk", 100, "hard").patience, DIFFICULTY.hard.patience);
+assert.deepEqual(withItems("Rusty sword", "Rusty sword").cost, { aggressive: 2 });
 console.log("perk checks passed");
+
+// quality scales perks: 1% about half, 100% one and a half times, never below 1
+const dagger = ITEM_NAMES.indexOf("Iron dagger"), helmet = ITEM_NAMES.indexOf("Steel helmet");
+assert.equal(perkOf("Iron dagger", 1).boost.aggressive, 2);
+assert.equal(perkOf("Iron dagger", 100).boost.aggressive, 5);
+assert.equal(perkOf("Rusty sword", 1).cost.aggressive, 1);
+assert.equal(perksFor([{ id: helmet, q: 100 }]).patience, 3);
+assert.equal(perkOf("Fire resistant potion", 49).pleadGrumpy, false);
+assert.equal(perkOf("Fire resistant potion", 50).pleadGrumpy, true);
+assert.equal(perkText("Iron dagger", 100), "Aggressive drops the price 5% more.");
+assert.match(perkText("Fire resistant potion", 10), /Needs quality 50%/);
+for (const n of ITEM_NAMES) assert.ok(!perkText(n, 70).includes("{n}"), n);
+
+// a win rolls a quality: better haggling and a harder difficulty give higher quality; 100% is only for a perfect haggle plus luck
+const won = (diff, patience) => ({ ...newGame("T", 100, diff), patience });
+const lo = winPrize(won("easy", 0), () => 0).q, hiEasy = winPrize(won("easy", 99), () => 1).q;
+assert.equal(lo, 1);
+assert.equal(hiEasy, DIFFICULTY.easy.ceil);
+assert.equal(winPrize(won("hard", 99), () => 1).q, 100);
+assert.ok(winPrize(won("hard", 1), () => 0.5).q < 60);
+assert.ok(winPrize(won("hard", 3), () => 0.5).q > winPrize(won("hard", 1), () => 0.5).q);
+assert.equal(winPrize(won("normal", 5), () => 0.5).bar, 10);
+
+// save: copies with quality, equipment slots, BAR
+let sv = addItem(addItem(addItem(addItem(newSave(), 0, 40), 0, 90), 4, 10), 8, 100);
+assert.deepEqual(sv.inv.map((i) => i.uid), [1, 2, 3, 4]);          // duplicates are separate copies
+sv = [1, 2, 3, 4].reduce(toggleEquip, sv);
+assert.deepEqual(sv.equipped, [1, 2, 3]);                           // only 3 slots at the start
+assert.deepEqual(equippedItems(sv).map((i) => i.uid), [1, 2, 3]);
+assert.deepEqual(toggleEquip(sv, 2).equipped, [1, 3]);              // unequip
+assert.deepEqual(toggleEquip(sv, 99).equipped, [1, 2, 3]);          // unknown copy: nothing happens
+assert.equal(buySlot(sv).slots, 3);                                 // not enough BAR
+const rich = { ...sv, bar: 1000 };
+assert.deepEqual([buySlot(rich).slots, buySlot(rich).bar], [4, 900]);
+assert.equal([1, 2, 3].reduce(buySlot, rich).slots, 6);            // 100 + 250 + 500, the last buy is the 6th slot
+assert.equal(buySlot({ ...rich, slots: 6 }).slots, 6);              // 6 is the most
+const sold = sellItem(sv, 2);                                       // selling takes it out of the inventory and the slots
+assert.deepEqual([sold.inv.length, sold.equipped, sold.bar], [3, [1, 3], sellValue(0, 90)]);
+assert.ok(sellValue(0, 100) > sellValue(0, 1) && sellValue(11, 50) > sellValue(0, 50) && sellValue(0, 1) >= 1);
+assert.equal(sv.inv.length, 4);                                     // the old save was not changed
+
+// a save is cleaned when read: bad parts are dropped
+assert.deepEqual(cleanSave(null), newSave());
+const dirty = cleanSave({ bar: -5, slots: 9, inv: [{ uid: 1, id: 0, q: 50 }, { uid: 1, id: 1, q: 50 }, { uid: 2, id: 99, q: 50 }, { uid: 3, id: 0, q: 101 }, null, { uid: 5, id: 3, q: 7 }], equipped: [1, 1, 5, 7] });
+assert.deepEqual([dirty.bar, dirty.slots, dirty.inv.map((i) => i.uid), dirty.equipped, dirty.next], [0, 3, [1, 5], [1, 5], 6]);
+// save code round trip, and junk is refused
+const code = saveCode(sv, true);
+assert.deepEqual(readCode(code), { save: sv, tutorialDone: true });
+assert.equal(readCode("not a code"), null);
+assert.equal(readCode(btoa('{"hello":1}')), null);
+assert.equal(readCode(btoa("null")), null);
+
+// daily stock: the same day gives the same stock, every item is real, a reroll can change it
+const stock = dailyStock("2026-12-17");
+assert.deepEqual(dailyStock("2026-12-17"), stock);
+for (const [d, list] of Object.entries(stock)) {
+  assert.equal(list.length, Math.min(STOCK_SIZE, ITEMS[d].length));
+  assert.equal(new Set(list).size, list.length);
+  list.forEach((i) => assert.ok(i >= 0 && i < ITEMS[d].length));
+}
+assert.ok([1, 2, 3, 4, 5].some((n) => JSON.stringify(dailyStock("2026-12-17", n)) !== JSON.stringify(stock)));
+console.log("foundation checks passed");
+
+// ---------- the walking world ----------
+import { MAPS, COLS, ROWS, TILE, SPEED, FOLK, blocked, move, createWorld, enter, nearest, talk, step, tileCentre } from "./world.js";
+for (const [id, m] of Object.entries(MAPS)) {
+  assert.equal(m.rows.length, ROWS, `${id} rows`);
+  m.rows.forEach((r, i) => assert.equal(r.length, COLS, `${id} row ${i} is ${r.length} wide`));
+  // every tile character is known, so a typo shows up here
+  for (const ch of m.rows.join("")) assert.ok(".,#BCDTHSds".includes(ch), `${id} unknown tile ${ch}`);
+  for (const [name, at] of Object.entries(m.spawns)) assert.ok(!blocked(m, ...tileCentre(at)), `${id} spawn ${name} is inside a wall`);
+}
+let w = createWorld("street", "home", () => 0.5);
+const p = w.player;
+// walls block, and you slide along them
+const street = MAPS.street;
+Object.assign(p, { x: 4 * TILE + 8, y: 5 * TILE + 8 });             // on the path, just below the house wall (row 4)
+for (let i = 0; i < 100; i++) move(street, p, 0, -1, 0.02);        // walk up into the buildings
+assert.ok(p.y >= 5 * TILE + 4 - 0.01, "stopped by the wall");
+const x0 = p.x; move(street, p, 1, -1, 0.1); assert.ok(p.x > x0, "slides sideways along the wall");
+// same speed in every direction
+const a = { x: 100, y: 120 }, b = { x: 100, y: 120 };
+move(street, a, 1, 0, 0.1); move(street, b, 1, 1, 0.1);
+assert.ok(Math.abs(Math.hypot(b.x - 100, b.y - 120) - Math.hypot(a.x - 100, a.y - 120)) < 1e-9);
+assert.equal(Math.round((a.x - 100) * 10) / 10, SPEED * 0.1);
+// the map edge never lets you out
+Object.assign(p, { x: 20, y: 100 });
+for (let i = 0; i < 200; i++) move(street, p, -1, 0, 0.02);
+assert.ok(p.x > 0);
+// coming out of the house puts you away from the doors, and the doors work when you stand close
+let hw = createWorld("house", "start");
+assert.equal(nearest(hw), null);
+enter(hw, "street", "home", () => 0.5); assert.equal(nearest(hw), null);
+enter(hw, "street", "shop", () => 0.5); assert.equal(nearest(hw), null);
+const [sx, sy] = tileCentre([14, 5]);
+Object.assign(hw.player, { x: sx, y: sy });
+assert.equal(nearest(hw).id, "suue");
+Object.assign(hw.player, { x: tileCentre([5, 5])[0], y: sy });
+assert.equal(nearest(hw).id, "home");
+enter(hw, "house", "door"); Object.assign(hw.player, { x: tileCentre([9, 9])[0], y: tileCentre([9, 9])[1] });
+assert.equal(nearest(hw).id, "leave");
+Object.assign(hw.player, { x: tileCentre([13, 3])[0], y: tileCentre([13, 3])[1] });
+assert.equal(nearest(hw).id, "chest");
+// townsfolk: they cycle through their lines, stay on walkable ground, and sometimes stop to chat
+w = createWorld("street", "home", Math.random);
+assert.equal(w.npcs.length, 4);
+const marta = w.npcs[0], seen = [];
+for (let i = 0; i < marta.lines.length + 1; i++) seen.push(talk(marta));
+assert.equal(seen[0], seen.at(-1)); assert.notEqual(seen[0], seen[1]);
+let chats = 0, rng = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+for (let i = 0; i < 60 * 600; i++) {            // ten minutes of town life at 60 frames a second
+  step(w, { dx: 0, dy: 0 }, 1 / 60, rng);
+  for (const n of w.npcs) { assert.ok(!blocked(w.map, n.x, n.y), `${n.id} walked into a wall`); if (n.say) chats++; }
+}
+assert.ok(chats > 0, "townsfolk talked to each other");
+assert.ok(new Set(w.npcs.map((n) => `${Math.round(n.x / 8)},${Math.round(n.y / 8)}`)).size > 1);
+// a townsperson being talked to stands still
+const still = { ...w.npcs[1], hold: true }; w.npcs[1].hold = true;
+const [px, py] = [w.npcs[1].x, w.npcs[1].y];
+for (let i = 0; i < 600; i++) step(w, { dx: 0, dy: 0 }, 1 / 60, rng);
+assert.deepEqual([w.npcs[1].x, w.npcs[1].y], [px, py]);
+// frozen players stay put (dialogue open)
+const [fx, fy] = [w.player.x, w.player.y]; step(w, { dx: 1, dy: 1 }, 0.05, rng, true);
+assert.deepEqual([w.player.x, w.player.y], [fx, fy]);
+console.log("world checks passed");

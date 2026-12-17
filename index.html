@@ -52,14 +52,42 @@
   .menu.enter .menustage { transform: translate(-50%, -50%) scale(2.2); }
   .menu.enter .titlebox, .menu.enter .menufoot { opacity: 0; }
 
+  /* the walking world */
+  body:has(#world:not([hidden])) { overflow: hidden; }
+  #world { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; background: #101018; }
+  .mapwrap { position: relative; width: min(100vw, 181.8vh); aspect-ratio: 320 / 176; }
+  #map { width: 100%; height: 100%; }
+  #prompt, .bubble { position: absolute; transform: translate(-50%, -100%); padding: .1rem .6rem; background: var(--parchment); color: var(--ink);
+    border: 3px solid var(--ink); pointer-events: none; line-height: 1.25; }
+  #prompt { white-space: nowrap; }
+  .bubble { width: max-content; max-width: 11rem; }
+  .worldhud { position: absolute; top: 12px; right: 16px; display: flex; align-items: center; gap: .75rem; }
+  #worldbar { color: var(--gold); text-shadow: 2px 2px 0 #000; }
+  #joy, #act { display: none; }
+  @media (pointer: coarse) {
+    #joy { display: block; position: fixed; left: 24px; bottom: 28px; width: 128px; height: 128px; border-radius: 50%; touch-action: none;
+      background: rgba(230, 211, 163, .25); border: 3px solid rgba(230, 211, 163, .6); }
+    #knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: rgba(230, 211, 163, .7); }
+    #act { display: block; position: fixed; right: 24px; bottom: 64px; width: 96px; height: 96px; border-radius: 50%; }
+  }
+  #talk { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; width: min(720px, 94vw); padding: .9rem 1.2rem; cursor: pointer;
+    background: var(--plank); color: var(--parchment); border: 4px solid var(--parchment); box-shadow: inset 0 0 0 3px var(--ink), 0 5px 0 rgba(0, 0, 0, .4); }
+  #talk b { color: var(--gold); font-weight: 400; }
+  #talk p { margin: .3rem 0; min-height: 3em; }
+  #talk small { color: var(--muted); }
+  #fade { position: fixed; inset: 0; z-index: 50; background: #000; opacity: 0; pointer-events: none; transition: opacity .5s; }
+  #fade.on { opacity: 1; pointer-events: auto; }
+  .menu.scene .titlebox, .menu.scene .menufoot { display: none; }
+
   /* difficulty overlay */
   .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; overflow: auto; background: rgba(10, 5, 2, .8); }
   .picker { width: 100%; max-width: 880px; }
   .picker h2 { margin: 0 0 .75rem; }
   .diffcards { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; }
-  .diffcard { display: grid; justify-items: center; align-content: start; gap: .5rem; padding: .8rem .6rem; text-align: center; cursor: pointer;
+  .diffcard { display: grid; justify-items: center; align-content: start; gap: .5rem; padding: .8rem .6rem; text-align: center;
     background: var(--parchment); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--parchment-edge); }
-  .diffcard:hover { transform: translateY(-3px); }
+  button.diffcard { cursor: pointer; }
+  button.diffcard:hover { transform: translateY(-3px); }
   .diffcard strong { font-size: 32px; font-weight: 400; }
   .diffcard canvas { width: 80px; height: 80px; }
   .diffcard .iname { font-weight: 400; }
@@ -168,19 +196,21 @@
 
   .claimbar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1.25rem; }
   #chain { margin: .6rem 0 0; overflow-wrap: anywhere; }
-  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .75rem; padding: 0; margin: 0; list-style: none; }
-  .slot { display: grid; justify-items: center; gap: .3rem; padding: .6rem .4rem; text-align: center; font-size: 16px;
-    background: #2a1f2e; border: 4px solid #c9803a; box-shadow: inset 0 0 0 2px #7a4a22; }
-  .slot .px { width: 48px; height: 48px; filter: brightness(0); opacity: .35; }
-  .slot.owned { border-color: var(--gold); background: #3d2a3a; box-shadow: inset 0 0 0 2px #a8741d, 0 0 14px rgba(227, 167, 47, .45); }
-  .slot.owned .px { filter: none; opacity: 1; }
-  .slot { cursor: help; }
-  #tip { position: fixed; z-index: 30; width: 240px; padding: .6rem .75rem; pointer-events: none; text-align: left; line-height: 1.3;
-    background: var(--parchment); color: var(--ink); border: 3px solid #5a3620; border-radius: 6px; box-shadow: 0 6px 0 rgba(0, 0, 0, .45); }
-  #tip[hidden] { display: none; }
-  #tip span { display: block; }
-  #tip b { display: block; font-weight: 400; font-size: 16px; }
-  #tip .perk { margin-top: .4rem; padding-top: .35rem; border-top: 2px dashed #9a7a52; color: #7a3a10; }
+  .stock { display: grid; gap: .4rem; width: 100%; }
+  .stockitem { display: flex; align-items: center; gap: .5rem; padding: .3rem .4rem; text-align: left; cursor: pointer; line-height: 1.2;
+    background: #f3e6c6; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--parchment-edge); }
+  .stockitem:hover { background: #fff6dc; transform: translateY(-2px); }
+  .stockitem canvas { width: 32px; height: 32px; flex: none; }
+  .inv { display: grid; gap: .5rem; padding: 0; margin: .75rem 0; list-style: none; max-height: 50vh; overflow: auto; }
+  .inv li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; padding: .5rem .6rem; background: #2a1f2e; border: 4px solid #c9803a; box-shadow: inset 0 0 0 2px #7a4a22; }
+  .inv li.on { border-color: var(--gold); background: #3d2a3a; box-shadow: inset 0 0 0 2px #a8741d, 0 0 14px rgba(227, 167, 47, .45); }
+  .inv canvas { width: 48px; height: 48px; flex: none; }
+  .inv .what { flex: 1 1 14rem; }
+  .inv .what b { font-weight: 400; color: var(--gold); }
+  .inv .what span { display: block; color: var(--parchment); }
+  .inv .acts { display: flex; gap: .5rem; }
+  .inv .btn { padding: .2rem .7rem; }
+  .code { width: 100%; height: 4.5rem; margin-top: .4rem; padding: .4rem; font: inherit; color: var(--ink); background: var(--parchment); border: 3px solid var(--ink); resize: vertical; }
   details { margin-top: 1.5rem; color: var(--muted); }
   summary { cursor: pointer; }
   #log { font-size: 16px; }
@@ -206,7 +236,7 @@
     .endbox:has(#result:empty) { display: none; }
     #shop:has(#result:not(:empty)) .dbox { display: none; }
     #result { margin-top: 0; }
-    #shop h2, #coll, #shop details { display: none; }
+    #shop details { display: none; }
   }
   /* shorter windows: keep Suue's face clear by moving the mood box (and the end-of-match box) to the left, under the price panel */
   @media (min-width: 901px) and (min-height: 620px) and (max-height: 899px) {
@@ -251,7 +281,6 @@
     <h1 class="titlebox"><canvas id="title" class="px" role="img" aria-label="Bargain"></canvas><canvas id="ribbon" class="px" role="img" aria-label="with Suue"></canvas></h1>
     <div class="menufoot">
       <button class="btn sign" id="start">Start</button>
-      <button class="btn quiet perkbtn" id="viewcoll">View collection</button>
       <p class="tag">Haggle the price down before her patience runs out. Win the item, then keep it on KUB.</p>
     </div>
   </section>
@@ -259,7 +288,7 @@
   <section id="shop" hidden>
     <div class="shophead">
       <h1>Suue's shop</h1>
-      <button class="btn quiet" id="menuBtn">Menu</button>
+      <button class="btn quiet" id="menuBtn">Leave the shop</button>
     </div>
     <div class="stagebox">
       <canvas id="stage" class="px" role="img" aria-label="Suue behind her counter"></canvas>
@@ -284,13 +313,10 @@
       </div>
       <div class="claimbar">
         <button class="btn" id="claim" hidden>Claim as NFT on KUB Mainnet</button>
-        <button class="btn quiet" id="collect">View collection</button>
+        <button class="btn quiet" id="collect">Your items</button>
       </div>
       <p id="chain" role="status"></p>
     </div>
-
-    <h2>Your collection</h2>
-    <ul class="slots" id="coll"></ul>
 
     <details><summary>Match log</summary><ol id="log"></ol></details>
   </section>
@@ -302,16 +328,33 @@
   </footer>
 </div>
 
-<button class="btn quiet mute" id="mute" aria-pressed="false">Sound on</button>
+<section id="world" hidden>
+  <div class="mapwrap">
+    <canvas id="map" class="px" role="img" aria-label="Your house"></canvas>
+    <div id="bubbles"></div>
+    <div id="prompt" hidden></div>
+  </div>
+  <div class="worldhud"><span id="worldbar"></span><button class="btn quiet" id="worldmenu">Menu</button></div>
+  <div id="joy" aria-hidden="true"><div id="knob"></div></div>
+  <button class="btn" id="act">Use</button>
+</section>
+<div id="talk" role="dialog" aria-live="polite" hidden><b id="talkwho"></b><p id="talktext"></p><small>E, Space or a click to continue</small></div>
+<div id="fade"></div>
 
-<div id="tip" role="tooltip" hidden></div>
+<button class="btn quiet mute" id="mute" aria-pressed="false">Sound on</button>
 
 <div class="overlay" id="collview" role="dialog" aria-modal="true" aria-labelledby="colltitle" hidden>
   <div class="panel picker">
-    <h2 id="colltitle">Your collection</h2>
+    <h2 id="colltitle">Your items</h2>
     <p id="collstatus"></p>
-    <ul class="slots" id="coll2"></ul>
-    <div class="pickfoot"><button class="btn quiet" id="closecoll">Back</button></div>
+    <ul class="inv" id="inv"></ul>
+    <div class="pickfoot"><button class="btn" id="buyslot">Buy a slot</button><button class="btn quiet" id="closecoll">Back</button></div>
+    <details>
+      <summary>Save code (copy your progress to another device)</summary>
+      <textarea class="code" id="code" aria-label="Save code" spellcheck="false"></textarea>
+      <div class="pickfoot"><button class="btn quiet" id="copycode">Copy save code</button><button class="btn quiet" id="loadcode">Load save code</button></div>
+      <p id="codemsg" role="status"></p>
+    </details>
   </div>
 </div>
 
@@ -320,7 +363,7 @@
     <h2 id="picktitle">Choose your haggle</h2>
     <div class="diffcards" id="cards"></div>
     <div class="pickfoot">
-      <button class="btn" id="reroll">Randomize items</button>
+      <button class="btn" id="reroll">Refresh the stock</button>
       <span id="rerollnote"></span>
       <button class="btn quiet" id="closepick">Back</button>
     </div>
@@ -328,8 +371,9 @@
 </div>
 
 <script type="module">
-import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard, tutorialGame, PERKS, MAX_PERKS, perksFor, activeItems } from "./bargain.js";
-import { ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, drawStage, drawDoor, drawBackdrop, drawTitle, drawRibbon, sprite } from "./art.js";
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard, tutorialGame, perkText, perksFor, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
+import { ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, drawStage, drawDoor, drawBackdrop, drawTitle, drawRibbon, drawWorld, sprite } from "./art.js";
+import { W, H, createWorld, enter, step, nearest, talk } from "./world.js";
 
 // BargainItems on KUB Mainnet (chain 96)
 const CONTRACT = "0x5557483cE567b0030E941cEA7634D0F08F3dDEcF";
@@ -351,9 +395,9 @@ const el = (tag, props = {}, ...kids) => {
   node.append(...kids);
   return node;
 };
-let perks = {}, active = [], bob = 0, lastFace, lastItem, state, maxPatience, tutorial = false, lastDiff = "easy", contract, account;
+let bob = 0, lastFace, lastItem, state, maxPatience, tutorial = false, lastDiff = "easy", lastIdx = 0, contract, account;
 
-// ---------- saved in this browser: tutorial done, today's free rerolls, the offered items ----------
+// ---------- saved in this browser: tutorial done, today's free rerolls, and the save (BAR, items, equipment) ----------
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode: nothing is saved */ } },
@@ -361,33 +405,30 @@ const store = {
 const FREE_REROLLS = 3;
 const today = () => new Date().toLocaleDateString("en-CA"); // local date, so it resets at the player's midnight
 const rerollsUsed = () => { const r = store.get("rerolls", {}); return r.day === today() ? r.used : 0; };
-const randomPicks = (prev) => Object.fromEntries(Object.keys(ITEMS).map((d) => {
-  let i;
-  do { i = Math.floor(Math.random() * ITEMS[d].length); } while (prev && i === prev[d] && ITEMS[d].length > 1);
-  return [d, i];
-}));
-let picks = store.get("picks", null) ?? randomPicks();
-const validPick = (d) => Number.isInteger(picks[d]) && picks[d] >= 0 && picks[d] < ITEMS[d].length;
-if (!Object.keys(ITEMS).every(validPick)) picks = randomPicks();
+let save = cleanSave(store.get("save", null));
+function commit(next) { save = next; store.set("save", save); showBar(); }
+const showBar = () => { $("worldbar").textContent = `${save.bar} BAR`; };
+showBar();
 
 // ---------- screens ----------
-function showMenu() { $("shop").hidden = true; $("menu").hidden = false; window.restartFlies?.(); closePicker(); }
+function showMenu() { stopWorld(); $("shop").hidden = true; $("menu").hidden = false; $("menu").classList.remove("scene"); window.restartFlies?.(); closePicker(); }
 function showShop() { $("winfx").hidden = true; lastStatus = "playing"; lastSay = ""; lastPrice = ""; lastW = 0; busy = false; $("bar").style.width = "0%"; void $("bar").offsetWidth; $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
 
 const FLAVOUR = { easy: "A gentle haggle.", normal: "Suue digs in her heels.", hard: "Suue guards every coin." };
 function drawPicker() {
-  const cards = [
-    { key: "tutorial", title: "Tutorial", icon: TUTORIAL_ICON, name: "Healing potion", text: "Learn the cards with Suue. A practice item, not an NFT." },
-    ...Object.entries(DIFFICULTY).map(([d, { patience, need }]) => {
-      const name = ITEMS[d][picks[d]][0];
-      return { key: d, title: d[0].toUpperCase() + d.slice(1), icon: ITEM_ICONS[ITEM_NAMES.indexOf(name)], name,
-        text: `${FLAVOUR[d]} Price falls ${need}%, patience ${patience}.` };
-    }),
-  ];
-  $("cards").replaceChildren(...cards.map((c, i) => el("button", { className: "diffcard", style: `--i:${i}`,
-    onclick: () => (c.key === "tutorial" ? startTutorial() : startMatch(c.key)) },
-    el("strong", { textContent: c.title }), sprite(c.icon), el("span", { className: "iname", textContent: c.name }),
-    el("small", { textContent: c.text }))));
+  const stock = dailyStock(today(), rerollsUsed());
+  const tutorialCard = el("button", { className: "diffcard", style: "--i:0", onclick: startTutorial },
+    el("strong", { textContent: "Tutorial" }), sprite(TUTORIAL_ICON), el("span", { className: "iname", textContent: "Healing potion" }),
+    el("small", { textContent: "Learn the cards with Suue. A practice item, not an NFT." }));
+  const cards = Object.entries(DIFFICULTY).map(([d, { patience, need }], n) => el("div", { className: "diffcard", style: `--i:${n + 1}` },
+    el("strong", { textContent: d[0].toUpperCase() + d.slice(1) }),
+    el("small", { textContent: `${FLAVOUR[d]} Price falls ${need}%, patience ${patience}.` }),
+    el("div", { className: "stock" }, ...stock[d].map((idx) => {
+      const [name, price] = ITEMS[d][idx];
+      return el("button", { className: "stockitem", title: `Starting price ${price} gold`, onclick: () => startMatch(d, idx) },
+        sprite(ITEM_ICONS[ITEM_NAMES.indexOf(name)]), el("span", { textContent: name }));
+    }))));
+  $("cards").replaceChildren(tutorialCard, ...cards);
   const left = FREE_REROLLS - rerollsUsed();
   $("reroll").disabled = left <= 0;
   $("rerollnote").textContent = left > 0 ? `${left} free ${left === 1 ? "try" : "tries"} left today` : "No free tries left. Come back tomorrow.";
@@ -398,25 +439,26 @@ function openPicker() {
   $("cards").querySelector("button").focus();
 }
 function closePicker() { $("overlay").hidden = true; $("menu").classList.remove("enter"); $("doorwrap").classList.remove("open"); }
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("overlay").hidden) closePicker(); });
-$("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) closePicker(); });
-$("closepick").onclick = closePicker;
+// Back from the picker: out of the shop door to the street, or just back to the shop's end screen if a match was on
+const leavePicker = () => { const fromDoor = !$("menu").hidden; closePicker(); if (fromDoor) startWorld("street", "shop"); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("overlay").hidden) leavePicker(); });
+$("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) leavePicker(); });
+$("closepick").onclick = leavePicker;
 $("reroll").onclick = () => {
   if (rerollsUsed() >= FREE_REROLLS) return;
-  picks = randomPicks(picks);
-  store.set("picks", picks);
   store.set("rerolls", { day: today(), used: rerollsUsed() + 1 });
   drawPicker();
 };
 
 // ---------- starting a match ----------
 const calm = () => 0; // the tutorial keeps every mood after the scripted ones calm
-function startMatch(diff) {
-  const [name, price] = ITEMS[diff][picks[diff]];
-  state = newGame(name, price, diff, Math.random, perks);
-  state.activeNames = [...active];
+function startMatch(diff, idx) {
+  const [name, price] = ITEMS[diff][idx];
+  const worn = equippedItems(save);
+  state = newGame(name, price, diff, Math.random, perksFor(worn));
+  state.perkTexts = worn.map((it) => perkText(ITEM_NAMES[it.id], it.q));
   maxPatience = state.patience;
-  tutorial = false; lastDiff = diff;
+  tutorial = false; lastDiff = diff; lastIdx = idx;
   dealMode = "all"; showShop(); draw();
 }
 function startTutorial() {
@@ -439,23 +481,18 @@ function sfx(name) {
 const showMute = () => { $("mute").textContent = muted ? "Sound off" : "Sound on"; $("mute").setAttribute("aria-pressed", String(muted)); };
 $("mute").onclick = () => { muted = !muted; store.set("muted", muted); showMute(); };
 showMute();
-// The door swings open, then the shop (or the difficulty cards) appears
+// Start fades to black and wakes you up in your house
 $("start").onclick = () => {
-  const go = () => { $("start").disabled = false; store.get("tutorialDone", false) ? openPicker() : startTutorial(); };
-  sfx("door");
-  if (reduced) return go();
   $("start").disabled = true;
-  $("doorwrap").classList.add("open");
-  setTimeout(() => $("menu").classList.add("enter"), 700);   // then the camera moves up to the open doorstep and stays there
-  setTimeout(go, 1350);
+  fadeThen(() => { $("start").disabled = false; startWorld("house", "start"); });
 };
 document.addEventListener("click", (e) => {
   const b = e.target.closest(".btn");
   if (b && !b.disabled) { sfx("click"); b.classList.remove("clicked"); void b.offsetWidth; b.classList.add("clicked"); }
 });
-$("menuBtn").onclick = showMenu;
+$("menuBtn").onclick = () => startWorld("street", "shop");
 $("choose").onclick = openPicker;
-$("again").onclick = () => (tutorial ? startTutorial() : startMatch(lastDiff));
+$("again").onclick = () => (tutorial ? startTutorial() : startMatch(lastDiff, lastIdx));
 
 const MOOD_SAY = {
   calm: "Good day, traveller. What brings you to my shop?",
@@ -515,7 +552,14 @@ function playIt(i, node) {
   busy = true;
   node.classList.add("burn");
   sfx("burn");
-  setTimeout(() => { state = playCard(state, i, tutorial ? calm : undefined); dealMode = "last"; busy = false; draw(); sfx("slide"); }, reduced ? 0 : 520);
+  setTimeout(() => {
+    state = playCard(state, i, tutorial ? calm : undefined);
+    if (state.status === "won" && !tutorial) {   // a win pays once: BAR and one copy of the item with its rolled quality
+      state.prize = winPrize(state);
+      commit(addItem({ ...save, bar: save.bar + state.prize.bar }, ITEM_NAMES.indexOf(state.item.name), state.prize.q));
+    }
+    dealMode = "last"; busy = false; draw(); sfx("slide");
+  }, reduced ? 0 : 520);
 }
 function draw() {
   const s = state;
@@ -540,10 +584,10 @@ function draw() {
   $("trust").setAttribute("aria-label", `${s.trust} of 3`);
   const line = suueLine(s);
   if (line !== lastSay) { lastSay = line; say($("say"), line); $("saywrap").classList.remove("pop"); void $("saywrap").offsetWidth; $("saywrap").classList.add("pop"); }
-  say($("mood"), s.status !== "playing" ? "* The haggling is over." : `* ${MOOD_HINT[s.mood]}\n* Next turn: ${MOOD_HINT[s.next]}` + (!tutorial && s.activeNames?.length ? `\n* Your perks: ${s.activeNames.map((n) => PERKS[n].text).join(" ")}` : ""));
+  say($("mood"), s.status !== "playing" ? "* The haggling is over." : `* ${MOOD_HINT[s.mood]}\n* Next turn: ${MOOD_HINT[s.next]}` + (!tutorial && s.perkTexts?.length ? `\n* Your perks: ${s.perkTexts.join(" ")}` : ""));
   $("deck").textContent = `Cards left in deck: ${s.deck.length}`;
   $("result").className = s.status === "playing" ? "" : s.status;
-  $("result").textContent = { won: tutorial ? "Lesson complete! The tutorial item is only for practice." : `Sold! The ${s.item.name} is yours for ${s.price} gold.`,
+  $("result").textContent = { won: tutorial ? "Lesson complete! The tutorial item is only for practice." : `Sold! The ${s.item.name} is yours for ${s.price} gold. Quality ${s.prize?.q}%, +${s.prize?.bar} BAR.`,
     lost: "Suue throws you out of the shop. Try another match.", playing: "" }[s.status];
   $("claim").hidden = s.status !== "won" || tutorial;
   $("after").hidden = s.status === "playing";
@@ -562,7 +606,7 @@ function draw() {
   $("log").replaceChildren(...s.log.map((t) => el("li", { textContent: t })));
 }
 
-// ---------- collection and claiming (wallet is only asked for here) ----------
+// ---------- your items: equip, sell, buy slots, save code ----------
 const ITEM_INFO = {
   "Rusty sword": "Pitted and dull, but it still remembers a hundred small fights.",
   Antidote: "A bitter green draught that sends most poisons packing.",
@@ -577,28 +621,177 @@ const ITEM_INFO = {
   "Crimson dye": "A red so rich that nobles argue over it.",
   "Fire resistant potion": "Drink it and flames lose interest in you for a while.",
 };
-const tip = $("tip");
-function showTip(li, name, owned) {
-  const tier = Object.keys(ITEMS).find((d) => ITEMS[d].some(([n]) => n === name));
-  tip.replaceChildren(el("b", { textContent: name }), el("span", { textContent: ITEM_INFO[name] }),
-    el("span", { className: "perk", textContent: owned
-      ? (active.includes(name) ? `Perk active: ${PERKS[name].text}` : `Perk (inactive, only your ${MAX_PERKS} rarest items count): ${PERKS[name].text}`)
-      : `Perk: ${PERKS[name].text} Win it from Suue on ${tier}.` }));
-  tip.hidden = false;
-  const r = li.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-  const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
-  tip.style.left = x + "px";
-  tip.style.top = (r.top - h - 10 < 8 ? r.bottom + 10 : r.top - h - 10) + "px";
+function drawInv() {
+  const worn = new Set(save.equipped), cost = slotCost(save);
+  $("collstatus").textContent = `${save.bar} BAR. Equipped ${save.equipped.length} of ${save.slots} slots; equipped items change the rules in your haggles.`;
+  $("buyslot").hidden = cost === undefined;
+  $("buyslot").textContent = `Buy a slot (${cost} BAR)`;
+  $("buyslot").disabled = save.bar < cost;
+  const rows = [...save.inv].sort((a, b) => worn.has(b.uid) - worn.has(a.uid) || b.q - a.q).map((it) => {
+    const name = ITEM_NAMES[it.id], on = worn.has(it.uid), price = sellValue(it.id, it.q);
+    const sell = el("button", { className: "btn quiet", textContent: `Sell +${price}`, onclick: () => {
+      if (sell.dataset.sure) { commit(sellItem(save, it.uid)); drawInv(); return; }
+      sell.dataset.sure = "1"; sell.textContent = "Sure?";
+    } });
+    return el("li", { className: on ? "on" : "" }, sprite(ITEM_ICONS[it.id]),
+      el("div", { className: "what", title: ITEM_INFO[name] }, el("b", { textContent: `${name} ${it.q}%` }), el("span", { textContent: perkText(name, it.q) })),
+      el("div", { className: "acts" },
+        el("button", { className: "btn", textContent: on ? "Unequip" : "Equip", disabled: !on && save.equipped.length >= save.slots, onclick: () => { commit(toggleEquip(save, it.uid)); drawInv(); } }), sell));
+  });
+  $("inv").replaceChildren(...(rows.length ? rows : [el("li", { textContent: "No items yet. Win one from Suue." })]));
 }
-function drawCollection(flags = []) {
-  for (const id of ["coll", "coll2"]) $(id).replaceChildren(...ITEM_NAMES.map((name, i) => {
-    const li = el("li", { className: "slot" + (flags[i] ? " owned" : ""), tabIndex: 0 }, sprite(ITEM_ICONS[i]), el("span", { textContent: name }));
-    li.onpointerenter = li.onfocus = () => showTip(li, name, !!flags[i]);
-    li.onpointerleave = li.onblur = () => { tip.hidden = true; };
-    return li;
-  }));
+$("buyslot").onclick = () => { commit(buySlot(save)); drawInv(); };
+$("copycode").onclick = async () => {
+  $("code").value = saveCode(save, store.get("tutorialDone", false));
+  $("code").select();
+  try { await navigator.clipboard.writeText($("code").value); $("codemsg").textContent = "Copied. Keep it somewhere safe."; }
+  catch { $("codemsg").textContent = "Select the code above and copy it yourself."; }
+};
+let loadArmed = false;
+$("loadcode").onclick = () => {
+  const got = readCode($("code").value);
+  if (!got) { loadArmed = false; $("codemsg").textContent = "That is not a save code."; return; }
+  if (!loadArmed) { loadArmed = true; $("codemsg").textContent = "This replaces your current items and BAR. Press Load again to confirm."; return; }
+  loadArmed = false;
+  store.set("tutorialDone", got.tutorialDone);
+  commit(got.save); drawInv();
+  $("codemsg").textContent = "Loaded.";
+};
+$("code").oninput = () => { loadArmed = false; };
+
+// ---------- the walking world ----------
+let world, raf = 0, lastT = 0, fading = false, talking = null, introShown = false, joy = { x: 0, y: 0 };
+const keys = new Set(), bubbles = {}, touch = matchMedia("(pointer: coarse)").matches;
+const overlayOpen = () => !$("collview").hidden || !$("overlay").hidden;
+
+function fadeThen(fn) {   // fade to black, switch, fade back
+  if (fading) return;
+  fading = true;
+  $("fade").classList.add("on");
+  setTimeout(() => { fn(); $("fade").classList.remove("on"); fading = false; }, reduced ? 0 : 550);
 }
-drawCollection();
+function startWorld(mapId, spawn) {
+  world = world ? enter(world, mapId, spawn) : createWorld(mapId, spawn);
+  $("bubbles").replaceChildren();
+  for (const k of Object.keys(bubbles)) delete bubbles[k];
+  $("map").setAttribute("aria-label", mapId === "house" ? "Your house" : "The street outside your house");
+  $("menu").hidden = true; $("menu").classList.remove("scene"); $("shop").hidden = true; $("world").hidden = false;
+  closePicker(); showBar(); window.scrollTo(0, 0);
+  lastT = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  if (mapId === "house" && spawn === "start" && !introShown && !store.get("tutorialDone", false)) {
+    introShown = true;
+    dialogue([{ who: "", text: "Another quiet morning. Suue's shop is just down the street from your front door. Maybe she has something worth haggling for." }]);
+  }
+}
+function stopWorld() { cancelAnimationFrame(raf); $("world").hidden = true; }
+
+// Put a label over the map at x,y (map pixels), kept inside the screen even on a narrow phone
+function place(node, x, y) {
+  const w = $("map").clientWidth, half = node.offsetWidth / 2;
+  node.style.left = Math.max(half, Math.min(w - half, (x / W) * w)) + "px";
+  node.style.top = (y / H) * 100 + "%";
+}
+function tick(now) {
+  const dt = (now - lastT) / 1000; lastT = now;
+  const busy = !!talking || fading || overlayOpen();
+  const k = (...names) => names.some((n) => keys.has(n));
+  const dx = (k("d", "arrowright") - k("a", "arrowleft")) || joy.x, dy = (k("s", "arrowdown") - k("w", "arrowup")) || joy.y;
+  step(world, { dx, dy }, dt, Math.random, busy);
+  drawWorld($("map"), world);
+  for (const n of world.npcs) {
+    const b = bubbles[n.id] ??= $("bubbles").appendChild(el("div", { className: "bubble", hidden: true }));
+    const text = n.hold ? "" : n.say;
+    b.hidden = !text;
+    if (text && b.textContent !== text) b.textContent = text;
+    place(b, n.x, n.y - 16);
+  }
+  const near = busy ? null : nearest(world), p = $("prompt");
+  p.hidden = !near;
+  if (near) { p.textContent = (touch ? "" : "E: ") + near.prompt; place(p, near.x, near.y - 14); }
+  raf = requestAnimationFrame(tick);
+}
+
+// A box of lines at the bottom of the screen; click, E, Space or Enter moves on
+function dialogue(lines, done = () => {}) {
+  talking = { lines, i: 0, done };
+  $("talk").hidden = false;
+  showLine();
+}
+function showLine() { const l = talking.lines[talking.i]; $("talkwho").textContent = l.who; say($("talktext"), l.text); }
+function advance() {
+  if (++talking.i < talking.lines.length) return showLine();
+  const { done } = talking;
+  talking = null; $("talk").hidden = true;
+  done();
+}
+$("talk").onclick = advance;
+
+function interact() {
+  if (talking) return advance();
+  if ($("world").hidden || fading || overlayOpen()) return;
+  const t = nearest(world);
+  if (!t) return;
+  if (t.kind === "npc") {
+    const n = world.npcs.find((o) => o.id === t.id);
+    Object.assign(n, { hold: true, say: "", mode: n.mode === "chat" ? "idle" : n.mode, cool: 10 });
+    dialogue([{ who: n.name, text: talk(n) }], () => { n.hold = false; n.timer = 1; });
+  } else if (t.id === "chest") openItems();
+  else if (t.id === "leave") fadeThen(() => startWorld("street", "home"));
+  else if (t.id === "home") fadeThen(() => startWorld("house", "door"));
+  else if (t.id === "suue") enterShop();
+}
+
+// Into Suue's shop: the door swings open on the shop front, then the first-timer's scene or the picker
+const OPENING = [
+  ["Suue", "Welcome, traveller! My name is Suue, nice to meet you! Anything catch your eye?"],
+  ["You", "Hello, I would like-"],
+  ["Suue", "Looking at your outfit, here is my recommendation: a legendary sword forged from the fangs of the dragon of the south!"],
+  ["Suue", "I will cut you a deal since you are a first-time customer. You can have it for only 9,999 gold coins! That is a steal, right?!"],
+  ["You", "Err... I will take it?"],
+  ["Suue", "How are you this gullible... Do you not know how to bargain with a vendor?"],
+  ["You", "Bargain..?"],
+  ["Suue", "Did you get born yesterday or something? ...Fine. I will teach you how to bargain, so you do not get scammed elsewhere."],
+  ["Suue", "You better buy something afterwards, okay?!"],
+].map(([who, text]) => ({ who, text }));
+function enterShop() {
+  stopWorld();
+  $("menu").classList.remove("enter"); $("doorwrap").classList.remove("open"); $("menu").classList.add("scene"); $("menu").hidden = false;
+  const go = () => {
+    if (store.get("tutorialDone", false)) return openPicker();
+    $("fade").classList.add("on");   // first visit: a black screen and Suue's opening lines, then the lesson
+    setTimeout(() => dialogue(OPENING, () => { startTutorial(); $("fade").classList.remove("on"); }), reduced ? 0 : 500);
+  };
+  sfx("door");
+  if (reduced) return go();
+  $("doorwrap").classList.add("open");
+  setTimeout(() => $("menu").classList.add("enter"), 700);
+  setTimeout(go, 1350);
+}
+
+const MOVE_KEYS = ["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"];
+document.addEventListener("keydown", (e) => {
+  if ((!talking && $("world").hidden) || overlayOpen() || e.target.closest?.("textarea, input")) return;
+  const key = e.key.toLowerCase();
+  if (["e", " ", "enter"].includes(key)) { e.preventDefault(); if (!e.repeat) interact(); }
+  else if (MOVE_KEYS.includes(key)) { e.preventDefault(); keys.add(key); }
+});
+document.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+addEventListener("blur", () => keys.clear());
+$("worldmenu").onclick = showMenu;
+$("act").addEventListener("pointerdown", (e) => { e.preventDefault(); interact(); });
+const moveJoy = (e) => {
+  const r = $("joy").getBoundingClientRect();
+  let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2);
+  const len = Math.hypot(x, y);
+  if (len > 1) { x /= len; y /= len; }
+  joy = len < 0.25 ? { x: 0, y: 0 } : { x, y };
+  $("knob").style.transform = `translate(${x * 40}px, ${y * 40}px)`;
+};
+const endJoy = () => { joy = { x: 0, y: 0 }; $("knob").style.transform = ""; };
+$("joy").addEventListener("pointerdown", (e) => { $("joy").setPointerCapture(e.pointerId); moveJoy(e); });
+$("joy").addEventListener("pointermove", (e) => { if ($("joy").hasPointerCapture(e.pointerId)) moveJoy(e); });
+$("joy").addEventListener("pointerup", endJoy);
+$("joy").addEventListener("pointercancel", endJoy);
 
 // Connect MetaMask to KUB Mainnet the first time it is needed
 async function connect() {
@@ -613,13 +806,6 @@ async function connect() {
   account = signer.address;
 }
 
-async function loadCollection() {
-  const flags = await contract.owned(account);
-  drawCollection(flags);
-  perks = perksFor(flags); active = activeItems(flags);
-  $("collstatus").textContent = active.length ? `Active perks (your ${MAX_PERKS} rarest items): ${active.join(", ")}.` : "No items yet. Win one from Suue to earn a perk.";
-}
-
 // Run a wallet or chain action and show any failure on the page
 async function run(message, action) {
   $("chain").textContent = message;
@@ -627,17 +813,11 @@ async function run(message, action) {
   catch (e) { $("chain").textContent = "Failed: " + (e.reason || e.shortMessage || e.message); }
 }
 
-$("collect").onclick = () => $("viewcoll").click();
 
-// Menu: view the collection (reads the wallet, so this is where it connects)
-const closeColl = () => { $("collview").hidden = true; tip.hidden = true; };
-$("viewcoll").onclick = async () => {
-  $("collview").hidden = false;
-  $("collstatus").textContent = "Connecting to your wallet...";
-  $("closecoll").focus();
-  try { await connect(); await loadCollection(); }
-  catch (e) { $("collstatus").textContent = "Could not read your wallet: " + (e.reason || e.shortMessage || e.message); }
-};
+// Menu: open your items
+const closeColl = () => { $("collview").hidden = true; };
+function openItems() { $("collview").hidden = false; $("codemsg").textContent = ""; loadArmed = false; drawInv(); $("closecoll").focus(); }
+$("collect").onclick = openItems;
 $("closecoll").onclick = closeColl;
 $("collview").addEventListener("click", (e) => { if (e.target === $("collview")) closeColl(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("collview").hidden) closeColl(); });
@@ -646,7 +826,6 @@ $("claim").onclick = () => run("Confirm in MetaMask, then wait a few seconds..."
   await connect();
   const tx = await contract.claim(ITEM_NAMES.indexOf(state.item.name));
   await tx.wait();
-  await loadCollection();
   $("claim").hidden = true;
   return `Claimed! See it on KUB Scan: https://kubscan.com/tx/${tx.hash}`;
 });

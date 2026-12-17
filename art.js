@@ -539,3 +539,30 @@ export function drawRibbon(canvas) {
   lettering(ctx, "WITH SUUE", 10, 4, ["#fff6dc", "#fff6dc", "#e8d6ad"], "#3a1010");
 }
 
+
+// ---------- the walking world: placeholder blocks until the PNG tileset exists ----------
+const TILE_COLOUR = { ".": "#c9a56a", ",": "#5f8f3f", "#": "#4a2f1c", B: "#b04a4a", C: "#d9a53a", D: "#7a4a22", T: "#2f5a2a", H: "#8a3a2a", S: "#3a5a8a", d: "#5a3414", s: "#5a3414" };
+const layers = {};
+function mapLayer(mapId, map) {
+  if (layers[mapId]) return layers[mapId];
+  const c = layers[mapId] = Object.assign(document.createElement("canvas"), { width: 320, height: 176 }), g = c.getContext("2d");
+  map.rows.forEach((row, r) => [...row].forEach((ch, col) => {
+    g.fillStyle = TILE_COLOUR[ch]; g.fillRect(col * 16, r * 16, 16, 16);
+    if (ch === "C") { g.fillStyle = "#7a5a14"; g.fillRect(col * 16 + 2, r * 16 + 6, 12, 2); }
+    if ("dsD".includes(ch)) { g.fillStyle = "#f0d070"; g.fillRect(col * 16 + 11, r * 16 + 8, 2, 2); }
+  }));
+  return c;
+}
+// Draws the map, the townsfolk and the player (placeholder boxes). Taller things are drawn later so they overlap correctly.
+export function drawWorld(canvas, world) {
+  canvas.width = 320; canvas.height = 176;
+  const g = canvas.getContext("2d");
+  g.drawImage(mapLayer(world.mapId, world.map), 0, 0);
+  const folk = [...world.npcs.map((n) => ({ ...n, body: n.color })), { ...world.player, body: "#e8d3a8", you: true }].sort((a, b) => a.y - b.y);
+  for (const e of folk) {
+    const x = Math.round(e.x), y = Math.round(e.y);
+    g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(x - 5, y + 1, 10, 3);
+    g.fillStyle = e.body; g.fillRect(x - 6, y - 12, 12, 15);
+    g.fillStyle = e.you ? "#3a6aa8" : "#2a1b0d"; g.fillRect(x - 6, y - 12, 12, 4);
+  }
+}
