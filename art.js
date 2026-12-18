@@ -418,6 +418,10 @@ export const artFiles = () => [
   [TUTORIAL_FILE, (c) => paint(c, TUTORIAL_ICON), 16, 16],
   ...Object.entries(CARD_ICONS).map(([card, rows]) => [cardFile(card), (c) => paint(c, rows), 16, 16]),
   ...Object.entries(MOOD_FACE).map(([mood, face]) => [`art/suue/${mood}.png`, (c) => paint(c, suue(face)), 96, 108]),
+  ...Object.entries(MOOD_FACE).map(([mood, face]) => [portraitFile(mood), (c) => {   // her hair and face down to the chin, cut from the mood image
+    const full = document.createElement("canvas"); paint(full, suue(face));
+    c.width = c.height = 80; c.getContext("2d").drawImage(full, 8, 0, 80, 80, 0, 0, 80, 80);
+  }, 80, 80]),
   ...Object.entries(PIECES).map(([name, p]) => [pieceFile(name), (c) => renderPiece(c, name), p.w * 2, p.h * 2]),
   ["art/ui/title.png", drawTitle, 59, 14], ["art/ui/ribbon.png", drawRibbon, 92, 17], ["art/ui/door.png", drawDoor, 42, 52], ["art/ui/backdrop.png", drawBackdrop, BACK_W, BACK_H],
   ...Object.entries(UI_FRAMES).map(([name, [w, h, fn]]) => [`art/ui/${name}.png`, sized(w, h, fn), w, h]),
@@ -709,11 +713,12 @@ export function drawWorld(canvas, world) {
   }
 }
 
-// A square close-up of Suue's head for the dialogue box, cut from her mood image (her hair and face, down to the chin)
+const portraitFile = (mood) => `art/suue/portrait-${mood}.png`;
+// A square close-up of Suue's head for the dialogue box (80 x 80)
 export function portrait(canvas, mood) {
   canvas.width = canvas.height = 80;
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = false;
-  const draw = () => { if (canvas.latest !== draw) return; ctx.clearRect(0, 0, 80, 80); show(ctx, `art/suue/${mood}.png`, 0, 0, 80, 80, draw, [8 / 96, 0, 80 / 96, 80 / 108]); };
+  const draw = () => { if (canvas.latest !== draw) return; ctx.clearRect(0, 0, 80, 80); show(ctx, portraitFile(mood), 0, 0, 80, 80, draw); };
   canvas.latest = draw; draw();
 }
