@@ -385,6 +385,22 @@ const frame = (w, h, b, border, fill, cuts = []) => (g) => {
   } else g.clearRect(b, b, w - 2 * b, h - 2 * b);
   for (const [x, y] of cuts) for (const [cx, cy] of [[x, y], [w - 1 - x, y], [x, h - 1 - y], [w - 1 - x, h - 1 - y]]) g.clearRect(cx, cy, 1, 1);
 };
+// Shapes drawn pixel by pixel: colour(x, y) gives a colour, or null for clear
+const pixels = (w, h, colour) => (g) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = colour(x + .5, y + .5); if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } } };
+const inside = (pts, x, y) => pts.reduce((on, [ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length]; return on !== ((ay > y) !== (by > y) && x < ax + (y - ay) / (by - ay) * (bx - ax)); }, false);
+const edgeDist = (pts, x, y) => Math.min(...pts.map(([ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length], dx = bx - ax, dy = by - ay;
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - ax - t * dx, y - ay - t * dy); }));
+// The price bar's hexagon (pointed ends 8 px wide): a cream rim round a dark well. Sliced 9 px from each end.
+const BAR_W = 22, BAR_H = 16;
+const barPixel = (x, y) => { const cut = Math.abs(y - BAR_H / 2); if (x < cut || x > BAR_W - cut) return null;
+  return y > 3 && y < BAR_H - 3 && x >= cut + 3 && x <= BAR_W - cut - 3 ? "#2a1b0d" : "#e8d6ad"; };
+// The gold diamond on top of a card, ink rim
+const diamondPixel = (x, y) => { const d = Math.abs(x - 10) + Math.abs(y - 10); return d > 10 ? null : d > 8 ? INK : "#e3a72f"; };
+// Suue's torn-paper speech bubble with its tail at the bottom left, ink outline. Sliced 14 px at the top and sides, 22 px at the bottom.
+const BUBBLE_W = 40, BUBBLE_H = 46;
+const BUBBLE = [[2, 4], [14, 2], [28, 4], [38, 2], [39, 14], [38, 26], [36, 30], [24, 31], [16, 31], [5, 44], [7, 31], [3, 29], [1, 20], [2, 12]];
+const bubblePixel = (x, y) => { const on = inside(BUBBLE, x, y), d = edgeDist(BUBBLE, x, y);
+  return (on ? d < 2 : d < 1) ? INK : on ? (Math.floor(y) % 4 === 3 ? "#dcc794" : "#e6d3a3") : null; };
 const CORNER = [[0, 0]], ROUND = [[0, 0], [1, 0], [0, 1]];
 const UI_FRAMES = {
   panel: [9, 9, frame(9, 9, 3, INK, "#5a3a1e")],
@@ -398,6 +414,9 @@ const UI_FRAMES = {
   gem: [13, 13, frame(13, 13, 2, INK, "#3a2412")], "gem-on": [13, 13, frame(13, 13, 2, INK, "#5fd0d0")],
   planks: [120, 1, (g) => { g.fillStyle = "#2b1a10"; g.fillRect(0, 0, 120, 1); g.fillStyle = "#22140c"; g.fillRect(118, 0, 2, 1); }],   // the page's wooden background, one column
   "card-planks": [22, 1, (g) => { g.fillStyle = "#6a4128"; g.fillRect(0, 0, 22, 1); g.fillStyle = "#5a3620"; g.fillRect(20, 0, 2, 1); }],
+  bar: [BAR_W, BAR_H, pixels(BAR_W, BAR_H, barPixel)],
+  diamond: [20, 20, pixels(20, 20, diamondPixel)],
+  bubble: [BUBBLE_W, BUBBLE_H, pixels(BUBBLE_W, BUBBLE_H, bubblePixel)],
   firefly: [3, 3, (g) => { g.fillStyle = "rgba(255, 233, 138, .18)"; g.fillRect(0, 0, 3, 3); g.fillStyle = "#ffe98a"; g.fillRect(1, 1, 1, 1); }],
 };
 const FIREFLY_FILE = "art/ui/firefly.png";

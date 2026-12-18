@@ -119,7 +119,7 @@
   .price { display: flex; align-items: baseline; gap: .5rem; margin-top: .2rem; }
   #price { font-size: 32px; font-weight: 400; line-height: 1; color: var(--gold); text-shadow: 2px 2px 0 #000; display: inline-block; }
   #price.bump { animation: bump .35s ease-out; }
-  .bar { height: 16px; margin-top: .45rem; padding: 3px 9px; background: linear-gradient(#2a1b0d, #2a1b0d) content-box, #e8d6ad;
+  .bar { height: 16px; margin-top: .45rem; padding: 3px 0; border: 0 solid transparent; border-width: 0 9px; border-image: url(art/ui/bar.png) 0 9 fill / 0 9px; background: linear-gradient(#2a1b0d, #2a1b0d) content-box, #e8d6ad;
     clip-path: polygon(0 50%, 8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%); }
   #bar { height: 100%; width: 0; background: linear-gradient(#d8705a, #a8403a 60%, #7a2a2a); transition: width .5s ease-out; }
   .meter { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; }
@@ -131,12 +131,11 @@
   .gem.on { background: #5fd0d0; border-image-source: url(art/ui/gem-on.png); }
 
   /* Suue's speech: torn-paper bubble over the scene, tail pointing at her */
-  .saywrap { position: absolute; right: 2%; top: 4%; width: 31%; transform: rotate(3deg);
-    filter: drop-shadow(2px 0 0 #3a2412) drop-shadow(-2px 0 0 #3a2412) drop-shadow(0 2px 0 #3a2412) drop-shadow(0 -2px 0 #3a2412); }
+  .saywrap { position: absolute; right: 2%; top: 4%; width: 31%; transform: rotate(3deg); }
   .saywrap.pop { animation: pop .3s ease-out; }
-  #say { padding: .8rem 1rem 2.2rem; color: var(--ink); font-size: 16px; line-height: 1.35;
-    background: var(--parchment) repeating-linear-gradient(0deg, transparent 0 3px, rgba(139, 107, 58, .12) 3px 4px);
-    clip-path: polygon(2% 4%, 40% 0%, 75% 4%, 97% 2%, 100% 40%, 98% 72%, 94% 83%, 60% 87%, 28% 85%, 8% 100%, 12% 84%, 3% 82%, 0% 55%, 1% 30%); }
+  #say { padding: .1rem .3rem 0; color: var(--ink); font-size: 16px; line-height: 1.35;
+    background: var(--parchment) repeating-linear-gradient(0deg, transparent 0 3px, rgba(139, 107, 58, .12) 3px 4px); background-clip: padding-box;
+    border: solid var(--parchment); border-width: 14px 14px 22px; border-image: url(art/ui/bubble.png) 14 14 22 fill / 14px 14px 22px; }   /* without the PNG: a plain parchment box */
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
   /* mood box: same wood and parchment as the rest of the game */
@@ -163,7 +162,7 @@
   .card.fresh { animation: slide .5s ease-out backwards; }
   .card.burn { pointer-events: none; animation: burn .55s ease-in forwards; z-index: 6; }
   .card.burn::after { content: ""; position: absolute; inset: -4px; border-radius: 8px; background: linear-gradient(0deg, #ff5a1e, #ffb23a 45%, transparent 85%); mix-blend-mode: screen; animation: flames .55s ease-in forwards; }
-  .card::before { content: ""; position: absolute; top: -11px; left: 50%; width: 14px; height: 14px; margin-left: -7px; background: var(--gold); border: 2px solid var(--ink); transform: rotate(45deg); }
+  .card::before { content: ""; position: absolute; top: -14px; left: 50%; width: 20px; height: 20px; margin-left: -10px; background: url(art/ui/diamond.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }   /* without the PNG: no diamond */
   .card:hover:not(:disabled), .card:focus-visible { transform: translateY(-30px) rotate(0deg) scale(1.06); z-index: 5; box-shadow: inset 0 0 0 2px #2a1810, 0 12px 0 rgba(0, 0, 0, .4); }
   .card:disabled { opacity: .55; cursor: default; }
   .ctitle { display: block; padding: 4px 8px; background: #2a1d17; border-bottom: 2px solid #1a100a; border-radius: 4px 4px 0 0; text-transform: capitalize; }
@@ -276,7 +275,6 @@
     .counter, .saywrap { position: static; width: auto; transform: none; }
     .counter { order: 2; font-size: 16px; }
     .saywrap { order: 1; filter: none; }
-    #say { clip-path: none; border: 3px solid var(--ink); padding: .7rem .9rem; }
     #hand { position: static; transform: none; flex-wrap: wrap; gap: .9rem; justify-content: center; order: 3; padding: .6rem .4rem 0; }
     .card { width: 46%; margin: 0; transform: none; }
     .dbox { margin-top: 1.1rem; }
