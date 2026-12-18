@@ -1,7 +1,7 @@
 // run: node bargain.test.mjs
-import { PALETTE, ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, suue } from "./art.js";
+import { PALETTE, ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, suue, artFiles, TILE_ORDER } from "./art.js";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { newGame, playCard, tutorialGame, ITEM_NAMES, DIFFICULTY } from "./bargain.js";
 
 const calm = () => 0; // rng that always picks the "calm" mood
@@ -69,6 +69,15 @@ for (const [card, m] of Object.entries(CARD_ICONS)) square(m, 16, 16, `card ${ca
 assert.equal(Object.keys(CARD_ICONS).length, 7);
 for (const face of new Set(Object.values(MOOD_FACE))) square(suue(face), 96, 108, `suue ${face}`);
 assert.equal(Object.keys(MOOD_FACE).length, 8);
+// Every exported PNG exists, is a PNG and is the size the code art has (open export-art.html on a server started with EXPORT_ART=1 if this fails)
+for (const [file, , w, h] of artFiles()) {
+  assert.ok(existsSync(file), `${file} is missing`);
+  const png = readFileSync(file);
+  assert.equal(png.subarray(1, 4).toString(), "PNG", `${file} is not a PNG`);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [w, h], `${file} size`);   // a bigger repaint is fine in the game, but change the size here on purpose
+}
+// The tileset has a tile for every character the maps use
+for (const [id, map] of Object.entries(MAPS)) for (const ch of map.rows.join("")) assert.ok(TILE_ORDER.includes(ch), `map ${id} uses tile ${ch} that the tileset lacks`);
 
 // The scripted tutorial is winnable in 5 plays: small talk, small talk (lonely, double trust), plead, counteroffer, walk away
 let tut = tutorialGame();

@@ -1,5 +1,7 @@
-// Pixel art drawn from text maps and shapes, so the game needs no image files.
+// Pixel art drawn from text maps and shapes. The game shows art/*.png (see export-art.mjs); the code art below is where those PNGs came from.
 // Each character is one pixel; "." is transparent. Colours come from PALETTE.
+import { ITEM_NAMES } from "./bargain.js";
+import { MAPS } from "./world.js";
 export const PALETTE = {
   o: "#1c110a", n: "#efe2c0", y: "#e0a63a", Y: "#a8741d",
   r: "#c0392b", R: "#7e2318", g: "#5aa03c", G: "#2f6b2a",
@@ -309,46 +311,141 @@ function blit(ctx, rows, x0, y0, outline = false) {
   }));
 }
 
-export function sprite(rows, className = "") {
+// ---------- PNG files: the game shows art/*.png; export-art.html writes them from the code art ----------
+const INK = "#2a1b0d";
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+export const itemFile = (name) => `art/items/${slug(name)}.png`;
+export const cardFile = (card) => `art/cards/${slug(card)}.png`;
+export const TUTORIAL_FILE = "art/items/healing-potion.png";
+
+const images = {};   // file -> { img, state: "loading" | "ok" | "missing", waiting: [functions to run when it settles] }
+function entry(file) {
+  let e = images[file];
+  if (!e) {
+    e = images[file] = { img: new Image(), state: "loading", waiting: [] };
+    const done = (state) => () => { e.state = state; e.waiting.splice(0).forEach((f) => f()); };
+    e.img.onload = done("ok"); e.img.onerror = done("missing");
+    e.img.src = file;
+  }
+  return e;
+}
+const imageOf = (file) => { const e = entry(file); return e.state === "ok" ? e.img : null; };
+// Draws a PNG (or a part of it: crop is [x, y, w, h] as fractions) and returns its state. While it loads nothing is drawn and `again` runs when it has.
+function showImage(ctx, file, x, y, w, h, again, crop = [0, 0, 1, 1]) {
+  const e = entry(file);
+  if (e.state === "ok") { const { naturalWidth: iw, naturalHeight: ih } = e.img; ctx.drawImage(e.img, crop[0] * iw, crop[1] * ih, crop[2] * iw, crop[3] * ih, x, y, w, h); }
+  else if (e.state === "loading" && again) e.waiting.push(again);
+  return e.state;
+}
+// A plain brown box for art that has no file yet
+const box = (ctx, x, y, w, h) => { ctx.fillStyle = "#7a5a3a"; ctx.fillRect(x, y, w, h); ctx.fillStyle = "#c9b48a"; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); };
+const show = (ctx, file, x, y, w, h, again, crop) => { if (showImage(ctx, file, x, y, w, h, again, crop) === "missing") box(ctx, x, y, w, h); };
+
+// Fills a canvas with a PNG, at the size the page expects; a missing file leaves the box. Larger PNGs are scaled down.
+export function showPng(canvas, file, w, h) {
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  const draw = () => { ctx.clearRect(0, 0, w, h); show(ctx, file, 0, 0, w, h, draw); };
+  draw();
+}
+export function pngSprite(file, className = "", size = 16) {
   const canvas = document.createElement("canvas");
   canvas.className = "px " + className;
   canvas.setAttribute("aria-hidden", "true");
-  paint(canvas, rows);
+  showPng(canvas, file, size, size);
   return canvas;
 }
 
-// Arch-topped block centred on cx: used for the shop alcove and the door
-function arch(ctx, cx, top, halfW, rise, bottom, colour) {
-  ctx.fillStyle = colour;
-  for (let y = top; y < top + rise; y++) {
-    const dy = (top + rise - y) / rise;
-    const hw = Math.floor(halfW * Math.sqrt(1 - dy * dy));
-    ctx.fillRect(cx - hw, y, hw * 2, 1);
-  }
-  ctx.fillRect(cx - halfW, top + rise, halfW * 2, bottom - (top + rise));
+// The walking world's placeholder people: a shadow, a body, hair and eyes, standing at x, y. Frame 0 is standing; 1 and 2 are steps.
+const block = (g, x, y, body, you, dir = "down", frame = 0) => {
+  const up = frame ? -1 : 0;
+  g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(x - 5, y + 1, 10, 3);
+  g.fillStyle = "#2a1b0d"; if (frame) g.fillRect(frame === 1 ? x - 5 : x + 1, y + 2, 4, 2);   // a foot
+  g.fillStyle = body; g.fillRect(x - 6, y - 12 + up, 12, 15);
+  g.fillStyle = you ? "#3a6aa8" : "#2a1b0d"; g.fillRect(x - 6, y - 12 + up, 12, dir === "up" ? 8 : 4);
+  g.fillStyle = "#2a1b0d";
+  if (dir === "down") { g.fillRect(x - 3, y - 6 + up, 2, 2); g.fillRect(x + 1, y - 6 + up, 2, 2); }
+  else if (dir === "left") g.fillRect(x - 5, y - 6 + up, 2, 2);
+  else if (dir === "right") g.fillRect(x + 3, y - 6 + up, 2, 2);
+};
+const DIRS = ["down", "up", "left", "right"];
+const FOLK_FILE = (id) => `art/world/${id}.png`;   // a sheet: 3 frames across (standing, step, step) and 4 directions down (down, up, left, right), each 16 x 20, feet at (8, 15)
+const folkSheet = (color, you) => (g) => DIRS.forEach((dir, row) => [0, 1, 2].forEach((f) => block(g, f * 16 + 8, row * 20 + 15, color, you, dir, f)));
+const sized = (w, h, fn) => (canvas) => { canvas.width = w; canvas.height = h; fn(canvas.getContext("2d")); };
+
+// ---------- Interface frames: 9-slice PNGs for the page's CSS borders (border-image), drawn one PNG pixel to one CSS pixel ----------
+// A box with a b-pixel border and a fill (a colour, a [top, bottom] gradient, or none); `cuts` are corner pixels to clear, to round the corners
+const frame = (w, h, b, border, fill, cuts = []) => (g) => {
+  g.fillStyle = border; g.fillRect(0, 0, w, h);
+  if (fill) {
+    const grad = g.createLinearGradient(0, b, 0, h - b);
+    [].concat(fill).forEach((c, i, all) => grad.addColorStop(all.length < 2 ? 0 : i / (all.length - 1), c));
+    g.fillStyle = grad; g.fillRect(b, b, w - 2 * b, h - 2 * b);
+  } else g.clearRect(b, b, w - 2 * b, h - 2 * b);
+  for (const [x, y] of cuts) for (const [cx, cy] of [[x, y], [w - 1 - x, y], [x, h - 1 - y], [w - 1 - x, h - 1 - y]]) g.clearRect(cx, cy, 1, 1);
+};
+const CORNER = [[0, 0]], ROUND = [[0, 0], [1, 0], [0, 1]];
+const UI_FRAMES = {
+  panel: [9, 9, frame(9, 9, 3, INK, "#5a3a1e")],
+  parchment: [9, 9, frame(9, 9, 3, INK, "#e6d3a3")],
+  dialogue: [15, 15, frame(15, 15, 6, "#e3d1a3", "#2d1c12")],
+  moodbox: [11, 11, frame(11, 11, 4, "#e6d3a3", null)],
+  card: [9, 9, frame(9, 9, 3, "#d9c9a8", null, ROUND)],
+  button: [9, 22, frame(9, 22, 3, INK, ["#c98a4a", "#a86a34"], CORNER)],
+  "button-quiet": [9, 22, frame(9, 22, 3, INK, ["#efe0b8", "#d3bd8a"], CORNER)],
+  pip: [8, 13, frame(8, 13, 2, INK, "#3a2412")], "pip-on": [8, 13, frame(8, 13, 2, INK, "#e3a72f")],
+  gem: [13, 13, frame(13, 13, 2, INK, "#3a2412")], "gem-on": [13, 13, frame(13, 13, 2, INK, "#5fd0d0")],
+  planks: [120, 1, (g) => { g.fillStyle = "#2b1a10"; g.fillRect(0, 0, 120, 1); g.fillStyle = "#22140c"; g.fillRect(118, 0, 2, 1); }],   // the page's wooden background, one column
+  "card-planks": [22, 1, (g) => { g.fillStyle = "#6a4128"; g.fillRect(0, 0, 22, 1); g.fillStyle = "#5a3620"; g.fillRect(20, 0, 2, 1); }],
+  firefly: [3, 3, (g) => { g.fillStyle = "rgba(255, 233, 138, .18)"; g.fillRect(0, 0, 3, 3); g.fillStyle = "#ffe98a"; g.fillRect(1, 1, 1, 1); }],
+};
+const FIREFLY_FILE = "art/ui/firefly.png";
+// One firefly at x, y, at brightness glow (0 to 1); a few dots in code stand in until the PNG loads
+export function firefly(ctx, x, y, glow) {
+  ctx.globalAlpha = 0.35 + 0.65 * glow;
+  if (showImage(ctx, FIREFLY_FILE, x - 1, y - 1, 3, 3) === "ok") return;
+  ctx.fillStyle = "#ffe98a"; ctx.fillRect(x, y, 1, 1);
+  ctx.globalAlpha = 0.18 * glow; ctx.fillRect(x - 1, y - 1, 3, 3);
 }
+
+export const TILE_ORDER = ".,#BCDTHSdsFK";   // the tileset is one row of 16 x 16 tiles in this order
+const TILESET_FILE = "art/world/tileset.png";
+
+// [path, draw(canvas), width, height] for every exported file. Suue gets one image per mood.
+export const artFiles = () => [
+  ...ITEM_ICONS.map((rows, i) => [itemFile(ITEM_NAMES[i]), (c) => paint(c, rows), 16, 16]),
+  [TUTORIAL_FILE, (c) => paint(c, TUTORIAL_ICON), 16, 16],
+  ...Object.entries(CARD_ICONS).map(([card, rows]) => [cardFile(card), (c) => paint(c, rows), 16, 16]),
+  ...Object.entries(MOOD_FACE).map(([mood, face]) => [`art/suue/${mood}.png`, (c) => paint(c, suue(face)), 96, 108]),
+  ...Object.entries(PIECES).map(([name, p]) => [pieceFile(name), (c) => renderPiece(c, name), p.w * 2, p.h * 2]),
+  ["art/ui/title.png", drawTitle, 59, 14], ["art/ui/ribbon.png", drawRibbon, 92, 17], ["art/ui/door.png", drawDoor, 42, 52], ["art/ui/backdrop.png", drawBackdrop, BACK_W, BACK_H],
+  ...Object.entries(UI_FRAMES).map(([name, [w, h, fn]]) => [`art/ui/${name}.png`, sized(w, h, fn), w, h]),
+  [TILESET_FILE, sized(16 * TILE_ORDER.length, 16, (g) => [...TILE_ORDER].forEach((ch, i) => tile(g, ch, i * 16, 0))), 16 * TILE_ORDER.length, 16],
+  [FOLK_FILE("player"), sized(48, 80, folkSheet(PLAYER_COLOUR, true)), 48, 80],
+  ...[...MAPS.street.folk, ...MAPS.shop.folk].map((n) => [FOLK_FILE(n.id), sized(48, 80, folkSheet(n.color, false)), 48, 80]),
+];
 
 // The shop: a warm wall with an arched alcove, shelves of wares and lanterns, Suue behind her counter.
 // Everything is soft-shaded with no black outlines.
-export const STAGE_W = 160, STAGE_H = 90;
+const STAGE_W = 160, STAGE_H = 90;
 const PAD_X = 16, PAD_Y = 9;   // extra wall, shelf and counter around the scene so Suue looks smaller in a wider room
 const mix = (a, b, t) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const [x, y] = [p(a), p(b)];
   return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
 const SHELF_ITEMS = { left: [[10, 3, 1, 4], [9, 2, 7, 0]], right: [[8, 11, 9, 6], [6, 10, 5, 3]] }; // [upper row ids], [lower row ids]
 
-export function drawStage(canvas, face, itemRows, bob = 0) {
-  canvas.width = (STAGE_W + 2 * PAD_X) * 2; canvas.height = (STAGE_H + 2 * PAD_Y) * 2;   // twice the resolution so Suue can be finely drawn
-  const ctx = canvas.getContext("2d");
-  ctx.scale(2, 2); ctx.translate(PAD_X, PAD_Y);
-  const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-  const A = (a, fn) => { ctx.globalAlpha = a; fn(); ctx.globalAlpha = 1; };
-
+// The shop scene is a stack of small PNGs (art/stage/*.png): wall, alcove, shelf boards, lanterns, counter, hands and so on, with the wares
+// on the shelves taken from the item PNGs. Suue's mood image sits between the shelves and the counter. Every piece is drawn at twice the
+// art's resolution (like Suue), and is listed here with where it sits in the scene: x, y, w, h in scene units.
+const PIECES = {
+  wall: { x: -PAD_X, y: -PAD_Y, w: STAGE_W + 2 * PAD_X, h: STAGE_H + 2 * PAD_Y, draw: (ctx, R, A) => {
   for (let y = -PAD_Y; y < 72; y++) for (let x = -PAD_X; x < STAGE_W + PAD_X; x++) R(x, y, 1, 1, dither(x, y, (y + PAD_Y) / (72 + PAD_Y), ["#2b2036", "#3d2a42", "#573a40", "#6a4638"])); // dithered wall gradient
   for (let x = -12; x < STAGE_W + PAD_X; x += 8) A(0.12, () => R(x, -PAD_Y, 1, 72 + PAD_Y, "#1a1022"));   // plank seams
   for (let i = 0; i < 24; i++) A(0.05, () => R(-PAD_X, -PAD_Y, 24 + PAD_X - i, 72 + PAD_Y, "#000"));       // vignette
   for (let i = 0; i < 24; i++) A(0.05, () => R(STAGE_W - 24 + i, -PAD_Y, 24 + PAD_X - i, 72 + PAD_Y, "#000"));
   R(-PAD_X, 72, STAGE_W + 2 * PAD_X, 18 + PAD_Y, "#3a2412");
-
+  } },
+  alcove: { x: 45, y: 0, w: 70, h: 72, draw: (ctx, R, A) => {
   // alcove behind Suue: wooden arch, glowing inside
   const arch = (cx, top, hw, rise, bottom, colour) => { ctx.fillStyle = colour;
     for (let y = top; y < top + rise; y++) { const dy = (top + rise - y) / rise; const w = Math.floor(hw * Math.sqrt(1 - dy * dy)); ctx.fillRect(cx - w, y, w * 2, 1); }
@@ -357,56 +454,87 @@ export function drawStage(canvas, face, itemRows, bob = 0) {
   for (let i = 0; i < 9; i++) A(0.07, () => { ctx.fillStyle = "#ffcf7a"; ctx.beginPath(); ctx.ellipse(80, 46, 30 - i * 3, 32 - i * 3, 0, 0, 7); ctx.fill(); });
   R(45, 24, 2, 48, "#a06c3e"); R(113, 24, 2, 48, "#5e3b22");                              // lit left post, shaded right post
   R(74, 0, 12, 8, "#c99a3c"); R(75, 1, 10, 3, "#f0c860"); R(77, 4, 6, 3, "#a8741d");       // crest above the arch
-
-  // shelves with wares, each with a soft shadow beneath
-  const shelf = (x, y, ids) => {
-    const w = ids.length * 15 + 1;   // the board runs under every item on it
-    R(x, y, w, 2, "#a8743a"); R(x, y, w, 1, "#d49a5a"); A(0.3, () => R(x, y + 2, w, 3, "#000"));
-    ids.forEach((id, i) => { const ix = x + 1 + i * 15; A(0.25, () => R(ix + 2, y - 2, 12, 2, "#000")); blit(ctx, ITEM_ICONS[id], ix, y - 16, true); });
-  };
-  shelf(-15, 32, SHELF_ITEMS.left[0]); shelf(-15, 52, SHELF_ITEMS.left[1]);
-  shelf(114, 32, SHELF_ITEMS.right[0]); shelf(114, 52, SHELF_ITEMS.right[1]);
-
-  // lanterns with a soft glow
-  for (const x of [52, 108]) {
+  } },
+  "shelf-board": { x: 0, y: 0, w: 61, h: 5, draw: (ctx, R, A) => {   // the board runs under four items
+    R(0, 0, 61, 2, "#a8743a"); R(0, 0, 61, 1, "#d49a5a"); A(0.3, () => R(0, 2, 61, 3, "#000"));
+  } },
+  "item-shadow": { x: 0, y: 0, w: 12, h: 2, draw: (ctx, R, A) => A(0.25, () => R(0, 0, 12, 2, "#000")) },
+  lantern: { x: 0, y: 6, w: 29, h: 28, draw: (ctx, R, A) => {   // drawn with its hook at x = 14
+    const x = 14;
     R(x, 12, 1, 3, "#a8743a");
     for (let i = 0; i < 6; i++) A(0.06, () => { ctx.fillStyle = "#ffd36b"; ctx.beginPath(); ctx.ellipse(x + 0.5, 20, 14 - i * 2, 14 - i * 2, 0, 0, 7); ctx.fill(); });
     R(x - 3, 15, 7, 1, "#7c5232"); R(x - 3, 16, 7, 7, "#e8a940"); R(x - 2, 17, 5, 5, "#ffe9a3"); R(x - 1, 18, 3, 3, "#fff6d0"); R(x - 3, 23, 7, 1, "#7c5232");
-  }
-
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); blit(ctx, suue(face), 112 + 2 * PAD_X, 36 + bob * 2 + 2 * PAD_Y); ctx.restore();   // Suue, behind the counter, at full detail
-
-  // counter, her hands (rings, gold bracelets) resting on it, coins, the item being haggled over
+  } },
+  counter: { x: -PAD_X, y: 72, w: STAGE_W + 2 * PAD_X, h: 18 + PAD_Y, draw: (ctx, R, A) => {
   R(-PAD_X, 72, STAGE_W + 2 * PAD_X, 3, "#a8743a"); R(-PAD_X, 72, STAGE_W + 2 * PAD_X, 1, "#d49a5a");
   for (let y = 75; y < 90 + PAD_Y; y++) R(-PAD_X, y, STAGE_W + 2 * PAD_X, 1, mix("#5a3a1e", "#3a2412", (y - 75) / (15 + PAD_Y)));
   for (let x = -12; x < STAGE_W + PAD_X; x += 20) A(0.35, () => R(x, 75, 1, 15 + PAD_Y, "#1a0f08"));
   A(0.35, () => R(-PAD_X, 75, 2, 15 + PAD_Y, "#1a0f08")); A(0.35, () => R(STAGE_W + PAD_X - 2, 75, 2, 15 + PAD_Y, "#1a0f08"));
-  for (const mirrored of [false, true]) {
-    const X = (x, w = 1) => (mirrored ? STAGE_W - x - w : x);
-    R(X(46, 14), 63 + bob, 14, 8, "#5a3a28"); R(X(46, 14), 63 + bob, 14, 1, "#7d4129");          // sleeve
-    R(X(60, 2), 63 + bob, 2, 8, "#e0a63a"); R(X(61, 1), 63 + bob, 1, 8, "#a8741d");             // bracelet
-    for (let y = 64; y < 71; y++) { const w = y === 64 || y === 70 ? 7 : 9; R(X(62, w), y + bob, w, 1, "#6b4226"); }  // hand
-    R(X(66, 1), 65 + bob, 1, 1, "#e0a63a"); R(X(69, 1), 66 + bob, 1, 1, "#e0a63a"); R(X(64, 1), 66 + bob, 1, 1, "#e0a63a"); // rings
-  }
-  R(20, 69, 4, 3, "#e0a63a"); R(24, 70, 4, 2, "#e0a63a"); R(22, 68, 3, 1, "#a8741d"); R(29, 71, 3, 1, "#e0a63a");
-  R(36, 69, 12, 3, "#efe2c0"); R(38, 70, 8, 1, "#cdbb94");
-  for (const cx of [134, 142]) {                                                              // candles with a flickering flame
-    const f = bob && cx === 142 ? 1 : 0;
+  } },
+  hand: { x: 46, y: 63, w: 25, h: 8, draw: (ctx, R) => {   // her left hand; the right one is this picture flipped
+    R(46, 63, 14, 8, "#5a3a28"); R(46, 63, 14, 1, "#7d4129");                                     // sleeve
+    R(60, 63, 2, 8, "#e0a63a"); R(61, 63, 1, 8, "#a8741d");                                       // bracelet
+    for (let y = 64; y < 71; y++) { const w = y === 64 || y === 70 ? 7 : 9; R(62, y, w, 1, "#6b4226"); }   // hand
+    R(66, 65, 1, 1, "#e0a63a"); R(69, 66, 1, 1, "#e0a63a"); R(64, 66, 1, 1, "#e0a63a");           // rings
+  } },
+  coins: { x: 20, y: 68, w: 12, h: 4, draw: (ctx, R) => { R(20, 69, 4, 3, "#e0a63a"); R(24, 70, 4, 2, "#e0a63a"); R(22, 68, 3, 1, "#a8741d"); R(29, 71, 3, 1, "#e0a63a"); } },
+  letter: { x: 36, y: 69, w: 12, h: 3, draw: (ctx, R) => { R(36, 69, 12, 3, "#efe2c0"); R(38, 70, 8, 1, "#cdbb94"); } },
+  candle: { x: 0, y: 50, w: 28, h: 24, draw: (ctx, R, A) => {   // drawn with its left edge at x = 13
+    const cx = 13;
     for (let i = 0; i < 6; i++) A(0.06, () => { ctx.fillStyle = "#ffcf6a"; ctx.beginPath(); ctx.ellipse(cx + 1, 62, 14 - i * 2, 12 - i * 2, 0, 0, 7); ctx.fill(); });
     R(cx, 64, 3, 8, "#efe2c0"); R(cx + 2, 64, 1, 8, "#cdbb94"); R(cx - 1, 71, 5, 1, "#a8743a");
-    R(cx + 1, 60 + f, 1, 4 - f, "#ffb23a"); R(cx + 1, 61 + f, 1, 2, "#fff0a8");
+    R(cx + 1, 60, 1, 4, "#ffb23a"); R(cx + 1, 61, 1, 2, "#fff0a8");
+  } },
+};
+const pieceFile = (name) => `art/stage/${name}.png`;
+const px = (n, pad) => 2 * (n + pad);   // scene units to canvas pixels
+function renderPiece(canvas, name) {
+  const p = PIECES[name];
+  canvas.width = p.w * 2; canvas.height = p.h * 2;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(2, 2); ctx.translate(-p.x, -p.y);
+  p.draw(ctx, (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }, (a, fn) => { ctx.globalAlpha = a; fn(); ctx.globalAlpha = 1; });
+}
+// Puts a piece in the scene with its top left corner at x, y (scene units); flip mirrors it
+const place = (ctx, name, x, y, again, flip) => {
+  const { w, h } = PIECES[name], dx = px(x, PAD_X), dy = px(y, PAD_Y);
+  ctx.save();
+  if (flip) { ctx.translate(dx + w * 2, 0); ctx.scale(-1, 1); show(ctx, pieceFile(name), 0, dy, w * 2, h * 2, again); }
+  else show(ctx, pieceFile(name), dx, dy, w * 2, h * 2, again);
+  ctx.restore();
+};
+const SHELVES = [[-15, 32, SHELF_ITEMS.left[0]], [-15, 52, SHELF_ITEMS.left[1]], [114, 32, SHELF_ITEMS.right[0]], [114, 52, SHELF_ITEMS.right[1]]];
+
+// The live shop scene. Suue and her hands bob by one scene unit.
+export function drawStage(canvas, mood, heldFile, bob = 0) {
+  canvas.width = (STAGE_W + 2 * PAD_X) * 2; canvas.height = (STAGE_H + 2 * PAD_Y) * 2;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  const again = () => { if (canvas.latest === again) drawStage(canvas, mood, heldFile, bob); };   // a newer call wins over a late image
+  canvas.latest = again;
+  const put = (name, x, y, flip) => place(ctx, name, x, y, again, flip);
+  put("wall", -PAD_X, -PAD_Y); put("alcove", 45, 0);
+  for (const [x, y, ids] of SHELVES) {
+    put("shelf-board", x, y);
+    ids.forEach((id, i) => { const ix = x + 1 + i * 15; put("item-shadow", ix + 2, y - 2); show(ctx, itemFile(ITEM_NAMES[id]), px(ix, PAD_X), px(y - 16, PAD_Y), 32, 32, again); });
   }
-  if (itemRows) { A(0.3, () => R(114, 70, 12, 2, "#000")); blit(ctx, itemRows, 112, 56, true); }
+  put("lantern", 38, 6); put("lantern", 94, 6);
+  show(ctx, `art/suue/${mood}.png`, 112 + 2 * PAD_X, 36 + bob * 2 + 2 * PAD_Y, 96, 108, again);
+  put("counter", -PAD_X, 72);
+  put("hand", 46, 63 + bob); put("hand", 89, 63 + bob, true);
+  put("coins", 20, 68); put("letter", 36, 69);
+  put("candle", 121, 50); put("candle", 129, 50);
+  if (heldFile) { put("item-shadow", 114, 70); show(ctx, heldFile, px(112, PAD_X), px(56, PAD_Y), 32, 32, again); }
 }
 
 // ---------- Menu backdrop: a dithered sunset over a medieval gatehouse and half-timbered houses ----------
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 // Dither between the steps of a palette: t runs 0..1 across it
-export function dither(x, y, t, pal) {
+function dither(x, y, t, pal) {
   const f = Math.min(Math.max(t, 0), 0.9999) * (pal.length - 1), i = Math.floor(f);
   return (f - i) * 16 > BAYER[y & 3][x & 3] + 0.5 ? pal[i + 1] : pal[i];
 }
-export const BACK_W = 160, BACK_H = 90;
+const BACK_W = 160, BACK_H = 90;
 // ---------- Main menu: a close-up of the shop front, drawn to fill the screen ----------
 export function drawBackdrop(canvas) {
   canvas.width = BACK_W; canvas.height = BACK_H;
@@ -540,40 +668,52 @@ export function drawRibbon(canvas) {
 }
 
 
-// ---------- the walking world: placeholder blocks until the PNG tileset exists ----------
+// ---------- the walking world: tiles from art/world/tileset.png, people from their sheets; placeholder blocks stand in for missing files ----------
 const TILE_COLOUR = { ".": "#c9a56a", ",": "#5f8f3f", "#": "#4a2f1c", B: "#b04a4a", C: "#d9a53a", D: "#7a4a22", T: "#2f5a2a", H: "#8a3a2a", S: "#3a5a8a", d: "#5a3414", s: "#5a3414", F: "#6a4a2a", K: "#9a6a3a" };
+function tile(g, ch, x, y) {
+  g.fillStyle = TILE_COLOUR[ch]; g.fillRect(x, y, 16, 16);
+  if (ch === "C") { g.fillStyle = "#7a5a14"; g.fillRect(x + 2, y + 6, 12, 2); }
+  if (ch === "F") { g.fillStyle = "#e0b04a"; g.fillRect(x + 3, y + 3, 4, 4); g.fillStyle = "#6a9ac0"; g.fillRect(x + 9, y + 9, 4, 4); }
+  if ("dsD".includes(ch)) { g.fillStyle = "#f0d070"; g.fillRect(x + 11, y + 8, 2, 2); }
+}
 const layers = {};
-function mapLayer(mapId, map) {
-  if (layers[mapId]) return layers[mapId];
-  const c = layers[mapId] = Object.assign(document.createElement("canvas"), { width: 320, height: 176 }), g = c.getContext("2d");
+// The whole map as one picture, built once per map from the tileset (or from placeholder tiles when the tileset is not there)
+function mapLayer(mapId, map, tileset) {
+  const key = mapId + (tileset ? ":png" : ":blocks");
+  if (layers[key]) return layers[key];
+  const c = layers[key] = Object.assign(document.createElement("canvas"), { width: 320, height: 176 }), g = c.getContext("2d");
   map.rows.forEach((row, r) => [...row].forEach((ch, col) => {
-    g.fillStyle = TILE_COLOUR[ch]; g.fillRect(col * 16, r * 16, 16, 16);
-    if (ch === "C") { g.fillStyle = "#7a5a14"; g.fillRect(col * 16 + 2, r * 16 + 6, 12, 2); }
-    if (ch === "F") { g.fillStyle = "#e0b04a"; g.fillRect(col * 16 + 3, r * 16 + 3, 4, 4); g.fillStyle = "#6a9ac0"; g.fillRect(col * 16 + 9, r * 16 + 9, 4, 4); }
-    if ("dsD".includes(ch)) { g.fillStyle = "#f0d070"; g.fillRect(col * 16 + 11, r * 16 + 8, 2, 2); }
+    if (tileset) g.drawImage(tileset, TILE_ORDER.indexOf(ch) * 16, 0, 16, 16, col * 16, r * 16, 16, 16);
+    else tile(g, ch, col * 16, r * 16);
   }));
   return c;
 }
-// Draws the map, the townsfolk and the player (placeholder boxes). Taller things are drawn later so they overlap correctly.
+const PLAYER_COLOUR = "#e8d3a8";
+const seen = {};   // id -> where it was last drawn, to tell which way it is walking
+function stance(e, now) {
+  const s = seen[e.id] ??= { x: e.x, y: e.y, dir: "down", until: 0 };
+  const dx = e.x - s.x, dy = e.y - s.y;
+  if (dx || dy) { s.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"); s.until = now + 120; s.x = e.x; s.y = e.y; }
+  return [s.dir, now < s.until ? 1 + (Math.floor(now / 160) % 2) : 0];   // while walking, the two step frames alternate
+}
+// Draws the map, the townsfolk and the player. Taller things are drawn later so they overlap correctly.
 export function drawWorld(canvas, world) {
   canvas.width = 320; canvas.height = 176;
-  const g = canvas.getContext("2d");
-  g.drawImage(mapLayer(world.mapId, world.map), 0, 0);
-  const folk = [...world.npcs.map((n) => ({ ...n, body: n.color })), { ...world.player, body: "#e8d3a8", you: true }].sort((a, b) => a.y - b.y);
+  const g = canvas.getContext("2d"), now = performance.now();
+  g.drawImage(mapLayer(world.mapId, world.map, imageOf(TILESET_FILE)), 0, 0);
+  const folk = [...world.npcs, { ...world.player, id: "player", color: PLAYER_COLOUR, you: true }].sort((a, b) => a.y - b.y);
   for (const e of folk) {
-    const x = Math.round(e.x), y = Math.round(e.y);
-    g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(x - 5, y + 1, 10, 3);
-    g.fillStyle = e.body; g.fillRect(x - 6, y - 12, 12, 15);
-    g.fillStyle = e.you ? "#3a6aa8" : "#2a1b0d"; g.fillRect(x - 6, y - 12, 12, 4);
+    const x = Math.round(e.x), y = Math.round(e.y), [dir, frame] = stance(e, now);
+    const crop = [frame * 16 / 48, DIRS.indexOf(dir) * 20 / 80, 16 / 48, 20 / 80];
+    if (showImage(g, FOLK_FILE(e.id), x - 8, y - 15, 16, 20, undefined, crop) !== "ok") block(g, x, y, e.color, e.you, dir, frame);
   }
 }
 
-// A square close-up of Suue's head for the dialogue box, cut from her full picture
-export function portrait(canvas, face) {
-  const full = document.createElement("canvas");
-  paint(full, suue(face));
+// A square close-up of Suue's head for the dialogue box, cut from her mood image (her hair and face, down to the chin)
+export function portrait(canvas, mood) {
   canvas.width = canvas.height = 80;
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(full, 8, 0, 80, 80, 0, 0, 80, 80); // her hair and face, down to the chin
+  const draw = () => { if (canvas.latest !== draw) return; ctx.clearRect(0, 0, 80, 80); show(ctx, `art/suue/${mood}.png`, 0, 0, 80, 80, draw, [8 / 96, 0, 80 / 96, 80 / 108]); };
+  canvas.latest = draw; draw();
 }

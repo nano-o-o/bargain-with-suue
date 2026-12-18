@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Export art</title>
+<!-- Start the server with: $env:EXPORT_ART=1; node serve.js   then open /export-art.html (add ?force to overwrite files that exist).
+     Draws every piece of code art and saves it as a PNG in art/. Existing files are kept, so painted-over art is safe. -->
+<pre id="log">Exporting...</pre>
+<script type="module">
+import { artFiles } from "./art.js";
+const force = location.search.includes("force"), log = [];
+for (const [file, draw] of artFiles()) {
+  if (!force && (await fetch(file, { method: "HEAD" })).ok) { log.push("kept   " + file); continue; }
+  const canvas = document.createElement("canvas"); draw(canvas);
+  const png = await new Promise((done) => canvas.toBlob(done, "image/png"));
+  const res = await fetch("/export/" + file, { method: "POST", headers: { "x-export": "1" }, body: png });
+  log.push((res.ok ? "wrote  " : "FAILED ") + file);
+}
+document.getElementById("log").textContent = log.join("\n") + "\nDone.";
+</script>
