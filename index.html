@@ -557,7 +557,9 @@ function say(node, text, { blip = false, done } = {}) {
 }
 let lastSay = "", lastPrice = "";
 function renderStage() { drawStage($("stage"), lastMood, lastItemFile, bob); }
-setInterval(() => { if (!$("shop").hidden && lastMood) { bob = bob ? 0 : 1; renderStage(); } }, 700);
+// redraws every 150 ms for the candle flames; Suue bobs every 5th redraw (700 ms when motion is reduced)
+let beat = 0;
+setInterval(() => { if (!$("shop").hidden && lastMood) { if (++beat % 5 === 0 || reduced) bob = bob ? 0 : 1; renderStage(); } }, reduced ? 700 : 150);
 
 // What each card says and does. Mood effects are in the hover text.
 const CARD_UI = {

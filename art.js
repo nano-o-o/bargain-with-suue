@@ -506,8 +506,7 @@ const PIECES = {
     const cx = 13;
     for (let i = 0; i < 6; i++) A(0.06, () => { ctx.fillStyle = "#ffcf6a"; ctx.beginPath(); ctx.ellipse(cx + 1, 62, 14 - i * 2, 12 - i * 2, 0, 0, 7); ctx.fill(); });
     R(cx, 64, 3, 8, "#efe2c0"); R(cx + 2, 64, 1, 8, "#cdbb94"); R(cx - 1, 71, 5, 1, "#a8743a");
-    R(cx + 1, 60, 1, 4, "#ffb23a"); R(cx + 1, 61, 1, 2, "#fff0a8");
-  } },
+  } },   // the flame is drawn live by drawStage so it can flicker
 };
 const pieceFile = (name) => `art/stage/${name}.png`;
 const px = (n, pad) => 2 * (n + pad);   // scene units to canvas pixels
@@ -547,6 +546,12 @@ export function drawStage(canvas, mood, heldFile, bob = 0) {
   put("hand", 46, 63 + bob); put("hand", 89, 63 + bob, true);
   put("coins", 20, 68); put("letter", 36, 69);
   put("candle", 121, 50); put("candle", 129, 50);
+  const tick = Math.floor(performance.now() / 150);
+  [135, 143].forEach((fx, i) => {   // flame heights 3-5 units, a different beat for each candle
+    const h = [4, 3, 5, 4, 3, 4][(tick * (i + 1) + i * 2) % 6], top = 64 - h;
+    ctx.fillStyle = "#ffb23a"; ctx.fillRect(px(fx, PAD_X), px(top, PAD_Y), 2, h * 2);
+    ctx.fillStyle = "#fff0a8"; ctx.fillRect(px(fx, PAD_X), px(top + 1, PAD_Y), 2, (h - 2) * 2);
+  });
   if (heldFile) { put("item-shadow", 114, 70); show(ctx, heldFile, px(112, PAD_X), px(56, PAD_Y), 32, 32, again); }
 }
 
