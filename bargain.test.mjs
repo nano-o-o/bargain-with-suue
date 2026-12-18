@@ -181,7 +181,7 @@ assert.ok([1, 2, 3, 4, 5].some((n) => JSON.stringify(dailyStock("2026-12-17", n)
 console.log("foundation checks passed");
 
 // ---------- the walking world ----------
-import { MAPS, COLS, ROWS, TILE, SPEED, FOLK, blocked, move, createWorld, enter, nearest, talk, step, tileCentre } from "./world.js";
+import { MAPS, COLS, ROWS, TILE, SPEED, FOLK, blocked, move, createWorld, enter, nearest, talk, step, tileCentre, facing } from "./world.js";
 for (const [id, m] of Object.entries(MAPS)) {
   assert.equal(m.rows.length, ROWS, `${id} rows`);
   m.rows.forEach((r, i) => assert.equal(r.length, COLS, `${id} row ${i} is ${r.length} wide`));
@@ -280,3 +280,5 @@ assert.equal(pg2.map((p, i) => (i < pg2.length - 1 ? p.slice(0, -1) : p)).join("
 assert.deepEqual(paginate("Short line.", fits20), ["Short line."]);                        // short lines stay whole
 assert.deepEqual(paginate("Supercalifragilisticexpialidocious yes", fits20), ["Supercalifragilisticexpialidocious-", "yes"]); // a word too long still moves on
 console.log("paging checks passed");
+// Diagonals face left or right (the side sprites), never up or down
+assert.deepEqual([[1, 1], [-1, -1], [1, -1], [-1, 1], [0, 1], [0, -1], [1, 0], [.2, 1]].map(([x, y]) => facing(x, y)), ["right", "left", "right", "left", "down", "up", "right", "down"]);

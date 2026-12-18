@@ -178,13 +178,16 @@ function stepNpc(world, n, dt, rng) {
   }
 }
 
+// The way a walker faces: diagonals count as left or right, so only the side sprites are used for them
+export const facing = (dx, dy) => Math.abs(dx) * 2 >= Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+
 // One frame. input = { dx, dy } direction the player is pushing (any length); frozen = the player is busy (dialogue, menu)
 export function step(world, input, dt, rng = Math.random, frozen = false) {
   dt = Math.min(dt, 0.05);
   const p = world.player;
   if (!frozen && (input.dx || input.dy)) {
     move(world.map, p, input.dx, input.dy, dt);
-    p.dir = Math.abs(input.dx) > Math.abs(input.dy) ? (input.dx > 0 ? "right" : "left") : (input.dy > 0 ? "down" : "up");
+    p.dir = facing(input.dx, input.dy);
   }
   for (const n of world.npcs) stepNpc(world, n, dt, rng);
   // two idle townsfolk who end up close together stop and talk, taking turns

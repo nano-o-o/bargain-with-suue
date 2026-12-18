@@ -1,7 +1,7 @@
 // Pixel art drawn from text maps and shapes. The game shows art/*.png (see export-art.mjs); the code art below is where those PNGs came from.
 // Each character is one pixel; "." is transparent. Colours come from PALETTE.
 import { ITEM_NAMES } from "./bargain.js";
-import { MAPS } from "./world.js";
+import { MAPS, facing } from "./world.js";
 export const PALETTE = {
   o: "#1c110a", n: "#efe2c0", y: "#e0a63a", Y: "#a8741d",
   r: "#c0392b", R: "#7e2318", g: "#5aa03c", G: "#2f6b2a",
@@ -716,7 +716,7 @@ const seen = {};   // id -> where it was last drawn, to tell which way it is wal
 function stance(e, now) {
   const s = seen[e.id] ??= { x: e.x, y: e.y, dir: "down", until: 0 };
   const dx = e.x - s.x, dy = e.y - s.y;
-  if (dx || dy) { s.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"); s.until = now + 120; s.x = e.x; s.y = e.y; }
+  if (dx || dy) { s.dir = e.you ? e.dir : facing(dx, dy); s.until = now + 120; s.x = e.x; s.y = e.y; }
   return [s.dir, now < s.until ? 1 + (Math.floor(now / 160) % 2) : 0];   // while walking, the two step frames alternate
 }
 // Draws the map, the townsfolk and the player. Taller things are drawn later so they overlap correctly.
