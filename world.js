@@ -102,8 +102,7 @@ const SUUE = { id: "suue", name: "Suue", color: "#8a5a2a", at: [9, 2], stay: tru
 MAPS.street.folk = FOLK;
 MAPS.shop.folk = [SUUE];
 
-const rowsOf = (map) => map.rows;
-export const tileAt = (map, c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS ? "#" : rowsOf(map)[r][c]);
+export const tileAt = (map, c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS ? "#" : map.rows[r][c]);
 export const tileCentre = ([c, r]) => [c * TILE + TILE / 2, r * TILE + TILE / 2];
 
 // Is the foot box centred on x,y inside a wall (or off the map)?

@@ -221,12 +221,13 @@ assert.equal(nearest(hw).id, "leave");
 Object.assign(hw.player, { x: tileCentre([13, 3])[0], y: tileCentre([13, 3])[1] });
 assert.equal(nearest(hw).id, "chest");
 // townsfolk: they cycle through their lines, stay on walkable ground, and sometimes stop to chat
-w = createWorld("street", "home", Math.random);
+const rng = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();   // seeded, so this test never flakes
+w = createWorld("street", "home", rng);
 assert.equal(w.npcs.length, 4);
 const marta = w.npcs[0], seen = [];
 for (let i = 0; i < marta.lines.length + 1; i++) seen.push(talk(marta));
 assert.equal(seen[0], seen.at(-1)); assert.notEqual(seen[0], seen[1]);
-let chats = 0, rng = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+let chats = 0;
 for (let i = 0; i < 60 * 600; i++) {            // ten minutes of town life at 60 frames a second
   step(w, { dx: 0, dy: 0 }, 1 / 60, rng);
   for (const n of w.npcs) { assert.ok(!blocked(w.map, n.x, n.y), `${n.id} walked into a wall`); if (n.say) chats++; }

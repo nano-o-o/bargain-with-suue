@@ -667,7 +667,7 @@ function draw() {
   else $("winfx").hidden = true;
   lastStatus = s.status;
   if (lastPrice !== "" && lastPrice !== String(s.price)) { $("price").classList.remove("bump"); void $("price").offsetWidth; $("price").classList.add("bump"); }
-  lastPrice = $("price").textContent = s.price;
+  lastPrice = $("price").textContent = String(s.price);   // a string, so the compare above only sees real changes
   const w = Math.max(0, Math.min(100, 100 * (s.item.price - s.price) / (s.item.price - s.item.target)));
   if (w > lastW) { $("bar").classList.remove("grow"); void $("bar").offsetWidth; $("bar").classList.add("grow"); }
   lastW = w; $("bar").style.width = w + "%";
@@ -688,13 +688,13 @@ function draw() {
   if (tutorial && s.status === "won") store.set("tutorialDone", true);
   const mid = (s.hand.length - 1) / 2;
   $("hand").replaceChildren(...s.hand.map((card, i) => {
-    const [say, fx] = CARD_UI[card], cond = CARD_COND[card], fails = cond?.[2](s);
+    const [blurb, fx] = CARD_UI[card], cond = CARD_COND[card], fails = cond?.[2](s);
     return el("button", {
       className: "card" + (dealMode === "all" ? " deal" : dealMode === "last" && i === s.hand.length - 1 ? " fresh" : ""),
       disabled: s.status !== "playing", title: CARD_HELP[card], style: `--i:${i};--rot:${(i - mid) * 5}deg;--drop:${Math.abs(i - mid) * 7}px`,
       onclick: (e) => playIt(i, e.currentTarget),
     }, el("span", { className: "ctitle", textContent: card }), el("span", { className: "cart" }, pngSprite(cardFile(card))),
-    el("span", { className: "cdesc", textContent: say }), el("span", { className: "cfx" }, ...fx.map(([k, t]) => el("span", { className: `fx fx-${k}`, textContent: t })),
+    el("span", { className: "cdesc", textContent: blurb }), el("span", { className: "cfx" }, ...fx.map(([k, t]) => el("span", { className: `fx fx-${k}`, textContent: t })),
       ...(cond ? [el("span", { className: `fx ${fails ? "fx-fail" : "fx-warn"}`, textContent: fails ? cond[1] : cond[0] })] : [])));
   }));
   dealMode = "";
@@ -790,7 +790,8 @@ function startWorld(mapId, spawn) {
     dialogue([{ who: "", text: "Another quiet morning. Suue's shop is just down the street from your front door. Maybe she has something worth haggling for." }]);
   }
 }
-function stopWorld() { cancelAnimationFrame(raf); $("world").hidden = true; }
+// Leaving the world also ends any open dialogue, or its box would stay over the menu and its end-of-talk step would still run
+function stopWorld() { cancelAnimationFrame(raf); $("world").hidden = true; talking = null; $("talk").hidden = true; }
 
 // Put a label over the map at x,y (map pixels), kept inside the screen even on a narrow phone
 function place(node, x, y) {
@@ -800,10 +801,10 @@ function place(node, x, y) {
 }
 function tick(now) {
   const dt = (now - lastT) / 1000; lastT = now;
-  const busy = !!talking || fading || overlayOpen();
+  const paused = !!talking || fading || overlayOpen();
   const k = (...names) => names.some((n) => keys.has(n));
   const dx = (k("d", "arrowright") - k("a", "arrowleft")) || joy.x, dy = (k("s", "arrowdown") - k("w", "arrowup")) || joy.y;
-  step(world, { dx, dy }, dt, Math.random, busy);
+  step(world, { dx, dy }, dt, Math.random, paused);
   drawWorld($("map"), world);
   for (const n of world.npcs) {
     const b = bubbles[n.id] ??= $("bubbles").appendChild(el("div", { className: "bubble", hidden: true }));
@@ -812,7 +813,7 @@ function tick(now) {
     if (text && b.textContent !== text) b.textContent = text;
     place(b, n.x, n.y - 16);
   }
-  const near = busy ? null : nearest(world), p = $("prompt");
+  const near = paused ? null : nearest(world), p = $("prompt");
   p.hidden = !near;
   if (near) { p.textContent = (touch ? "" : "E: ") + near.prompt; place(p, near.x, near.y - 14); }
   raf = requestAnimationFrame(tick);
@@ -958,7 +959,6 @@ $("joy").addEventListener("pointercancel", endJoy);
 async function connect() {
   if (contract) return;
   if (!window.ethereum) throw new Error("MetaMask not found in this browser.");
-  if (!CONTRACT) throw new Error("The contract address is not set yet.");
   const { BrowserProvider, Contract } = await import("https://cdn.jsdelivr.net/npm/ethers@6.13.5/+esm");
   await ethereum.request({ method: "eth_requestAccounts" });
   await ethereum.request({ method: "wallet_addEthereumChain", params: [KUB_MAINNET] }); // adds and switches

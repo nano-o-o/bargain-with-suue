@@ -727,9 +727,9 @@ function stance(e, now) {
 // Draws the map, the townsfolk and the player. Taller things are drawn later so they overlap correctly.
 export function drawWorld(canvas, world) {
   // 4x finer than the 320 x 176 map so people can sit on quarter pixels (whole pixels made diagonal walking shake)
-  canvas.width = 1280; canvas.height = 704;
+  if (canvas.width !== 1280) { canvas.width = 1280; canvas.height = 704; }   // resizing every frame reallocates the whole canvas
   const g = canvas.getContext("2d"), now = performance.now();
-  g.imageSmoothingEnabled = false; g.scale(4, 4);
+  g.imageSmoothingEnabled = false; g.setTransform(4, 0, 0, 4, 0, 0); g.clearRect(0, 0, 320, 176);
   g.drawImage(mapLayer(world.mapId, world.map, imageOf(TILESET_FILE)), 0, 0);
   const folk = [...world.npcs, { ...world.player, id: "player", color: PLAYER_COLOUR, you: true }].sort((a, b) => a.y - b.y);
   for (const e of folk) {
