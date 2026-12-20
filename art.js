@@ -506,7 +506,9 @@ const PIECES = {
     const cx = 13;
     for (let i = 0; i < 6; i++) A(0.06, () => { ctx.fillStyle = "#ffcf6a"; ctx.beginPath(); ctx.ellipse(cx + 1, 62, 14 - i * 2, 12 - i * 2, 0, 0, 7); ctx.fill(); });
     R(cx, 64, 3, 8, "#efe2c0"); R(cx + 2, 64, 1, 8, "#cdbb94"); R(cx - 1, 71, 5, 1, "#a8743a");
-  } },   // the flame is drawn live by drawStage so it can flicker
+  } },
+  // flame frames 3 to 5 units tall; drawStage flips between them so the candles flicker
+  ...Object.fromEntries([3, 4, 5].map((h) => [`flame-${h}`, { x: 0, y: 0, w: 1, h, draw: (ctx, R) => { R(0, 0, 1, h, "#ffb23a"); R(0, 1, 1, h - 2, "#fff0a8"); } }])),
 };
 const pieceFile = (name) => `art/stage/${name}.png`;
 const px = (n, pad) => 2 * (n + pad);   // scene units to canvas pixels
@@ -548,9 +550,8 @@ export function drawStage(canvas, mood, heldFile, bob = 0) {
   put("candle", 121, 50); put("candle", 129, 50);
   const tick = Math.floor(performance.now() / 150);
   [135, 143].forEach((fx, i) => {   // flame heights 3-5 units, a different beat for each candle
-    const h = [4, 3, 5, 4, 3, 4][(tick * (i + 1) + i * 2) % 6], top = 64 - h;
-    ctx.fillStyle = "#ffb23a"; ctx.fillRect(px(fx, PAD_X), px(top, PAD_Y), 2, h * 2);
-    ctx.fillStyle = "#fff0a8"; ctx.fillRect(px(fx, PAD_X), px(top + 1, PAD_Y), 2, (h - 2) * 2);
+    const h = [4, 3, 5, 4, 3, 4][(tick * (i + 1) + i * 2) % 6];
+    put(`flame-${h}`, fx, 64 - h);
   });
   if (heldFile) { put("item-shadow", 114, 70); show(ctx, heldFile, px(112, PAD_X), px(56, PAD_Y), 32, 32, again); }
 }
