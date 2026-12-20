@@ -116,15 +116,19 @@ export function blocked(map, x, y) {
   return false;
 }
 
-// Walk toward direction dx,dy for dt seconds (any length, same speed in every direction). One axis at a time, so you slide along walls.
-// Returns whether it moved at all.
-export function move(map, e, dx, dy, dt, speed = SPEED) {
+// Would stepping e to x,y push its foot box into another person's? Only a step toward them counts, so two people who already overlap can still walk apart.
+const bumps = (e, x, y, others) => others.some((o) => o !== e && Math.abs(x - o.x) < BOX_W && Math.abs(y - o.y) < BOX_H
+  && Math.abs(x - o.x) / BOX_W + Math.abs(y - o.y) / BOX_H < Math.abs(e.x - o.x) / BOX_W + Math.abs(e.y - o.y) / BOX_H);
+
+// Walk toward direction dx,dy for dt seconds (any length, same speed in every direction). One axis at a time, so you slide along walls and people.
+// others = the other people on the map. Returns whether it moved at all.
+export function move(map, e, dx, dy, dt, speed = SPEED, others = []) {
   const len = Math.hypot(dx, dy);
   if (!len) return false;
   const vx = (dx / len) * speed * dt, vy = (dy / len) * speed * dt;
   let moved = false;
-  if (!blocked(map, e.x + vx, e.y)) { e.x += vx; moved = true; }
-  if (!blocked(map, e.x, e.y + vy)) { e.y += vy; moved = true; }
+  if (!blocked(map, e.x + vx, e.y) && !bumps(e, e.x + vx, e.y, others)) { e.x += vx; moved = true; }
+  if (!blocked(map, e.x, e.y + vy) && !bumps(e, e.x, e.y + vy, others)) { e.y += vy; moved = true; }
   return moved;
 }
 
@@ -163,7 +167,7 @@ function stepNpc(world, n, dt, rng) {
   n.timer -= dt; n.cool = Math.max(0, n.cool - dt);
   if (n.hold || n.stay) return;
   if (n.mode === "walk") {
-    if (Math.hypot(n.tx - n.x, n.ty - n.y) < 2 || !move(world.map, n, n.tx - n.x, n.ty - n.y, dt, NPC_SPEED)) { n.mode = "idle"; n.timer = 1 + rng() * 3; }
+    if (Math.hypot(n.tx - n.x, n.ty - n.y) < 2 || !move(world.map, n, n.tx - n.x, n.ty - n.y, dt, NPC_SPEED, [world.player, ...world.npcs])) { n.mode = "idle"; n.timer = 1 + rng() * 3; }
   } else if (n.mode === "chat") {
     const elapsed = n.chatLen - n.timer;
     n.say = elapsed >= n.speak[0] && elapsed < n.speak[1] ? n.line : "";
@@ -186,7 +190,7 @@ export function step(world, input, dt, rng = Math.random, frozen = false) {
   dt = Math.min(dt, 0.05);
   const p = world.player;
   if (!frozen && (input.dx || input.dy)) {
-    move(world.map, p, input.dx, input.dy, dt);
+    move(world.map, p, input.dx, input.dy, dt, SPEED, world.npcs);
     p.dir = facing(input.dx, input.dy);
   }
   for (const n of world.npcs) stepNpc(world, n, dt, rng);

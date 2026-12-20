@@ -182,6 +182,7 @@
   .cdesc { padding: 0 8px; line-height: 1.2; color: #e8d6ad; }
   .cfx { display: grid; gap: 3px; padding: 6px; }
   .fx { display: block; padding: 0 6px; line-height: 18px; text-align: left; background: #2a1d17; border-left: 6px solid var(--c); border-radius: 3px; }
+  .fx-warn { --c: #e8d6ad; } .fx-fail { --c: #c4382b; color: #f0b0a0; }   /* a condition on the card; red when it would fail right now */
   .fx-price { --c: #e0a63a; } .fx-patience { --c: #c4382b; } .fx-trust { --c: #3fb8b8; }
 
   @keyframes deal { from { opacity: 0; transform: translateY(70px) rotate(0deg); } }
@@ -280,15 +281,61 @@
   @keyframes glow { to { transform: scale(1.12); opacity: .8; } }
   @media (prefers-reduced-motion: reduce) { #winfx, .winitem, .winitem::before { animation: none !important; } }
 
+  /* phones held upright: one column, the mood box right above the hand, the result right under the price panel, the hand a swipeable row */
   @media (max-width: 700px) {
     .diffcards { grid-template-columns: 1fr 1fr; }
-    .stagebox { margin-bottom: 0; display: grid; gap: .8rem; }
-    .counter, .saywrap { position: static; width: auto; transform: none; }
-    .counter { order: 2; font-size: 16px; }
-    .saywrap { order: 1; filter: none; }
-    #hand { position: static; transform: none; flex-wrap: wrap; gap: .9rem; justify-content: center; order: 3; padding: .6rem .4rem 0; }
-    .card { width: 46%; margin: 0; transform: none; }
-    .dbox { margin-top: 1.1rem; }
+    #shop:not([hidden]) { display: flex; flex-direction: column; gap: .8rem; }
+    .shophead { margin: 0; justify-content: flex-end; }
+    .shophead h1 { display: none; }
+    .stagebox { display: contents; }
+    #stage { order: 1; }
+    .saywrap { order: 2; }
+    .counter { order: 3; font-size: 16px; }
+    .endbox { order: 4; }
+    .dbox { order: 5; margin-top: 0; }
+    #hand { order: 6; }
+    #deck { order: 7; }
+    #shop details { order: 8; margin-top: 0; }
+    .counter, .saywrap { position: static; width: auto; transform: none; filter: none; }
+    #shop:has(#result:not(:empty)) .dbox, .endbox:has(#result:empty) { display: none; }
+    #hand { position: static; transform: none; width: auto; justify-content: flex-start; gap: .9rem; padding: 18px .4rem 12px; overflow-x: auto; scroll-snap-type: x mandatory; pointer-events: auto; }
+    .card { width: 44%; margin: 0; transform: none; scroll-snap-align: start; }
+    .card:hover:not(:disabled), .card:focus-visible { transform: none; }
+  }
+
+  /* phones on their side (or any short window): the shop fills the screen like on desktop, with small cards (title and effects only) along the bottom */
+  @media (orientation: landscape) and (max-height: 619px) {
+    body:has(#shop:not([hidden])) { overflow: hidden; padding: 0; }
+    .wrap { max-width: none; margin: 0; }
+    #shop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 2; background: #1c202c; }
+    .shophead { position: absolute; top: 6px; right: 8px; z-index: 7; margin: 0; }
+    .shophead h1 { display: none; }
+    .stagebox { display: block; position: absolute; inset: 0; margin: 0; overflow: hidden; }
+    #stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); border: 0; box-shadow: none; transform: translate(-50%, -50%); }
+    .counter { position: absolute; left: 8px; top: 40px; width: 230px; padding: .3rem .6rem; line-height: 1.2; }
+    .saywrap { position: absolute; right: 8px; top: 40px; left: auto; width: 34%; transform: rotate(2deg); }
+    #say { line-height: 1.25; }
+    .dbox { position: absolute; right: 8px; top: 150px; left: auto; bottom: auto; width: 34%; margin: 0; padding: .3rem .7rem; min-height: 0; line-height: 1.25; background: rgba(43, 26, 16, .93); z-index: 4; }
+    #deck { position: absolute; left: 8px; top: 214px; margin: 0; z-index: 4; text-shadow: 2px 2px 0 #000; }
+    #hand { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; padding: 0; gap: 0; overflow: visible; justify-content: center; pointer-events: none; }
+    .card { width: 156px; margin: 0 2px; padding-top: 0; transform: none; }
+    .card:hover:not(:disabled), .card:focus-visible { transform: none; }
+    .fx { white-space: nowrap; }
+    .cart, .cdesc { display: none; }
+    .ctitle { padding: 2px 8px; }
+    .cfx { padding: 4px; gap: 2px; }
+    .fx { line-height: 16px; }
+    .endbox { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(560px, 70vw); padding: .7rem;
+      background: var(--wood); border: 3px solid var(--ink); border-image: url(art/ui/panel.png) 3 fill / 3px; background-clip: padding-box; box-shadow: 0 8px 0 rgba(0, 0, 0, .45); }
+    .endbox:has(#result:empty) { display: none; }
+    #shop:has(#result:not(:empty)) .dbox { display: none; }
+    #result { margin-top: 0; font-size: 16px; }
+    .claimbar { margin-top: .6rem; }
+    #shop details { display: none; }
+  }
+  /* the Sound button must not sit on cards or the joystick: tuck it into the top left on touch-sized screens */
+  @media (max-width: 700px), (orientation: landscape) and (max-height: 619px) {
+    .mute { top: 6px; left: 8px; right: auto; bottom: auto; padding: .1rem .5rem; }
   }
 </style>
 
@@ -421,7 +468,7 @@ const el = (tag, props = {}, ...kids) => {
   node.append(...kids);
   return node;
 };
-let bob = 0, lastMood, lastItemFile, state, maxPatience, tutorial = false, lastDiff = "easy", lastIdx = 0, contract, account;
+let bob = 0, lastMood, lastItemFile, state, maxPatience, tutorial = false, lastDiff = "easy", lastIdx = 0, contract, account, watching = false, claiming = false;
 
 // ---------- saved in this browser: tutorial done, today's free rerolls, and the save (BAR, items, equipment) ----------
 const store = {
@@ -483,12 +530,14 @@ function startMatch(diff, idx) {
   state.perkTexts = worn.map((it) => perkText(ITEM_NAMES[it.id], it.q));
   maxPatience = state.patience;
   tutorial = false; lastDiff = diff; lastIdx = idx;
+  if (!claiming) $("chain").textContent = "";
   dealMode = "all"; showShop(); draw();
 }
 function startTutorial() {
   state = tutorialGame();
   maxPatience = state.patience;
   tutorial = true;
+  if (!claiming) $("chain").textContent = "";
   dealMode = "all"; showShop(); draw();
   sfx("voice-hello");
 }
@@ -528,17 +577,19 @@ const MOOD_SAY = {
   generous: "I feel kind today. Perhaps I can spare a little.",
   proud: "Only the finest wares stand in my shop. Mind your tone.",
 };
-// Suue's lines in the tutorial, by how many cards have been played
-const TUTOR = [
-  "Welcome, traveller. Haggling is a duel of wits. Every card costs my patience, and you win when the price falls to 80 gold. Begin with small talk: it builds trust.",
-  "Good. I am lonely today, as my mood shows, so small talk earns double trust. Play it again.",
-  "Trust is full, and three is the most there is. Now plead: the more trust you hold, the harder it strikes, and it spends all of it.",
-  "See how the price fell? Counteroffer and walk away are steady cuts. Keep at it until it reaches 80 gold.",
-];
+// Suue's lines in the tutorial. They follow what was played, not the turn number, so a wrong card cannot make them lie.
+function tutorLine(s) {
+  const played = s.log.map((l) => l.split(" (")[0]), last = played[played.length - 1];
+  if (!played.length) return "Welcome, traveller. Haggling is a duel of wits. Every card costs my patience, and you win when the price falls to 80 gold. Begin with small talk: it builds trust.";
+  if (played.includes("plead")) return "See how the price fell? Counteroffer and walk away are steady cuts. Keep at it until it reaches 80 gold.";
+  if (s.trust >= 3 && s.hand.includes("plead")) return "Trust is full, and three is the most there is. Now plead: the more trust you hold, the harder it strikes, and it spends all of it.";
+  if (s.mood === "lonely") return last === "small talk" ? "Good. I am lonely today, as my mood shows, so small talk earns double trust. Play it again." : "That cut the price, but I am lonely today, so small talk earns double trust. Try it.";
+  return last === "small talk" ? "Good. Trust is building. Play small talk again, then plead once you hold some." : "That cut the price, but small talk builds the trust that makes plead strike hard. Try it.";
+}
 function suueLine(s) {
   if (s.status === "won") return tutorial ? "You have the knack. Now choose how bold you are." : "Hmph. Fine, take it, and tell no one how little I got for it.";
   if (s.status === "lost") return tutorial ? "My patience is spent! Try the lesson once more." : "Away with you! Come back when you have learned to haggle.";
-  if (tutorial) return TUTOR[s.log.length] ?? "Keep haggling, and mind my patience.";
+  if (tutorial) return tutorLine(s);
   return MOOD_SAY[s.mood];
 }
 
@@ -573,6 +624,11 @@ let beat = 0;
 setInterval(() => { if (!$("shop").hidden && lastMood) { if (++beat % 5 === 0 || reduced) bob = bob ? 0 : 1; renderStage(); } }, reduced ? 700 : 150);
 
 // What each card says and does. Mood effects are in the hover text.
+// Conditions the plain effect list hides: [text, text when it would fail if played now, test for failing now]
+const CARD_COND = {
+  bluff: ["needs trust", "caught now", (s) => s.trust === 0 || s.mood === "suspicious"],
+  flirtatious: ["cheerful only", "no effect now", (s) => s.mood !== "cheerful"],
+};
 const CARD_UI = {
   "small talk": ["A friendly word.", [["trust", "+1 trust"], ["patience", "-1 patience"]]],
   plead: ["Beg, with feeling.", [["price", "-3% + trust"], ["trust", "spends trust"], ["patience", "-1 patience"]]],
@@ -628,16 +684,18 @@ function draw() {
     lost: "Suue throws you out of the shop. Try another match.", playing: "" }[s.status];
   $("claim").hidden = s.status !== "won" || tutorial;
   $("after").hidden = s.status === "playing";
+  if (s.status !== "playing") $("result").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });   // on a phone the result may be scrolled out of sight
   if (tutorial && s.status === "won") store.set("tutorialDone", true);
   const mid = (s.hand.length - 1) / 2;
   $("hand").replaceChildren(...s.hand.map((card, i) => {
-    const [say, fx] = CARD_UI[card];
+    const [say, fx] = CARD_UI[card], cond = CARD_COND[card], fails = cond?.[2](s);
     return el("button", {
       className: "card" + (dealMode === "all" ? " deal" : dealMode === "last" && i === s.hand.length - 1 ? " fresh" : ""),
       disabled: s.status !== "playing", title: CARD_HELP[card], style: `--i:${i};--rot:${(i - mid) * 5}deg;--drop:${Math.abs(i - mid) * 7}px`,
       onclick: (e) => playIt(i, e.currentTarget),
     }, el("span", { className: "ctitle", textContent: card }), el("span", { className: "cart" }, pngSprite(cardFile(card))),
-    el("span", { className: "cdesc", textContent: say }), el("span", { className: "cfx" }, ...fx.map(([k, t]) => el("span", { className: `fx fx-${k}`, textContent: t }))));
+    el("span", { className: "cdesc", textContent: say }), el("span", { className: "cfx" }, ...fx.map(([k, t]) => el("span", { className: `fx fx-${k}`, textContent: t })),
+      ...(cond ? [el("span", { className: `fx ${fails ? "fx-fail" : "fx-warn"}`, textContent: fails ? cond[1] : cond[0] })] : [])));
   }));
   dealMode = "";
   $("log").replaceChildren(...s.log.map((t) => el("li", { textContent: t })));
@@ -836,12 +894,20 @@ const OPENING = [
   S("How are you this gullible... Do you not know how to bargain with a vendor?", "grumpy"),
   Y("Bargain..?"),
   S("Did you get born yesterday or something? ...Fine. I will teach you how to bargain, so you do not get scammed elsewhere.", "grumpy"),
+  { choice: [
+    { text: "Teach me" },
+    { text: "I can haggle already", then: [Y("I can haggle already, thank you."), S("Oh? We shall see. Do not come crying to me when you lose.", "grumpy"), { run: () => { skipTutorial = true; } }] },
+  ] },
   S("You better buy something afterwards, okay?!"),
 ];
+let skipTutorial = false;
 // Walking up to Suue: the first time she gives her opening speech and then the lesson; after that a greeting, and you choose to browse or not
 const GREETINGS = ["Welcome back! What shall we haggle over today?", "Ah, my favourite customer. Or my most stubborn one.", "Have a look around. Nothing here is cheap, mind you."];
 function talkToSuue() {
-  if (!store.get("tutorialDone", false)) return dialogue(OPENING, startTutorial);
+  if (!store.get("tutorialDone", false)) {
+    skipTutorial = false;
+    return dialogue(OPENING, () => { if (!skipTutorial) return startTutorial(); store.set("tutorialDone", true); openPicker(); });
+  }
   dialogue([S(GREETINGS[Math.floor(Math.random() * GREETINGS.length)], "cheerful"), { choice: [
     { text: "Browse the shop", then: [{ run: openPicker }] },
     { text: "Just looking around", then: [S("Suit yourself. Call out if something catches your eye.")] },
@@ -899,6 +965,10 @@ async function connect() {
   const signer = await new BrowserProvider(ethereum).getSigner();
   contract = new Contract(CONTRACT, ABI, signer);
   account = signer.address;
+  if (!watching) { // a different account or network means the old signer is wrong: connect again on the next claim
+    watching = true;
+    for (const ev of ["accountsChanged", "chainChanged"]) ethereum.on(ev, () => { contract = account = undefined; });
+  }
 }
 
 // Run a wallet or chain action and show any failure on the page
@@ -917,13 +987,21 @@ $("closecoll").onclick = closeColl;
 $("collview").addEventListener("click", (e) => { if (e.target === $("collview")) closeColl(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("collview").hidden) closeColl(); });
 
-$("claim").onclick = () => run("Confirm in MetaMask, then wait a few seconds...", async () => {
-  await connect();
-  const tx = await contract.claim(ITEM_NAMES.indexOf(state.item.name));
-  await tx.wait();
-  $("claim").hidden = true;
-  return `Claimed! See it on KUB Scan: https://kubscan.com/tx/${tx.hash}`;
-});
+$("claim").onclick = async () => {
+  if (claiming) return;
+  claiming = true; $("claim").disabled = true;
+  const match = state, item = match.item.name;   // a new match may start while we wait, so remember which one this claim is for
+  await run("Confirm in MetaMask, then wait a few seconds...", async () => {
+    await connect();
+    const id = ITEM_NAMES.indexOf(item);
+    if ((await contract.owned(account))[id]) { if (state === match) $("claim").hidden = true; return `This wallet has already claimed the ${item}.`; }
+    const tx = await contract.claim(id);
+    await tx.wait();
+    if (state === match) $("claim").hidden = true;
+    return `Claimed the ${item}! See it on KUB Scan: https://kubscan.com/tx/${tx.hash}`;
+  });
+  claiming = false; $("claim").disabled = false;
+};
 
 showPng($("door"), "art/ui/door.png", 42, 52);
 showPng($("title"), "art/ui/title.png", 59, 14); showPng($("ribbon"), "art/ui/ribbon.png", 92, 17);

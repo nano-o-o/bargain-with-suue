@@ -233,6 +233,24 @@ for (let i = 0; i < 60 * 600; i++) {            // ten minutes of town life at 6
 }
 assert.ok(chats > 0, "townsfolk talked to each other");
 assert.ok(new Set(w.npcs.map((n) => `${Math.round(n.x / 8)},${Math.round(n.y / 8)}`)).size > 1);
+// people block each other and the player: nobody walks into someone else's space
+const near2 = (a, b) => Math.abs(a.x - b.x) < 10 && Math.abs(a.y - b.y) < 8;
+const w2 = createWorld("street", "home", rng), crowd = [w2.player, ...w2.npcs], was = new Set();
+for (let i = 0; i < 60 * 600; i++) {
+  step(w2, { dx: Math.sin(i / 90), dy: Math.cos(i / 130) }, 1 / 60, rng);      // the player wanders about too
+  crowd.forEach((a, ai) => crowd.forEach((b, bi) => {
+    if (bi <= ai) return;
+    const key = `${ai}-${bi}`, hit = near2(a, b);
+    assert.ok(!(hit && !was.has(key)), `${a.id ?? "player"} walked into ${b.id}`);
+    hit ? was.add(key) : was.delete(key);
+  }));
+}
+const w3 = createWorld("street", "home", () => 0.5), [guy] = w3.npcs;
+Object.assign(w3.player, { x: 100, y: 96 }); Object.assign(guy, { x: 112, y: 96, hold: true });
+for (let i = 0; i < 100; i++) step(w3, { dx: 1, dy: 0 }, 0.02, rng);
+assert.ok(w3.player.x <= 112 - 10 + 0.01, "the player cannot walk through a townsperson");
+const bx = w3.player.x; for (let i = 0; i < 20; i++) step(w3, { dx: -1, dy: 0 }, 0.02, rng);
+assert.ok(w3.player.x < bx, "and can walk away again");
 // a townsperson being talked to stands still
 const still = { ...w.npcs[1], hold: true }; w.npcs[1].hold = true;
 const [px, py] = [w.npcs[1].x, w.npcs[1].y];
