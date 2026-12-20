@@ -35,7 +35,7 @@ Then open http://localhost:8000 (set `PORT` to use another port). Run the rule t
 - `art.js` pixel art drawn in code and the loader for the PNG files
 - `art/` the game's PNG art (items, cards, Suue's moods, the shop, menu, world tileset, interface frames), exported from `art.js`
 - `export-art.html` rewrites those PNGs from the code art (start the server with `EXPORT_ART=1`)
-- `sounds/` sound effects and voice lines (prompts in `SOUNDS.md`)
+- `sounds/` sound effects and voice lines (made with ElevenLabs)
 - `bargain.test.mjs` rule, art and world checks, plus a check that the contract and the game list the same items
 - `BargainItems.sol` the NFT contract
 - `serve.js` tiny local server
