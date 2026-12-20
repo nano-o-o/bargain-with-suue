@@ -145,6 +145,13 @@ export function playCard(state, index, rng = Math.random) {
   return s;
 }
 
+// What playing `card` would do right now (mood and perks included), read off playCard itself so card text cannot drift from the rules.
+// price = % drop, patience = patience spent, trust = trust change.
+export function cardEffect(state, card) {
+  const after = playCard({ ...state, hand: [card], deck: [], log: [], status: "playing" }, 0, () => 0);
+  return { price: Math.round(100 * (state.price - after.price) / state.item.price), patience: state.patience - after.patience, trust: after.trust - state.trust };
+}
+
 // The tutorial: a fixed hand, a lonely mood on turn 2 and a practice item, so Suue can talk the player through it.
 // Play it with an rng that always returns 0 so later moods stay calm.
 export function tutorialGame() {

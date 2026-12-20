@@ -443,7 +443,7 @@
 </div>
 
 <script type="module">
-import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard, tutorialGame, perkText, perksFor, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard, cardEffect, tutorialGame, perkText, perksFor, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
 import { TUTORIAL_FILE, itemFile, cardFile, drawStage, drawWorld, portrait, pngSprite, showPng, firefly } from "./art.js";
 import { delayAfter, paginate } from "./typing.js";
 import { W, H, createWorld, enter, step, nearest, talk } from "./world.js";
@@ -629,15 +629,19 @@ const CARD_COND = {
   bluff: ["needs trust", "caught now", (s) => s.trust === 0 || s.mood === "suspicious"],
   flirtatious: ["cheerful only", "no effect now", (s) => s.mood !== "cheerful"],
 };
-const CARD_UI = {
-  "small talk": ["A friendly word.", [["trust", "+1 trust"], ["patience", "-1 patience"]]],
-  plead: ["Beg, with feeling.", [["price", "-3% + trust"], ["trust", "spends trust"], ["patience", "-1 patience"]]],
-  aggressive: ["Bang the counter.", [["price", "-8% price"], ["patience", "-3 patience"]]],
-  bluff: ["Keep a straight face.", [["price", "-8% price"], ["trust", "-1 trust"], ["patience", "-1 patience"]]],
-  flirtatious: ["A rose and a smile.", [["price", "-8% price"], ["trust", "+1 trust"], ["patience", "-1 patience"]]],
-  counteroffer: ["Name your coin.", [["price", "-4% price"], ["patience", "-1 patience"]]],
-  "walk away": ["Turn for the door.", [["price", "-6% price"], ["patience", "-2 patience"]]],
+const CARD_BLURB = {
+  "small talk": "A friendly word.", plead: "Beg, with feeling.", aggressive: "Bang the counter.", bluff: "Keep a straight face.",
+  flirtatious: "A rose and a smile.", counteroffer: "Name your coin.", "walk away": "Turn for the door.",
 };
+// The numbers come from the rules (cardEffect), so perks and moods show up on the cards.
+function cardFx(s, card) {
+  const e = cardEffect(s, card);
+  return [
+    e.price && ["price", `-${e.price}% price`],
+    e.trust && ["trust", `${e.trust > 0 ? "+" : ""}${e.trust} trust`],
+    ["patience", e.patience > 0 ? `-${e.patience} patience` : "no patience cost"],
+  ].filter(Boolean);
+}
 let dealMode = "", busy = false, lastW = 0, lastStatus = "playing";
 // The card burns up, then the play resolves and a new card slides in
 function playIt(i, node) {
@@ -688,7 +692,7 @@ function draw() {
   if (tutorial && s.status === "won") store.set("tutorialDone", true);
   const mid = (s.hand.length - 1) / 2;
   $("hand").replaceChildren(...s.hand.map((card, i) => {
-    const [blurb, fx] = CARD_UI[card], cond = CARD_COND[card], fails = cond?.[2](s);
+    const blurb = CARD_BLURB[card], fx = cardFx(s, card), cond = CARD_COND[card], fails = cond?.[2](s);
     return el("button", {
       className: "card" + (dealMode === "all" ? " deal" : dealMode === "last" && i === s.hand.length - 1 ? " fresh" : ""),
       disabled: s.status !== "playing", title: CARD_HELP[card], style: `--i:${i};--rot:${(i - mid) * 5}deg;--drop:${Math.abs(i - mid) * 7}px`,

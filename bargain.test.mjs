@@ -89,7 +89,7 @@ square(TUTORIAL_ICON, 16, 16, "tutorial icon");
 console.log("all rule checks passed");
 
 // item perks (an item at quality 50% gives exactly its base numbers)
-import { PERKS, perksFor, perkOf, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, cleanSave, saveCode, readCode, dailyStock, equippedItems, STOCK_SIZE, ITEMS } from "./bargain.js";
+import { PERKS, perksFor, perkOf, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, cleanSave, saveCode, readCode, dailyStock, equippedItems, STOCK_SIZE, ITEMS, cardEffect, MOODS } from "./bargain.js";
 assert.deepEqual(Object.keys(PERKS), ITEM_NAMES);                       // every item has exactly one perk
 const withItems = (...names) => perksFor(names.map((n) => ({ id: ITEM_NAMES.indexOf(n), q: 50 })));
 const pg = (hand, perks, mood = "calm", trust = 0) => ({ ...newGame("Test", 100, "easy", Math.random, perks), hand, deck: ["small talk", "small talk"], mood, next: "calm", ...(trust ? { trust } : {}) });
@@ -112,6 +112,15 @@ assert.equal(newGame("T", 100, "hard", Math.random, withItems("Steel helmet")).p
 assert.equal(playCard(pg(["plead"], withItems("Preserved plums")), 0).patience, DIFFICULTY.easy.patience);
 assert.equal(playCard(pg(["walk away"], withItems("Painted vase")), 0).patience, DIFFICULTY.easy.patience - 1);
 assert.equal(playCard(pg(["plead"], withItems("Fire resistant potion"), "grumpy"), 0).price, 97);
+// card text: cardEffect reports what playCard does, for every card, mood, trust and perk set
+for (const perks of [{}, withItems("Rusty sword", "Iron dagger", "Preserved plums", "Antidote")])
+  for (const mood of [...new Set(MOODS)]) for (const trust of [0, 2]) for (const card of ["small talk", "plead", "aggressive", "bluff", "flirtatious", "counteroffer", "walk away"]) {
+    const s = pg([card], perks, mood, trust), after = playCard(s, 0), e = cardEffect(s, card);
+    assert.deepEqual(e, { price: Math.round(100 * (s.price - after.price) / 100), patience: s.patience - after.patience, trust: after.trust - s.trust });
+  }
+assert.equal(cardEffect(pg(["aggressive"], withItems("Rusty sword")), "aggressive").patience, 2);            // the sword shows on the card
+assert.equal(cardEffect(pg(["aggressive"], {}, "greedy"), "aggressive").patience, 6);                         // so does a greedy Suue
+assert.equal(cardEffect(pg(["counteroffer"], {}, "generous"), "counteroffer").price, 7);
 // no perks means unchanged rules; two items with the same card perk add up
 assert.deepEqual(perksFor([]), {});
 assert.equal(newGame("No perk", 100, "hard").patience, DIFFICULTY.hard.patience);
