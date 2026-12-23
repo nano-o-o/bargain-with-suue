@@ -402,7 +402,29 @@ const BUBBLE = [[2, 4], [14, 2], [28, 4], [38, 2], [39, 14], [38, 26], [36, 30],
 const bubblePixel = (x, y) => { const on = inside(BUBBLE, x, y), d = edgeDist(BUBBLE, x, y);
   return (on ? d < 2 : d < 1) ? INK : on ? (Math.floor(y) % 4 === 3 ? "#dcc794" : "#e6d3a3") : null; };
 const CORNER = [[0, 0]], ROUND = [[0, 0], [1, 0], [0, 1]];
+// Glows and gradients: stops are [offset, colour]
+const shade2d = (g, grad, stops, w, h) => { stops.forEach(([at, c]) => grad.addColorStop(at, c)); g.fillStyle = grad; g.fillRect(0, 0, w, h); };
+const doorGlow = (g) => {   // the light behind the door, arched at the top like it
+  g.beginPath(); g.moveTo(0, 52); g.ellipse(21, 21, 21, 21, 0, Math.PI, 2 * Math.PI); g.lineTo(42, 52); g.clip();
+  shade2d(g, g.createRadialGradient(21, 31, 0, 21, 31, 38), [[0, "#fff2b8"], [0.45, "#f0b24a"], [1, "#8a4a1a"]], 42, 52);
+};
+const halo = (g) => shade2d(g, g.createRadialGradient(32, 32, 0, 32, 32, 32),   // behind the item you won
+  [[0, "rgba(255, 225, 130, .8)"], [0.64, "rgba(255, 180, 60, .25)"], [1, "rgba(255, 180, 60, 0)"]], 64, 64);
+const flames = (g) => shade2d(g, g.createLinearGradient(0, 48, 0, 0),   // over a card as it burns
+  [[0, "#ff5a1e"], [0.45, "#ffb23a"], [0.85, "rgba(255, 178, 58, 0)"]], 32, 48);
+const barFill = (g) => shade2d(g, g.createLinearGradient(0, 0, 0, 10), [[0, "#d8705a"], [0.6, "#a8403a"], [1, "#7a2a2a"]], 1, 10);
+// Round touch controls: a disc of one colour, with a 3 px rim
+const disc = (size, rim, fill) => pixels(size, size, (x, y) => { const d = Math.hypot(x - size / 2, y - size / 2); return d > size / 2 ? null : d > size / 2 - 3 ? rim : fill(y); });
+// The arrow that says there is more dialogue
+const morePixel = (x, y) => (Math.abs(x - 10) <= 10 - y * 10 / 12 ? "#e3a72f" : null);
+// Item rows: an outer border, a 2 px inner line, then the fill
+const ring = (outer, inner, fill) => pixels(15, 15, (x, y) => { const d = Math.min(x, y, 15 - x, 15 - y); return d < 4 ? outer : d < 6 ? inner : fill; });
+// Card title plate (rounded top, darker lip below) and effect labels (a coloured stripe on the left)
+const titlePixel = (x, y) => (y > 7 ? "#1a100a" : y < 1 && (x < 1 || x > 8) ? null : "#2a1d17");
+const chip = (stripe) => pixels(10, 9, (x, y) => ((x < 1 || x > 9) && (y < 1 || y > 8) ? null : x < 6 ? stripe : "#2a1d17"));
 const UI_FRAMES = {
+
+
   panel: [9, 9, frame(9, 9, 3, INK, "#5a3a1e")],
   parchment: [9, 9, frame(9, 9, 3, INK, "#e6d3a3")],
   dialogue: [15, 15, frame(15, 15, 6, "#e3d1a3", "#2d1c12")],
@@ -412,6 +434,16 @@ const UI_FRAMES = {
   "button-quiet": [9, 22, frame(9, 22, 3, INK, ["#efe0b8", "#d3bd8a"], CORNER)],
   pip: [8, 13, frame(8, 13, 2, INK, "#3a2412")], "pip-on": [8, 13, frame(8, 13, 2, INK, "#e3a72f")],
   gem: [13, 13, frame(13, 13, 2, INK, "#3a2412")], "gem-on": [13, 13, frame(13, 13, 2, INK, "#5fd0d0")],
+  glow: [42, 52, doorGlow], halo: [64, 64, halo], flames: [32, 48, flames], "bar-fill": [1, 10, barFill], more: [20, 12, pixels(20, 12, morePixel)],
+  joy: [128, 128, disc(128, "rgba(230, 211, 163, .6)", () => "rgba(230, 211, 163, .25)")],
+  knob: [56, 56, disc(56, "rgba(230, 211, 163, .7)", () => "rgba(230, 211, 163, .7)")],
+  act: [96, 96, disc(96, INK, (y) => mix("#c98a4a", "#a86a34", y / 96))],
+  ctitle: [9, 9, pixels(9, 9, titlePixel)],
+  "fx-warn": [10, 9, chip("#e8d6ad")], "fx-fail": [10, 9, chip("#c4382b")], "fx-price": [10, 9, chip("#e0a63a")], "fx-patience": [10, 9, chip("#c4382b")], "fx-trust": [10, 9, chip("#3fb8b8")],
+  row: [15, 15, ring("#c9803a", "#7a4a22", "#2a1f2e")], "row-on": [15, 15, ring("#e3a72f", "#a8741d", "#3d2a3a")],
+  stock: [9, 9, frame(9, 9, 3, INK, "#f3e6c6")], "stock-on": [9, 9, frame(9, 9, 3, INK, "#fff6dc")],
+  "result-won": [9, 9, frame(9, 9, 3, INK, "#e3a72f")], "result-lost": [9, 9, frame(9, 9, 3, INK, "#a8322a")],
+  tag: [9, 9, pixels(9, 9, (x, y) => ((x < 1 || x > 8) && (y < 1 || y > 8) ? null : "rgba(20, 14, 10, .78)"))],
   planks: [120, 1, (g) => { g.fillStyle = "#2b1a10"; g.fillRect(0, 0, 120, 1); g.fillStyle = "#22140c"; g.fillRect(118, 0, 2, 1); }],   // the page's wooden background, one column
   "card-planks": [22, 1, (g) => { g.fillStyle = "#6a4128"; g.fillRect(0, 0, 22, 1); g.fillStyle = "#5a3620"; g.fillRect(20, 0, 2, 1); }],
   bar: [BAR_W, BAR_H, pixels(BAR_W, BAR_H, barPixel)],
