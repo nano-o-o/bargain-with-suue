@@ -1,6 +1,6 @@
 # Bargain with Suue
 
-A turn-based bargaining card game for **AI Arcade on KUB Chain**. You haggle with a shopkeeper, Suue, until the price of an item drops low enough before she runs out of patience. Win, and you can claim the item as an NFT on **KUB Mainnet**.
+A turn-based bargaining card game, first built for the **AI Arcade on KUB Chain** hackathon. You haggle with a shopkeeper, Suue, until the price of an item drops low enough before she runs out of patience. Win, and you can claim the item as an NFT on **KUB Mainnet**.
 
 ## How to play
 - Walk around a small town (arrow keys or WASD on a computer, an on-screen joystick on a phone). Your house, the street and Suue's shop are all there to explore; talk to people and to Suue with E, Space or Enter.
@@ -8,7 +8,7 @@ A turn-based bargaining card game for **AI Arcade on KUB Chain**. You haggle wit
 - The price must fall 42%, 47% or 52%. **Patience** and **trust** are percentages; patience drains every turn.
 - One 28-card deck. You draw 1 card a turn and can hold 7. Used cards are shuffled back in.
 - Each turn: a **draw phase** (up to 3 utility or trap cards, plus one free discard-and-draw and one extra draw for 5% patience; you can skip it), then an **action phase** (1 action card).
-- Every other turn Suue may answer with a card of her own, such as locking one of yours or raising the price. You are warned; **Read shopkeeper** shows which card, and a **Block** trap stops it.
+- Every other turn Suue may answer with a card of her own, such as locking one of yours or raising the price. You are warned. Her own 3 cards sit face down; **Read** turns them over, and a **Block** trap stops the one she plays.
 - What you play sways her mood. You get hints about where it is heading, never the numbers, and her current mood is only described, so you work out what it does.
 - Get the price down to the target before patience hits 0.
 - A win gives you a copy of the item with a quality (1-100%) and some BAR (the game's coins). Each item has a perk that scales with its quality; equip up to 3 items (more slots can be bought with BAR) or sell them.
@@ -20,10 +20,10 @@ A turn-based bargaining card game for **AI Arcade on KUB Chain**. You haggle wit
 - Contract: [`0x5557483cE567b0030E941cEA7634D0F08F3dDEcF`](https://kubscan.com/address/0x5557483cE567b0030E941cEA7634D0F08F3dDEcF)
 - `BargainItems.sol` is a standard OpenZeppelin ERC-721. Winning an item lets the player mint one NFT for it. The item name is stored in the contract and exposed through the token's built-in metadata, so no image or file hosting is needed.
 - Each wallet can claim each of the 12 items once.
-- **Known limit:** the browser decides whether you won, so anyone could claim an item without playing. Next step: a small server that signs wins, and the contract only accepts signed claims.
+- **Known limit:** the browser decides whether you won, so anyone could claim an item without playing. Fixing it needs a small server that signs wins and a new contract that only accepts signed claims (not built).
 
 ## Built with AI
-Built with Claude Code during the hackathon: the game rules and balance simulation, the page, the smart contract and its compile check, and the tests.
+Built with Claude Code, starting at the hackathon: the game rules and balance simulation, the page, the smart contract and its compile check, and the tests.
 
 ## Run it locally
 ```

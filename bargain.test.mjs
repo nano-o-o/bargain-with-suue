@@ -2,7 +2,7 @@
 import { PALETTE, ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, suue, artFiles, TILE_ORDER } from "./art.js";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { newGame, play, endDraw, choose, buyDraw, canBuyDraw, startDiscard, cancelDiscard, canPlay, cardEffect, isAction, gold, stirHints, ITEM_NAMES, DIFFICULTY, ACTION_CARDS, UTILITY_CARDS, CARD_HELP, SUUE_CARDS, PERKS, perkText } from "./bargain.js";
+import { newGame, play, endDraw, choose, buyDraw, canBuyDraw, startDiscard, cancelDiscard, endPeek, SUUE_DECK, canPlay, cardEffect, isAction, gold, stirHints, ITEM_NAMES, DIFFICULTY, ACTION_CARDS, UTILITY_CARDS, CARD_HELP, SUUE_CARDS, PERKS, perkText } from "./bargain.js";
 
 const seeded = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const worn = (name, q = 50) => [{ id: ITEM_NAMES.indexOf(name), q }];
@@ -30,7 +30,9 @@ for (let n = 0; n < 2000; n++) {
     const ids = [...s.hand, ...s.deck, ...s.used, ...(s.trap ? [s.trap] : []), ...(s.phase === "keep" ? s.seen : [])].map((c) => c.id);
     assert.equal(new Set(ids).size, ids.length, "a card is in two places");
     const any = (list) => list[Math.floor(rng() * list.length)];
+    assert.ok(s.suueHand.length === 3 && s.suueHand.every((c) => c in SUUE_DECK) && (!s.coming || s.phase === "hehe" || s.suueHand.includes(s.coming)), "Suue's hand");
     if (s.phase === "keep") choose(s, any(s.seen).id);
+    else if (s.phase === "peek") endPeek(s);
     else if (s.phase === "hehe") choose(s, any(s.hand).id);
     else if (s.phase === "discard" && rng() < 0.3) cancelDiscard(s);
     else if (s.phase === "discard") choose(s, any(s.hand.filter((c) => c.id !== s.locked)).id);
@@ -133,12 +135,36 @@ assert.deepEqual(attacked(50), [75, 0]);
 assert.deepEqual(attacked(90), [75, 1]);
 assert.deepEqual(attacked(50, { cures: 0 }), [85, 0]);
 assert.deepEqual(attacked(50, { trap: { id: 908, name: "block" } }), [75, 1]);
-assert.deepEqual(attacked(50, { changed: true }), [75, 1]);
 // skipping the draw phase with no action card goes straight to the next turn
 const empty = match(9);
 Object.assign(empty, { coming: null, hand: [{ id: 907, name: "look" }] });
 endDraw(empty);
 assert.deepEqual([empty.turn, empty.phase], [2, "draw"]);
+// Suue plays from her hand: a card that fits her mood, or she swaps one
+const herTurn = (mood, hand) => {
+  const m = match(9);
+  Object.assign(m, { mood, suueHand: [...hand], suueDeck: ["hehe"], suueUsed: [], coming: null, rng: () => 0, hand: [] });
+  endDraw(m); // turn 1 ends, turn 2 is hers
+  return m;
+};
+assert.equal(herTurn("grumpy", ["i see you~", "clocks ticking", "hehe"]).coming, "clocks ticking");
+const unfit = herTurn("grumpy", ["i see you~", "hehe", "changed my mind"]);
+assert.equal(unfit.coming, null);
+Object.assign(unfit, { hand: [] }); endDraw(unfit);
+assert.deepEqual([unfit.suueHand, unfit.suueUsed], [["hehe", "hehe", "changed my mind"], ["i see you~"]]);
+// Changed my mind leaves her deck once it has raised the price
+const raised = herTurn("greedy", ["changed my mind", "hehe", "i see you~"]);
+endDraw(Object.assign(raised, { price: 80, hand: [] }));
+assert.deepEqual([raised.price, raised.suueUsed, raised.suueHand[0]], [90, [], "hehe"]);
+// Read turns her cards over until confirmed, on any turn
+const peek = match(9);
+Object.assign(peek, { coming: null, hand: [{ id: 920, name: "read" }] });
+play(peek, 920);
+assert.equal(peek.phase, "peek");
+endDraw(peek);
+assert.equal(peek.phase, "peek", "confirm first");
+endPeek(peek);
+assert.equal(peek.phase, "draw");
 // prices are always whole, whatever the perks and quality
 for (const name of ITEM_NAMES) for (const q of [1, 37, 50, 99]) for (const c of ["plead", "aggressive", "counteroffer", "walk away"]) assert.ok(Number.isInteger(cardEffect(wear(name, q), c).price), name);
 // a trap can be set on a quiet turn, waits, and is spent on her next card
@@ -147,7 +173,7 @@ Object.assign(quiet, { coming: null, mood: "calm", rng: () => 0.99, hand: [{ id:
 play(quiet, 909);
 assert.ok(!canPlay(quiet, quiet.hand[0]), "one trap at a time");
 endDraw(quiet); play(quiet, 911);
-assert.equal(quiet.trap.id, 909);
+assert.deepEqual([quiet.trap.id, quiet.utility], [909, 1]);
 endDraw(quiet); quiet.coming = "clocks ticking"; play(quiet, 912);
 assert.deepEqual([quiet.trap, quiet.clocks, quiet.used.some((c) => c.id === 909)], [null, 0, true]);
 // "i see you~" removes a set trap; with none set she locks a card instead
@@ -167,6 +193,7 @@ assert.deepEqual([back.phase, back.discarded, back.hand.length], ["draw", false,
 const buyer = match(3), n0 = buyer.hand.length;
 buyDraw(buyer); buyDraw(buyer);
 assert.deepEqual([buyer.hand.length, buyer.patience, buyer.utilityUsed, canBuyDraw(buyer)], [n0 + 1, 95, 0, false]);
+assert.deepEqual([buyer.draws, buyer.utility], [1, 0]);
 endDraw(buyer); buyer.drew = false;
 assert.ok(!canBuyDraw(buyer), "draw phase only");
 const full = match(3);

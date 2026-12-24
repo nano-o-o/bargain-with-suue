@@ -408,6 +408,12 @@ const barPixel = (x, y) => { const cut = Math.abs(y - BAR_H / 2); if (x < cut ||
   return y > 3 && y < BAR_H - 3 && x >= cut + 3 && x <= BAR_W - cut - 3 ? "#2a1b0d" : "#e8d6ad"; };
 // The gold diamond on top of a card, ink rim
 const diamondPixel = (x, y) => { const d = Math.abs(x - 10) + Math.abs(y - 10); return d > 10 ? null : d > 8 ? INK : "#e3a72f"; };
+// The back of Suue's cards: planks in a cream rim with a gold diamond
+const cardBackPixel = (x, y) => {
+  const edge = Math.min(x, y, 28 - x, 40 - y), d = Math.abs(x - 14) + Math.abs(y - 20);
+  if ((x < 1 || x > 27) && (y < 1 || y > 39)) return null;
+  return edge < 2 ? "#d9c9a8" : edge < 3 ? "#2a1810" : d < 5 ? "#e3a72f" : d < 7 ? "#a8741d" : Math.floor(x) % 5 === 4 ? "#4a2c1c" : "#6a4128";
+};
 // Suue's torn-paper speech bubble with its tail at the bottom left, ink outline. Sliced 14 px at the top and sides, 22 px at the bottom.
 const BUBBLE_W = 40, BUBBLE_H = 46;
 const BUBBLE = [[2, 4], [14, 2], [28, 4], [38, 2], [39, 14], [38, 26], [36, 30], [24, 31], [16, 31], [5, 44], [7, 31], [3, 29], [1, 20], [2, 12]];
@@ -460,6 +466,7 @@ const UI_FRAMES = {
   "card-planks": [22, 1, (g) => { g.fillStyle = "#6a4128"; g.fillRect(0, 0, 22, 1); g.fillStyle = "#5a3620"; g.fillRect(20, 0, 2, 1); }],
   bar: [BAR_W, BAR_H, pixels(BAR_W, BAR_H, barPixel)],
   diamond: [20, 20, pixels(20, 20, diamondPixel)],
+  "card-back": [28, 40, pixels(28, 40, cardBackPixel)],
   bubble: [BUBBLE_W, BUBBLE_H, pixels(BUBBLE_W, BUBBLE_H, bubblePixel)],
   firefly: [3, 3, (g) => { g.fillStyle = "rgba(255, 233, 138, .18)"; g.fillRect(0, 0, 3, 3); g.fillStyle = "#ffe98a"; g.fillRect(1, 1, 1, 1); }],
 };

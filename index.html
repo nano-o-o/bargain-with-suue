@@ -150,6 +150,18 @@
     border: solid var(--parchment); border-width: 14px 14px 22px; border-image: url(art/ui/bubble.png) 14 14 22 fill / 14px 14px 22px; }   /* without the PNG: a plain parchment box */
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
+  /* Suue's hand: face down beside the price panel; Read turns it face up */
+  #suuehand { position: absolute; left: 38%; top: 4%; z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; }
+  #suuehand[hidden] { display: none; }
+  .scard { width: clamp(36px, 5vw, 84px); aspect-ratio: 7 / 10; margin-left: -8px; background: url(art/ui/card-back.png) 0 0 / 100% 100%; image-rendering: pixelated; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .45)); }
+  .scard:first-child { margin-left: 0; }
+  #suuehand.peek { z-index: 9; display: grid; grid-template-columns: repeat(3, auto); gap: 8px; width: max-content; }
+  .peek .scard { width: 150px; aspect-ratio: auto; min-height: 190px; margin: 0; padding-bottom: 6px; background: #4a2c1c; border: 3px solid #d9c9a8; border-image: url(art/ui/card.png) 3 / 3px; background-clip: padding-box;
+    color: #e8d6ad; font-size: 16px; line-height: 1.25; text-align: center; animation: flip .35s ease-out backwards; animation-delay: calc(var(--i) * 90ms); }
+  .peek .scard span:last-child { display: block; padding: 8px 6px 0; }
+  .peek .btn { grid-column: 1 / -1; justify-self: center; }
+  @keyframes flip { from { transform: scaleX(0); } }
+
   /* mood box: same wood and parchment as the rest of the game */
   .dbox { scrollbar-width: thin; scrollbar-color: var(--parchment) transparent; padding: .9rem 1.2rem; min-height: 5.4rem; background: var(--plank); color: var(--parchment);
     border: 4px solid var(--parchment); border-image: url(art/ui/moodbox.png) 4 / 4px; background-clip: padding-box; box-shadow: inset 0 0 0 3px var(--ink), 0 5px 0 rgba(0, 0, 0, .4);
@@ -167,6 +179,7 @@
   #result:empty { display: none; }
   #result.won { background: var(--gold); border-image: url(art/ui/result-won.png) 3 fill / 3px; color: var(--ink); }
   #result.lost { background: var(--seal); border-image: url(art/ui/result-lost.png) 3 fill / 3px; color: #fff; }
+  #tally { margin: .6rem 0 0; font-size: 16px; }
   .after { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
 
   /* the hand: plank-wood cards fanned across the bottom of the scene */
@@ -260,6 +273,7 @@
     .stagebox { position: absolute; inset: 0; margin: 0; overflow: hidden; }
     #stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); border: 0; box-shadow: none; transform: translate(-50%, -50%); }
     .counter { left: 20px; top: 16px; width: 360px; }
+    #suuehand { left: 400px; top: 20px; }
     .saywrap { right: auto; left: calc(50% + 11vw); top: max(64px, 15vh); width: min(420px, 28vw); }
     #hand { bottom: -60px; padding: 0 12px; }
     .card:hover, .card:focus-visible { transform: translateY(-70px) rotate(0deg) scale(1.06); }
@@ -328,6 +342,8 @@
     #shop:has(#result:not(:empty)) #hand { display: none; }
     #hand { position: sticky; bottom: 0; z-index: 3; gap: .6rem; margin: 0 -16px; padding: 14px 16px 8px; scroll-padding: 0 16px; background: rgba(43, 26, 16, .95); }
     .cart, .card:not(.utility) .cdesc { display: none; }
+    #suuehand { left: 6px; top: 44px; }
+    .scard { width: 36px; }
   }
 
   /* phones on their side (or any short window): the shop fills the screen like on desktop, with small cards (title and effects only) along the bottom */
@@ -360,6 +376,13 @@
     #result { margin-top: 0; font-size: 16px; }
     .claimbar { margin-top: .6rem; }
     #shop > details { display: none; }
+    #suuehand { left: 246px; top: 8px; }
+    .scard { width: 40px; }
+  }
+  /* no room beside the price panel on a phone: read cards open in the middle of the screen */
+  @media (max-width: 700px), (orientation: landscape) and (max-height: 619px) {
+    #suuehand.peek { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); gap: 6px; padding: 10px; background: rgba(20, 12, 8, .92); }
+    .peek .scard { width: min(150px, 28vw); }
   }
   /* the Sound button must not sit on cards or the joystick: tuck it into the top left on touch-sized screens */
   @media (max-width: 700px), (orientation: landscape) and (max-height: 619px) {
@@ -396,6 +419,7 @@
         <div class="meter"><b>Trust</b><div class="bar" id="trustbar" role="meter" aria-label="Trust" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="trust"></div></div><span id="trusttext" aria-hidden="true"></span></div>
       </div>
       <div class="saywrap" id="saywrap"><div id="say"></div></div>
+      <div id="suuehand" role="group"></div>
       <div id="hand" role="group" aria-label="Your hand"></div>
     </div>
     <div class="dbox">
@@ -408,6 +432,7 @@
     <div id="winfx" hidden><div class="winitem" id="winitem"></div></div>
     <div class="endbox">
       <div id="result" role="status"></div>
+      <p id="tally" hidden></p>
       <div class="after" id="after" hidden>
         <button class="btn" id="again">Play again</button>
         <button class="btn quiet" id="choose">Choose a difficulty</button>
@@ -477,7 +502,7 @@
 </div>
 
 <script type="module">
-import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, newGame, play, endDraw, buyDraw, canBuyDraw, choose as pickCard, startDiscard, cancelDiscard, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, newGame, play, endDraw, buyDraw, canBuyDraw, choose as pickCard, startDiscard, cancelDiscard, endPeek, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
 import { itemFile, cardFile, drawStage, drawWorld, portrait, pngSprite, showPng, firefly } from "./art.js";
 import { delayAfter, paginate } from "./typing.js";
 import { W, H, createWorld, enter, step, nearest, talk } from "./world.js";
@@ -693,7 +718,7 @@ function cardButton(s, c, i, count) {
 // What just happened, what Suue is up to, and what the player can do now
 function turnText(s) {
   const lines = [...s.news];
-  lines.push(!s.coming ? "Suue is not preparing anything this turn." : s.read ? `Suue is preparing ${s.coming}: ${SUUE_CARDS[s.coming]}` : "Suue is preparing something. It lands after your action.");
+  lines.push(s.coming ? "Suue is preparing something. It lands after your action." : "Suue is not preparing anything this turn.");
   if (s.trap) lines.push("Trap set: Block is waiting for her next card.");
   if (s.clocks) lines.push(`Clocks ticking: ${s.clocks} turns left.`);
   if (s.cures) lines.push(`Antidote doses left: ${s.cures}.`);
@@ -702,6 +727,7 @@ function turnText(s) {
     draw: `Draw phase: up to ${left} more trap or utility ${left === 1 ? "card" : "cards"}.`,
     action: s.actions === 2 ? "Action phase: play 2 action cards." : "Action phase: play an action card.",
     keep: "Look: choose one card to keep.",
+    peek: "Read: these are Suue's cards. Press Confirm when done.",
     discard: "Choose a card to discard.",
     hehe: "Hehe: choose a card to swap for Awkward silence.",
   }[s.phase]);
@@ -753,17 +779,27 @@ function draw() {
   $("result").className = playing ? "" : s.status;
   $("result").textContent = { won: `Sold! The ${s.item.name} is yours for ${price} gold. Quality ${s.prize?.q}%, +${s.prize?.bar} BAR${s.prize?.bonus ? ` (${s.prize.bonus} bonus for high trust)` : ""}.`,
     lost: "Suue throws you out of the shop. Try another match.", playing: "" }[s.status];
+  $("tally").hidden = playing;
+  $("tally").textContent = `Turns: ${s.turn}. Draw 1 pressed: ${s.draws}. Utility and trap cards played: ${s.utility}. Cards left in hand: ${s.hand.length}.`;
   $("claim").hidden = s.status !== "won";
   $("after").hidden = playing;
   if (!playing) $("result").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });   // on a phone the result may be scrolled out of sight
 
   // redrawing drops keyboard focus, so put it back on something usable
-  const hadFocus = $("hand").contains(document.activeElement) || $("acts").contains(document.activeElement);
+  const hadFocus = ["hand", "acts", "suuehand"].some((id) => $(id).contains(document.activeElement));
+  const peek = s.phase === "peek";
+  $("suuehand").hidden = !playing;
+  $("suuehand").classList.toggle("peek", peek);
+  $("suuehand").setAttribute("aria-label", peek ? "Suue's cards" : "Suue's hand: 3 cards, face down");
+  $("suuehand").replaceChildren(...s.suueHand.map((name, i) => (peek
+    ? el("div", { className: "scard", style: `--i:${i}` }, el("span", { className: "ctitle", textContent: name }), el("span", { textContent: SUUE_CARDS[name] }))
+    : el("div", { className: "scard" }))), ...(peek ? [el("button", { className: "btn", textContent: "Confirm", onclick: () => act(endPeek) })] : []));
   const cards = s.phase === "keep" ? s.seen : s.hand;
   $("hand").replaceChildren(...cards.map((c, i) => cardButton(s, c, i, cards.length)));
   shown = new Set(s.hand.map((c) => c.id));
   $("acts").replaceChildren(...(playing ? phaseButtons(s) : []));
-  if (hadFocus) (document.querySelector("#hand button:enabled, #acts button:enabled") ?? $("again")).focus({ preventScroll: true });
+  if (peek) $("suuehand").querySelector("button").focus({ preventScroll: true });
+  else if (hadFocus) (document.querySelector("#hand button:enabled, #acts button:enabled") ?? $("again")).focus({ preventScroll: true });
   $("log").replaceChildren(...s.log.map((t) => el("li", { textContent: t })));
 }
 

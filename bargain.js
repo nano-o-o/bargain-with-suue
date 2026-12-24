@@ -41,10 +41,10 @@ export const UTILITY_CARDS = { look: 2, sacrifice: 2, reroll: 1, read: 2, block:
 export const CARD_HELP = {
   "small talk": "A friendly word.", plead: "Beg. Stronger with trust, spends it all.", aggressive: "Bang the counter.", bluff: "Keep a straight face.",
   flirtatious: "A rose and a smile.", counteroffer: "Name your coin.", "walk away": "Turn for the door.",
-  recover: "Calm her down. Single use.", "slow recover": "+10% patience for 3 turns. Single use.",
+  recover: "Calm her down. Single use.", "slow recover": "+15% patience for 3 turns. Single use.",
   "warm words": "A kind remark.", "kind words": "A heartfelt remark.", "awkward silence": "Does nothing.",
   look: "See the top 3 cards, keep 1.", sacrifice: "Lose a random card. Next price drop +50%.",
-  reroll: "Swap your whole hand.", read: "See what Suue is preparing.", block: "Trap: stops Suue's next card, whenever she plays it.",
+  reroll: "Swap your whole hand.", read: "See the cards in Suue's hand.", block: "Trap: stops Suue's next card, whenever she plays it.",
   double: "Play 2 action cards. Costs 30% trust.",
 };
 export const SUUE_CARDS = {
@@ -52,9 +52,12 @@ export const SUUE_CARDS = {
   "changed my mind": "Price +10%, once per match.", hehe: "Swap one of your cards for Awkward silence.",
   "i see you~": "Removes your trap. With no trap set, she locks a card instead.",
 };
+// Her own deck. She holds SUUE_HAND of these, face down until the player reads them.
+export const SUUE_DECK = { "clocks ticking": 2, "oh no you don't": 2, "changed my mind": 1, hehe: 2, "i see you~": 2 };
+export const SUUE_HAND = 3;
 // Each use of a card adds SWAY % chance of that mood. Her own habit: greedy every HABIT_EVERY turns.
 const PUSH = { "small talk": "lonely", plead: "generous", aggressive: "grumpy", bluff: "suspicious", flirtatious: "cheerful", counteroffer: "proud", "walk away": "greedy", recover: "calm", "slow recover": "calm", "warm words": "calm", "kind words": "calm" };
-// Her mood narrows her next card to two. Other moods: she does nothing.
+// Her mood picks between two cards: she plays one only if she holds it. Other moods: she does nothing.
 const MOOD_CARDS = { grumpy: ["clocks ticking", "oh no you don't"], suspicious: ["oh no you don't", "i see you~"], cheerful: ["hehe", "clocks ticking"], greedy: ["changed my mind", "oh no you don't"] };
 const HABIT_EVERY = 4;
 
@@ -108,17 +111,20 @@ const newCard = (s, name) => ({ id: s.nextId++, name });
 // log = the whole match, newest first. news = what happened since the player's last move.
 const say = (s, text) => { s.log.unshift(`Turn ${s.turn}: ${text}`); s.news.push(text); };
 
-// A match is changed in place by play, endDraw, buyDraw, choose, startDiscard and cancelDiscard.
+// A match is changed in place by play, endDraw, buyDraw, choose, startDiscard, cancelDiscard and endPeek.
 export function newGame(name, price, difficulty = "easy", rng = Math.random, items = []) {
   const perks = perksFor(items);
   const s = {
     item: { name, price, target: Math.round(price * (100 - DIFFICULTY[difficulty].need) / 100) }, diff: difficulty, rng, perks, nextId: 1,
     price: 100 - (perks.open ?? 0), trust: Math.min(100, perks.trust ?? 0), turn: 0, hand: [], used: [], sway: {}, trap: null,
-    clocks: 0, regen: 0, changed: false, cures: perks.cures ?? 0, log: [], news: [], status: "playing",
+    clocks: 0, regen: 0, draws: 0, utility: 0, cures: perks.cures ?? 0, log: [], news: [], status: "playing",
   };
   s.patience = s.max = 100 + (perks.patience ?? 0); // recovery cannot go above the start
   s.deck = shuffle(Object.entries({ ...ACTION_CARDS, ...UTILITY_CARDS }).flatMap(([n, k]) => Array(k).fill(n)), rng).map((n) => newCard(s, n));
   s.mood = pick(rng, MOODS);
+  s.suueUsed = [];
+  s.suueDeck = shuffle(Object.entries(SUUE_DECK).flatMap(([n, k]) => Array(k).fill(n)), rng);
+  s.suueHand = s.suueDeck.splice(0, SUUE_HAND);
   // opening hand: 3 action cards and 2 utility cards
   for (const action of [true, true, true, false, false]) s.hand.push(...s.deck.splice(s.deck.findLastIndex((c) => isAction(c.name) === action), 1));
   startTurn(s);
@@ -141,8 +147,8 @@ function remove(s, c, keep = true) {
 function startTurn(s) {
   s.turn++;
   s.utilityUsed = 0; s.actions = 1; s.discarded = false; s.drew = false; s.read = false; s.boost = 0;
-  const options = s.turn % 2 === 0 ? MOOD_CARDS[s.mood] : null; // she charges for 2 turns
-  s.coming = options ? pick(s.rng, options) : null;
+  const fits = s.turn % 2 === 0 ? s.suueHand.filter((c) => MOOD_CARDS[s.mood]?.includes(c)) : []; // she charges for 2 turns
+  s.coming = fits.length ? pick(s.rng, fits) : null;
   take(s);
   s.phase = "draw";
 }
@@ -160,7 +166,7 @@ function apply(s, name) {
   else if (name === "flirtatious") { if (s.mood === "cheerful") { drop(8); trust(34); } else pay(PUSHY); }
   else if (name === "counteroffer") drop((s.mood === "proud" ? 2 : 4) + (perks.counterBoost ?? 0));
   else if (name === "walk away") { drop(s.mood === "greedy" ? 14 : 6); pay(PUSHY / 2 - (perks.walkCost ?? 0)); }
-  else if (name === "recover") { trust(-20); s.patience = Math.min(s.max, s.patience + 10); }
+  else if (name === "recover") { trust(-20); s.patience = Math.min(s.max, s.patience + 20); }
   else if (name === "slow recover") { trust(-50); s.regen = 3; }
   else if (name === "warm words") trust(20);
   else if (name === "kind words") trust(35);
@@ -178,7 +184,7 @@ export function canPlay(s, c) {
   if (isAction(c.name)) return s.actions > 0 && !(c.name === "recover" && s.trust < 20) && !(c.name === "slow recover" && s.trust < 50);
   if (s.utilityUsed >= UTILITY_LIMIT) return false;
   if (c.name === "block") return !s.trap; // one trap on the board at a time
-  if (c.name === "read") return !!s.coming && !s.read;
+  if (c.name === "read") return !s.read;
   if (c.name === "double") return s.trust >= 30 && s.actions === 1;
   if (c.name === "sacrifice") return s.hand.length > 1 && !s.boost;
   return true;
@@ -194,10 +200,10 @@ export function play(s, id) {
 
 function playUtility(s, c) {
   remove(s, c, c.name !== "block"); // a set trap stays on the board, not in the used pile
-  s.utilityUsed++;
+  s.utilityUsed++; s.utility++;
   say(s, `you use ${c.name}`);
   if (c.name === "look") { s.seen = [top(s), top(s), top(s)].filter(Boolean); s.phase = "keep"; }
-  else if (c.name === "read") s.read = true;
+  else if (c.name === "read") { s.read = true; s.phase = "peek"; }
   else if (c.name === "block") s.trap = c;
   else if (c.name === "double") { s.trust -= 30; s.actions = 2; }
   else if (c.name === "sacrifice") { remove(s, pick(s.rng, s.hand)); s.boost = 0.5; }
@@ -225,7 +231,7 @@ export const canBuyDraw = (s) => s.phase === "draw" && !s.drew && s.hand.length 
 export function buyDraw(s) {
   if (!canBuyDraw(s)) return;
   s.news = [];
-  s.drew = true; s.patience -= DRAW_COST;
+  s.drew = true; s.draws++; s.patience -= DRAW_COST;
   take(s);
   say(s, `you draw a card for ${DRAW_COST}% patience`);
   if (s.patience <= 0) s.status = s.phase = "lost";
@@ -245,26 +251,36 @@ function skipIfStuck(s) {
   suueActs(s);
 }
 
+// She plays or swaps one card: the new one takes its place in her hand.
+function suueDiscard(s, name) {
+  const i = s.suueHand.indexOf(name);
+  if (i < 0) return;
+  if (!s.suueDeck.length) s.suueDeck = shuffle(s.suueUsed.splice(0), s.rng);
+  s.suueHand[i] = s.suueDeck.pop();
+  s.suueUsed.push(name);
+}
+
 function suueActs(s) {
   s.locked = null;
   // with no trap to remove she uses the other suspicious card
   const c = s.coming === "i see you~" && !s.trap ? "oh no you don't" : s.coming;
-  const nothing = c === "changed my mind" && s.changed; // a second price rise does nothing: keep the trap and the Antidote dose
-  if (c && s.trap && !nothing && c !== "i see you~") { say(s, `your trap blocks ${c}`); s.used.push(s.trap); s.trap = null; }
-  else if (c && s.cures > 0 && !nothing) { s.cures--; say(s, `your Antidote cancels ${c}`); }
+  if (s.coming) suueDiscard(s, s.coming);
+  else if (s.turn % 2 === 0) suueDiscard(s, pick(s.rng, s.suueHand)); // her turn, but nothing fits: she swaps a card
+  if (c && s.trap && c !== "i see you~") { say(s, `your trap blocks ${c}`); s.used.push(s.trap); s.trap = null; }
+  else if (c && s.cures > 0) { s.cures--; say(s, `your Antidote cancels ${c}`); }
   else if (c) {
     say(s, `Suue plays ${c}`);
     if (c === "i see you~") { s.used.push(s.trap); s.trap = null; }
     else if (c === "clocks ticking") s.clocks = 3;
     else if (c === "oh no you don't") s.locked = s.hand.length ? pick(s.rng, s.hand).id : null;
-    else if (c === "changed my mind" && !s.changed) { s.price = Math.min(100, s.price + 10); s.changed = true; }
+    else if (c === "changed my mind") { s.price = Math.min(100, s.price + 10); s.suueUsed.pop(); } // once a match: it leaves her deck
     else if (c === "hehe" && s.hand.length) { s.phase = "hehe"; return; }
   }
   endTurn(s);
 }
 
 function endTurn(s) {
-  if (s.regen) { s.patience = Math.min(s.max, s.patience + 10); s.regen--; }
+  if (s.regen) { s.patience = Math.min(s.max, s.patience + 15); s.regen--; }
   s.patience -= Math.round(DRAIN * (s.clocks ? 1.5 : 1));
   if (s.clocks) s.clocks--;
   changeMood(s);
@@ -307,6 +323,9 @@ export function choose(s, id) {
     if (s.phase === "discard") { s.discarded = true; take(s); s.phase = "draw"; }
     else { s.hand.push(newCard(s, "awkward silence")); endTurn(s); }
   }
+}
+export function endPeek(s) {
+  if (s.phase === "peek") s.phase = "draw";
 }
 export function cancelDiscard(s) {
   if (s.phase === "discard") s.phase = "draw";
