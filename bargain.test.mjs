@@ -2,7 +2,7 @@
 import { PALETTE, ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, suue, artFiles, TILE_ORDER } from "./art.js";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { newGame, play, endDraw, choose, buyDraw, canBuyDraw, startDiscard, cancelDiscard, endPeek, SUUE_DECK, canPlay, cardEffect, isAction, gold, stirHints, ITEM_NAMES, DIFFICULTY, ACTION_CARDS, UTILITY_CARDS, CARD_HELP, SUUE_CARDS, PERKS, perkText } from "./bargain.js";
+import { newGame, play, endDraw, choose, buyDraw, canBuyDraw, startDiscard, cancelDiscard, endPeek, SUUE_DECK, canPlay, cardEffect, isAction, gold, stirHints, ITEM_NAMES, DIFFICULTY, ACTION_CARDS, UTILITY_CARDS, CARD_HELP, SUUE_CARDS, PERKS, perkText, TONE, TASTE, DISLIKE_COST } from "./bargain.js";
 
 const seeded = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const worn = (name, q = 50) => [{ id: ITEM_NAMES.indexOf(name), q }];
@@ -16,7 +16,7 @@ for (const name of [...Object.keys(counts), "awkward silence"]) assert.ok(CARD_H
 assert.equal(Object.keys(SUUE_CARDS).length, 5);
 // a fresh match: 3 action and 2 utility cards plus the turn's draw, percent patience, whole gold target
 const g = newGame("Steel sword", 700, "hard", seeded(5));
-assert.deepEqual([g.hand.length, g.deck.length, g.patience, g.price, g.item.target, g.phase], [6, 22, 100, 100, 336, "draw"]);
+assert.deepEqual([g.hand.length, g.deck.length, g.patience, g.price, g.item.target, g.phase], [6, 22, 100, 100, 350, "draw"]);
 assert.ok(g.hand.filter((c) => isAction(c.name)).length >= 3);
 assert.equal(gold(g), 700);
 
@@ -402,3 +402,14 @@ assert.equal(sac.boost, 0.5);
 assert.equal(canPlay(rig(["double", "plead"]), { id: 900, name: "double" }), false);
 assert.equal(canPlay(rig(["double", "plead", "plead"]), { id: 900, name: "double" }), true);
 console.log("sacrifice and double checks passed");
+
+// likes and dislikes: a liked tone works better, a disliked one worse and costs patience, the rest is plain
+const inMood = (mood, name, extra = {}) => cardEffect({ ...match(9), mood, price: 100, patience: 80, trust: 40, ...extra }, name);
+assert.deepEqual(inMood("calm", "counteroffer"), { price: 5, patience: 0, trust: 0 });
+assert.deepEqual(inMood("greedy", "counteroffer"), { price: 7, patience: 0, trust: 0 });
+assert.deepEqual(inMood("lonely", "counteroffer"), { price: 2, patience: -DISLIKE_COST, trust: 0 });
+assert.deepEqual([inMood("calm", "small talk").trust, inMood("lonely", "small talk").trust, inMood("greedy", "small talk").trust], [34, 51, 17]);
+assert.equal(inMood("grumpy", "plead", { perks: { pleadGrumpy: true } }).patience, 0);
+for (const name of Object.keys(ACTION_CARDS)) assert.equal(!!TONE[name], !name.includes("recover"), name);
+assert.deepEqual(Object.keys(TASTE).sort(), [...MOODS].sort());
+console.log("likes and dislikes checks passed");

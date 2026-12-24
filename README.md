@@ -5,11 +5,11 @@ A turn-based bargaining card game, first built for the **AI Arcade on KUB Chain*
 ## How to play
 - Walk around a small town (arrow keys or WASD on a computer, an on-screen joystick on a phone). Your house, the street and Suue's shop are all there to explore; talk to people and to Suue with E, Space or Enter.
 - Talking to Suue at her counter gives her opening story the first time, then lets you pick a difficulty (Easy, Normal, Hard) and an item from her daily stock.
-- The price must fall 42%, 47% or 52%. **Patience** and **trust** are percentages; patience drains every turn.
+- The price must fall 39%, 45% or 50%. **Patience** and **trust** are percentages; patience drains every turn.
 - One 28-card deck. You draw 1 card a turn and can hold 7. Used cards are shuffled back in.
 - Each turn: a **draw phase** (up to 3 utility or trap cards, plus one free discard-and-draw and one extra draw for 5% patience; you can skip it), then an **action phase** (1 action card).
 - Every other turn Suue may answer with a card of her own, such as locking one of yours or raising the price. You are warned. Her own 3 cards sit face down; **Read** turns them over, and a **Block** trap stops the one she plays.
-- What you play sways her mood. You get hints about where it is heading, never the numbers, and her current mood is only described, so you work out what it does.
+- What you play sways her mood. You get hints about where it is heading, never the numbers, and her current mood is only described, so you work out what it does. Every bargaining card is friendly, pressure or business: each mood likes one tone (it works better) and dislikes another (it works worse and costs patience).
 - Get the price down to the target before patience hits 0.
 - A win gives you a copy of the item with a quality (1-100%) and some BAR (the game's coins). Each item has a perk that scales with its quality; equip up to 3 items, one of each kind (more slots can be bought with BAR) or sell them.
 - Your items and BAR are saved in the browser; the items screen has a save code you can copy and paste.

@@ -1,9 +1,9 @@
 // Rules of one bargaining match. No DOM here, so node can test it.
 // Price, patience and trust are percentages: price is percent of the item's starting price, so any item plays the same.
 export const DIFFICULTY = {
-  easy: { need: 42, ceil: 70 }, // need = percent the price must fall, ceil = best item quality a win can roll
-  normal: { need: 47, ceil: 85 },
-  hard: { need: 52, ceil: 100 },
+  easy: { need: 39, ceil: 70 }, // need = percent the price must fall, ceil = best item quality a win can roll
+  normal: { need: 45, ceil: 85 },
+  hard: { need: 50, ceil: 100 },
 };
 // Numbers from the prototype, not playtested.
 export const DRAIN = 8; // patience lost at the end of every turn
@@ -25,17 +25,27 @@ export const ITEM_NAMES = Object.values(ITEMS).flat().map(([name]) => name);
 // Clues, not rules: the player works out what a mood does (Old Marta in the street gives the answers).
 export const MOOD_HINT = {
   calm: "Suue rests her elbows on the counter and waits.",
-  cheerful: "Suue hums a tune and twirls a curl around her finger.",
-  greedy: "Suue's coins click through her fingers, one by one.",
-  grumpy: "Suue drums the counter and sighs before you even speak.",
-  suspicious: "Suue's eyes narrow. They do not leave your face.",
-  lonely: "Suue gazes at the empty doorway, then back at you.",
-  generous: "Suue laughs and waves away a few loose coins.",
-  proud: "Suue polishes her wares, chin held high.",
+  cheerful: "Suue hums, glad to chat. Do not lean on her.",
+  greedy: "Suue counts her coins. Sweet words will buy nothing.",
+  grumpy: "Suue sighs. Get to the trade, and do not push.",
+  suspicious: "Suue's eyes narrow. Clever talk fails; blunt force may not.",
+  lonely: "Suue eyes the empty door. She wants company, not haggling.",
+  generous: "Suue laughs, waving coins away. A bold push may win more.",
+  proud: "Suue lifts her chin. Admire her wares; do not haggle.",
 };
 export const MOODS = Object.keys(MOOD_HINT);
 // What the player is told about moods that are building up: which two, roughly how far, never the numbers.
 export const stirHints = (s) => Object.entries(s.sway).map(([mood, n]) => (n >= 50 ? `Suue is very close to turning ${mood}.` : `Suue is getting ${mood}...`));
+
+// Every bargaining card has a tone. A mood likes one tone and dislikes another: a liked card works
+// better, a disliked one works worse and costs patience. Recovery cards have no tone.
+export const TONE = { "small talk": "friendly", "warm words": "friendly", "kind words": "friendly", flirtatious: "friendly", plead: "pressure", aggressive: "pressure", "walk away": "pressure", counteroffer: "business", bluff: "business" };
+export const TASTE = { // mood: [likes, dislikes]
+  calm: [], cheerful: ["friendly", "pressure"], lonely: ["friendly", "business"], proud: ["friendly", "business"], greedy: ["business", "friendly"],
+  grumpy: ["business", "pressure"], suspicious: ["pressure", "business"], generous: ["pressure"],
+};
+export const LIKED = 1.5, DISLIKED = 0.5; // times the price drop and trust gained
+export const DISLIKE_COST = 6; // patience
 
 // One 28-card deck. Action cards are played in the action phase, utility and trap cards in the draw phase.
 export const ACTION_CARDS = { "small talk": 3, plead: 2, aggressive: 2, bluff: 2, flirtatious: 2, counteroffer: 2, "walk away": 1, recover: 1, "slow recover": 1, "warm words": 1, "kind words": 1 };
@@ -158,16 +168,20 @@ function startTurn(s) {
 // Changes price, patience and trust for one action card.
 function apply(s, name) {
   const perks = s.perks;
-  const drop = (pct) => { s.price = Math.round(s.price - (pct + (s.mood === "generous" ? 3 : 0)) * (1 + s.boost) * POWER); }; // whole numbers only
-  const trust = (n) => { s.trust = Math.max(0, Math.min(100, s.trust + n)); };
+  const [likes, dislikes] = TASTE[s.mood], tone = TONE[name];
+  const spared = name === "plead" && s.mood === "grumpy" && perks.pleadGrumpy;
+  const taste = !tone || spared ? 1 : tone === likes ? LIKED : tone === dislikes ? DISLIKED : 1;
+  const drop = (pct) => { s.price = Math.round(s.price - pct * taste * (1 + s.boost) * POWER); }; // whole numbers only
+  const trust = (n) => { s.trust = Math.max(0, Math.min(100, s.trust + (n > 0 ? Math.round(n * taste) : n))); };
   const pay = (n) => { s.patience -= Math.max(0, Math.round(n)); };
-  if (name === "small talk") trust((s.mood === "lonely" ? 68 : 34) + (perks.talkTrust ?? 0));
-  else if (name === "plead") { const full = 3 + 9 * s.trust / 100; drop(s.mood === "grumpy" && !perks.pleadGrumpy ? full / 2 : full); s.trust = Math.min(100, perks.pleadKeep ?? 0); }
-  else if (name === "aggressive") { drop(8 + (perks.aggressiveBoost ?? 0)); pay(PUSHY * (s.mood === "greedy" ? 2 : 1) - (perks.swordCost ?? 0)); }
+  if (taste === DISLIKED) pay(DISLIKE_COST);
+  if (name === "small talk") trust(34 + (perks.talkTrust ?? 0));
+  else if (name === "plead") { drop(3 + 9 * s.trust / 100); s.trust = Math.min(100, perks.pleadKeep ?? 0); }
+  else if (name === "aggressive") { drop(8 + (perks.aggressiveBoost ?? 0)); pay(PUSHY - (perks.swordCost ?? 0)); }
   else if (name === "bluff") { if (s.trust >= 34 && s.mood !== "suspicious") { drop(8); trust(-34); } else pay(PUSHY * 2); }
   else if (name === "flirtatious") { if (s.mood === "cheerful") { drop(8); trust(34); } else pay(PUSHY); }
-  else if (name === "counteroffer") drop((s.mood === "proud" ? 2 : 4) + (perks.counterBoost ?? 0));
-  else if (name === "walk away") { drop(s.mood === "greedy" ? 14 : 6); pay(PUSHY / 2 - (perks.walkCost ?? 0)); }
+  else if (name === "counteroffer") drop(4 + (perks.counterBoost ?? 0));
+  else if (name === "walk away") { drop(6); pay(PUSHY / 2 - (perks.walkCost ?? 0)); }
   else if (name === "recover") { trust(-20); s.patience = Math.min(s.max, s.patience + 20); }
   else if (name === "slow recover") { trust(-50); s.regen = REGEN_TURNS; }
   else if (name === "warm words") trust(20);

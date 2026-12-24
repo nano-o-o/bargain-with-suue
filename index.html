@@ -202,6 +202,8 @@
   .card.utility .ctitle { background: #1f3a55; border-image: none; border-bottom-color: #10202f; }
   .card.utility .cdesc { color: #bfe0ff; }
   .ctitle { display: block; padding: 4px 8px; background: #2a1d17; border-bottom: 2px solid #1a100a; border-radius: 4px 4px 0 0; border-image: url(art/ui/ctitle.png) 3 fill / 3px; text-transform: capitalize; }
+  .ctone { display: block; line-height: 16px; font-size: 16px; }   /* the word says the tone; the colour only helps */
+  .tone-friendly { color: #9fe08a; } .tone-pressure { color: #ff9c8c; } .tone-business { color: #f2c66d; }
   .cart { display: grid; place-items: center; padding: 6px 0 2px; }
   .cart .px { width: 64px; height: 64px; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .4)); }
   .cdesc { padding: 0 6px 4px; line-height: 1.2; color: #e8d6ad; }
@@ -361,7 +363,7 @@
     .counter { position: absolute; left: 8px; top: 40px; width: 230px; padding: .3rem .6rem; line-height: 1.2; }
     .saywrap { position: absolute; right: 8px; top: 40px; left: auto; width: 34%; transform: rotate(2deg); }
     #say { line-height: 1.25; }
-    .dbox { position: absolute; right: 8px; top: 108px; left: auto; bottom: auto; width: 36%; margin: 0; padding: .3rem .7rem; min-height: 0; max-height: calc(100vh - 253px); overflow-y: auto; display: flex; flex-direction: column; line-height: 1.25; background: rgba(43, 26, 16, .93); z-index: 4; }
+    .dbox { position: absolute; right: 8px; top: 108px; left: auto; bottom: auto; width: 36%; margin: 0; padding: .3rem .7rem; min-height: 0; max-height: calc(100vh - 270px); overflow-y: auto; display: flex; flex-direction: column; line-height: 1.25; background: rgba(43, 26, 16, .93); z-index: 4; }
     #turn { margin-top: .2rem; padding-top: .2rem; }
     #acts, #acts:not(:empty) { position: fixed; left: 244px; top: 6px; z-index: 5; margin: 0; gap: 4px; }   /* the top strip: cards can reach high up the screen */
     #acts .btn { padding: 0 .4rem; }
@@ -371,9 +373,10 @@
     .card { flex: 0 1 156px; width: auto; margin: 0 2px; padding-top: 0; transform: none; }   /* shrinks, also under 700px wide, so a full hand stays on screen */
     .card:hover, .card:focus-visible { transform: none; }
     .cart, .card:not(.utility) .cdesc { display: none; }
-    .ctitle { padding: 2px 8px; }
-    .cfx { padding: 4px; gap: 2px; }
-    .fx { line-height: 16px; }
+    .ctitle { padding: 2px; }
+    .cfx { padding: 2px; gap: 2px; }
+    .fx { line-height: 16px; padding: 0 2px; }
+    .fx.free { display: none; }   /* a card with no patience line costs none; cards must stay short here */
     .endbox { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(560px, 70vw); padding: .7rem;
       background: var(--wood); border: 3px solid var(--ink); border-image: url(art/ui/panel.png) 3 fill / 3px; background-clip: padding-box; box-shadow: 0 8px 0 rgba(0, 0, 0, .45); }
     .endbox:has(#result:empty) { display: none; }
@@ -507,7 +510,7 @@
 </div>
 
 <script type="module">
-import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, REGEN, REGEN_TURNS, newGame, play, endDraw, buyDraw, canBuyDraw, choose as pickCard, startDiscard, cancelDiscard, endPeek, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, REGEN, REGEN_TURNS, TONE, newGame, play, endDraw, buyDraw, canBuyDraw, choose as pickCard, startDiscard, cancelDiscard, endPeek, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
 import { itemFile, cardFile, drawStage, drawWorld, portrait, pngSprite, showPng, firefly } from "./art.js";
 import { delayAfter, paginate } from "./typing.js";
 import { W, H, createWorld, enter, step, nearest, talk } from "./world.js";
@@ -679,11 +682,11 @@ function cardFx(s, name) {
   const lines = (e, patience) => [
     e.price && ["price", `-${e.price}% price`],
     e.trust && ["trust", `${signed(e.trust)} trust`],
-    ["patience", patience ?? (e.patience ? `${signed(e.patience)} patience` : "no patience cost")],
+    patience || e.patience ? ["patience", patience ?? `${signed(e.patience)} patience`] : ["patience free", "no patience cost"],
   ].filter(Boolean);
   const calm = effect("calm");
   // Flirtatious does nothing good in the wrong mood, so show both outcomes. Neither depends on her mood now.
-  if (name === "flirtatious") { const hit = effect("cheerful"); return [["warn", "right mood:"], ...lines(hit).filter(([k]) => k !== "patience"), ["patience", `else ${signed(calm.patience)} patience`]]; }
+  if (name === "flirtatious") { const hit = effect("cheerful"); return [["warn", "right mood:"], ...lines(hit).filter(([k]) => !k.startsWith("patience")), ["patience", `else ${signed(calm.patience)} patience`]]; }
   if (name === "recover" && !calm.patience) return lines(calm, "patience full");
   if (name === "slow recover") return lines(calm, `+${REGEN}% patience x${REGEN_TURNS} turns`);
   return lines(calm);
@@ -720,7 +723,7 @@ function cardButton(s, c, i, count) {
     className: "card" + (isAction(c.name) ? "" : " utility") + fresh,
     disabled: !enabled, title: CARD_HELP[c.name], style: `--i:${i};--rot:${(i - mid) * 4}deg;--drop:${Math.abs(i - mid) * 6}px`,
     onclick: (e) => act((m) => (picking ? pickCard(m, c.id) : play(m, c.id)), s.phase === "keep" ? null : e.currentTarget),
-  }, el("span", { className: "ctitle", textContent: c.name + locked }), el("span", { className: "cart" }, pngSprite(cardFile(c.name))),
+  }, el("span", { className: "ctitle" }, c.name + locked, ...(TONE[c.name] ? [el("span", { className: `ctone tone-${TONE[c.name]}`, textContent: TONE[c.name] })] : [])), el("span", { className: "cart" }, pngSprite(cardFile(c.name))),
   el("span", { className: "cdesc", textContent: CARD_HELP[c.name] }), el("span", { className: "cfx" }, ...cardFx(s, c.name).map(([k, t]) => el("span", { className: `fx fx-${k}`, textContent: t })),
     ...(cond ? [el("span", { className: `fx ${fails ? "fx-fail" : "fx-warn"}`, textContent: fails ? cond[1] : cond[0] })] : [])));
 }
