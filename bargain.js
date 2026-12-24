@@ -363,9 +363,12 @@ export const equippedItems = (save) => save.inv.filter((it) => save.equipped.inc
 const edit = (save, fn) => { const s = structuredClone(save); fn(s); return s; };
 export const addItem = (save, id, q) => edit(save, (s) => { s.inv.push({ uid: s.next++, id, q }); });
 export const toggleEquip = (save, uid) => edit(save, (s) => {
-  if (!s.inv.some((it) => it.uid === uid)) return;
-  if (s.equipped.includes(uid)) s.equipped = s.equipped.filter((u) => u !== uid);
-  else if (s.equipped.length < s.slots) s.equipped.push(uid);
+  const it = s.inv.find((i) => i.uid === uid);
+  if (!it) return;
+  if (s.equipped.includes(uid)) { s.equipped = s.equipped.filter((u) => u !== uid); return; }
+  // one copy of each item: another copy of this one makes way, even with every slot full
+  const rest = s.equipped.filter((u) => s.inv.find((i) => i.uid === u).id !== it.id);
+  if (rest.length < s.slots) s.equipped = [...rest, uid];
 });
 export const sellItem = (save, uid) => edit(save, (s) => {
   const it = s.inv.find((i) => i.uid === uid);
@@ -393,7 +396,12 @@ export function cleanSave(raw) {
       seen.add(it.uid); out.inv.push({ uid: it.uid, id: it.id, q: it.q });
     }
   }
-  out.equipped = (Array.isArray(raw.equipped) ? raw.equipped : []).filter((u, i, all) => seen.has(u) && all.indexOf(u) === i).slice(0, out.slots);
+  const best = new Map(); // item id -> the best equipped copy: older saves may wear several of one item
+  for (const uid of Array.isArray(raw.equipped) ? raw.equipped : []) {
+    const it = out.inv.find((i) => i.uid === uid);
+    if (it && !(best.get(it.id)?.q >= it.q)) best.set(it.id, it);
+  }
+  out.equipped = [...best.values()].map((it) => it.uid).slice(0, out.slots);
   out.next = Math.max(1, ...out.inv.map((it) => it.uid + 1));
   return out;
 }

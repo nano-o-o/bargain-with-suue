@@ -11,7 +11,7 @@ A turn-based bargaining card game, first built for the **AI Arcade on KUB Chain*
 - Every other turn Suue may answer with a card of her own, such as locking one of yours or raising the price. You are warned. Her own 3 cards sit face down; **Read** turns them over, and a **Block** trap stops the one she plays.
 - What you play sways her mood. You get hints about where it is heading, never the numbers, and her current mood is only described, so you work out what it does.
 - Get the price down to the target before patience hits 0.
-- A win gives you a copy of the item with a quality (1-100%) and some BAR (the game's coins). Each item has a perk that scales with its quality; equip up to 3 items (more slots can be bought with BAR) or sell them.
+- A win gives you a copy of the item with a quality (1-100%) and some BAR (the game's coins). Each item has a perk that scales with its quality; equip up to 3 items, one of each kind (more slots can be bought with BAR) or sell them.
 - Your items and BAR are saved in the browser; the items screen has a save code you can copy and paste.
 - The game needs no wallet. MetaMask is only asked for when you press **Claim as NFT on KUB Mainnet**.
 - On a phone you can play upright or sideways. Upright, your hand stays at the bottom of the screen; swipe it to see all your cards.

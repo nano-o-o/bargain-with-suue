@@ -232,20 +232,23 @@ assert.equal(winPrize(won("easy", 5, 80), () => 0.5).bar, 8);
 // save: copies with quality, equipment slots, BAR
 let sv = addItem(addItem(addItem(addItem(newSave(), 0, 40), 0, 90), 4, 10), 8, 100);
 assert.deepEqual(sv.inv.map((i) => i.uid), [1, 2, 3, 4]);          // duplicates are separate copies
-sv = [1, 2, 3, 4].reduce(toggleEquip, sv);
-assert.deepEqual(sv.equipped, [1, 2, 3]);                           // only 3 slots at the start
-assert.deepEqual(equippedItems(sv).map((i) => i.uid), [1, 2, 3]);
-assert.deepEqual(toggleEquip(sv, 2).equipped, [1, 3]);              // unequip
-assert.deepEqual(toggleEquip(sv, 99).equipped, [1, 2, 3]);          // unknown copy: nothing happens
+sv = addItem([1, 3, 4].reduce(toggleEquip, sv), 1, 50);
+assert.deepEqual(sv.equipped, [1, 3, 4]);
+assert.deepEqual(equippedItems(sv).map((i) => i.uid), [1, 3, 4]);
+assert.deepEqual(toggleEquip(sv, 5).equipped, [1, 3, 4]);           // only 3 slots at the start
+assert.deepEqual(toggleEquip(sv, 2).equipped, [3, 4, 2]);           // one of each item: the other copy swaps in, slots full or not
+assert.deepEqual(toggleEquip(sv, 3).equipped, [1, 4]);              // unequip
+assert.deepEqual(toggleEquip(sv, 99).equipped, [1, 3, 4]);          // unknown copy: nothing happens
+assert.deepEqual(cleanSave({ ...sv, equipped: [1, 3, 2] }).equipped, [2, 3]); // an old save with two copies keeps the better one
 assert.equal(buySlot(sv).slots, 3);                                 // not enough BAR
 const rich = { ...sv, bar: 1000 };
 assert.deepEqual([buySlot(rich).slots, buySlot(rich).bar], [4, 900]);
 assert.equal([1, 2, 3].reduce(buySlot, rich).slots, 6);            // 100 + 250 + 500, the last buy is the 6th slot
 assert.equal(buySlot({ ...rich, slots: 6 }).slots, 6);              // 6 is the most
-const sold = sellItem(sv, 2);                                       // selling takes it out of the inventory and the slots
-assert.deepEqual([sold.inv.length, sold.equipped, sold.bar], [3, [1, 3], sellValue(0, 90)]);
+const sold = sellItem(sv, 3);                                       // selling takes it out of the inventory and the slots
+assert.deepEqual([sold.inv.length, sold.equipped, sold.bar], [4, [1, 4], sellValue(4, 10)]);
 assert.ok(sellValue(0, 100) > sellValue(0, 1) && sellValue(11, 50) > sellValue(0, 50) && sellValue(0, 1) >= 1);
-assert.equal(sv.inv.length, 4);                                     // the old save was not changed
+assert.equal(sv.inv.length, 5);                                     // the old save was not changed
 
 // a save is cleaned when read: bad parts are dropped
 assert.deepEqual(cleanSave(null), newSave());
