@@ -390,3 +390,12 @@ assert.deepEqual(paginate("Supercalifragilisticexpialidocious yes", fits20), ["S
 console.log("paging checks passed");
 // Diagonals face left or right (the side sprites), never up or down
 assert.deepEqual([[1, 1], [-1, -1], [1, -1], [-1, 1], [0, 1], [0, -1], [1, 0], [.2, 1]].map(([x, y]) => facing(x, y)), ["right", "left", "right", "left", "down", "up", "right", "down"]);
+
+// Sacrifice waits for a card that drops the price; Double needs two action cards in hand
+const rig = (names) => { const m = match(9); m.hand = names.map((name, i) => ({ id: 900 + i, name })); m.trust = 40; m.mood = "calm"; return m; };
+const sac = rig(["sacrifice", "warm words", "warm words"]);
+play(sac, 900); endDraw(sac); play(sac, sac.hand[0].id);
+assert.equal(sac.boost, 0.5);
+assert.equal(canPlay(rig(["double", "plead"]), { id: 900, name: "double" }), false);
+assert.equal(canPlay(rig(["double", "plead", "plead"]), { id: 900, name: "double" }), true);
+console.log("sacrifice and double checks passed");

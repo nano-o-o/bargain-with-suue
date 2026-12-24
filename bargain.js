@@ -13,6 +13,8 @@ export const SWAY = 25; // chance each card adds to its mood
 export const HAND_LIMIT = 7;
 export const UTILITY_LIMIT = 3; // utility and trap cards per draw phase
 export const DRAW_COST = 5; // patience for the Draw 1 button, once per turn
+export const REGEN = 15; // patience Slow recover gives back at the end of each of its turns
+export const REGEN_TURNS = 3;
 // [name, price]. The order is the NFT item number in BargainItems.sol: easy 0-3, normal 4-7, hard 8-11.
 export const ITEMS = {
   easy: [["Rusty sword", 150], ["Antidote", 130], ["Herb bundle", 120], ["Clay pot", 140]],
@@ -41,7 +43,7 @@ export const UTILITY_CARDS = { look: 2, sacrifice: 2, reroll: 1, read: 2, block:
 export const CARD_HELP = {
   "small talk": "A friendly word.", plead: "Beg. Stronger with trust, spends it all.", aggressive: "Bang the counter.", bluff: "Keep a straight face.",
   flirtatious: "A rose and a smile.", counteroffer: "Name your coin.", "walk away": "Turn for the door.",
-  recover: "Calm her down. Single use.", "slow recover": "+15% patience for 3 turns. Single use.",
+  recover: "Calm her down. Single use.", "slow recover": `+${REGEN}% patience for ${REGEN_TURNS} turns. Single use.`,
   "warm words": "A kind remark.", "kind words": "A heartfelt remark.", "awkward silence": "Does nothing.",
   look: "See the top 3 cards, keep 1.", sacrifice: "Lose a random card. Next price drop +50%.",
   reroll: "Swap your whole hand.", read: "See the cards in Suue's hand.", block: "Trap: stops Suue's next card, whenever she plays it.",
@@ -117,7 +119,7 @@ export function newGame(name, price, difficulty = "easy", rng = Math.random, ite
   const s = {
     item: { name, price, target: Math.round(price * (100 - DIFFICULTY[difficulty].need) / 100) }, diff: difficulty, rng, perks, nextId: 1,
     price: 100 - (perks.open ?? 0), trust: Math.min(100, perks.trust ?? 0), turn: 0, hand: [], used: [], sway: {}, trap: null,
-    clocks: 0, regen: 0, draws: 0, utility: 0, cures: perks.cures ?? 0, log: [], news: [], status: "playing",
+    clocks: 0, regen: 0, boost: 0, draws: 0, utility: 0, cures: perks.cures ?? 0, log: [], news: [], status: "playing",
   };
   s.patience = s.max = 100 + (perks.patience ?? 0); // recovery cannot go above the start
   s.deck = shuffle(Object.entries({ ...ACTION_CARDS, ...UTILITY_CARDS }).flatMap(([n, k]) => Array(k).fill(n)), rng).map((n) => newCard(s, n));
@@ -146,7 +148,7 @@ function remove(s, c, keep = true) {
 
 function startTurn(s) {
   s.turn++;
-  s.utilityUsed = 0; s.actions = 1; s.discarded = false; s.drew = false; s.read = false; s.boost = 0;
+  s.utilityUsed = 0; s.actions = 1; s.discarded = false; s.drew = false; s.read = false;
   const fits = s.turn % 2 === 0 ? s.suueHand.filter((c) => MOOD_CARDS[s.mood]?.includes(c)) : []; // she charges for 2 turns
   s.coming = fits.length ? pick(s.rng, fits) : null;
   take(s);
@@ -167,7 +169,7 @@ function apply(s, name) {
   else if (name === "counteroffer") drop((s.mood === "proud" ? 2 : 4) + (perks.counterBoost ?? 0));
   else if (name === "walk away") { drop(s.mood === "greedy" ? 14 : 6); pay(PUSHY / 2 - (perks.walkCost ?? 0)); }
   else if (name === "recover") { trust(-20); s.patience = Math.min(s.max, s.patience + 20); }
-  else if (name === "slow recover") { trust(-50); s.regen = 3; }
+  else if (name === "slow recover") { trust(-50); s.regen = REGEN_TURNS; }
   else if (name === "warm words") trust(20);
   else if (name === "kind words") trust(35);
 }
@@ -185,7 +187,7 @@ export function canPlay(s, c) {
   if (s.utilityUsed >= UTILITY_LIMIT) return false;
   if (c.name === "block") return !s.trap; // one trap on the board at a time
   if (c.name === "read") return !s.read;
-  if (c.name === "double") return s.trust >= 30 && s.actions === 1;
+  if (c.name === "double") return s.trust >= 30 && s.actions === 1 && s.hand.filter((h) => isAction(h.name) && h.id !== s.locked).length >= 2;
   if (c.name === "sacrifice") return s.hand.length > 1 && !s.boost;
   return true;
 }
@@ -217,11 +219,13 @@ function playUtility(s, c) {
 }
 
 function playAction(s, c) {
+  const before = s.price;
   apply(s, c.name);
   say(s, `${c.name}: price ${gold(s)}, patience ${s.patience}%, trust ${s.trust}%`);
   remove(s, c, !c.name.includes("recover")); // recovery cards leave the match
   if (PUSH[c.name]) feedMood(s, PUSH[c.name]);
-  s.boost = 0; s.actions--;
+  if (s.price < before) s.boost = 0; // Sacrifice waits for a card that drops the price
+  s.actions--;
   if (s.price <= 100 - DIFFICULTY[s.diff].need) { s.status = s.phase = "won"; return; }
   skipIfStuck(s);
 }
@@ -269,19 +273,22 @@ function suueActs(s) {
   if (c && s.trap && c !== "i see you~") { say(s, `your trap blocks ${c}`); s.used.push(s.trap); s.trap = null; }
   else if (c && s.cures > 0) { s.cures--; say(s, `your Antidote cancels ${c}`); }
   else if (c) {
-    say(s, `Suue plays ${c}`);
-    if (c === "i see you~") { s.used.push(s.trap); s.trap = null; }
-    else if (c === "clocks ticking") s.clocks = 3;
-    else if (c === "oh no you don't") s.locked = s.hand.length ? pick(s.rng, s.hand).id : null;
-    else if (c === "changed my mind") { s.price = Math.min(100, s.price + 10); s.suueUsed.pop(); } // once a match: it leaves her deck
-    else if (c === "hehe" && s.hand.length) { s.phase = "hehe"; return; }
+    const played = (what) => say(s, `Suue plays ${c}: ${what}`);
+    if (c === "i see you~") { s.used.push(s.trap); s.trap = null; played("your trap is gone"); }
+    else if (c === "clocks ticking") { s.clocks = 3; played("patience drains faster for 3 turns"); }
+    else if (c === "oh no you don't") { const hit = s.hand.length ? pick(s.rng, s.hand) : null; s.locked = hit?.id ?? null; played(hit ? `your ${hit.name} is locked for a turn` : "you have no card to lock"); }
+    else if (c === "changed my mind") { s.price = Math.min(100, s.price + 10); s.suueUsed.pop(); played(`the price goes back up to ${gold(s)}`); } // once a match: it leaves her deck
+    else if (c === "hehe" && s.hand.length) { played("one of your cards becomes Awkward silence"); s.phase = "hehe"; return; }
+    else played("nothing happens");
   }
   endTurn(s);
 }
 
 function endTurn(s) {
-  if (s.regen) { s.patience = Math.min(s.max, s.patience + 15); s.regen--; }
-  s.patience -= Math.round(DRAIN * (s.clocks ? 1.5 : 1));
+  if (s.regen) { const had = s.patience; s.patience = Math.min(s.max, s.patience + REGEN); s.regen--; say(s, `slow recover: patience +${s.patience - had}%`); }
+  const drain = Math.round(DRAIN * (s.clocks ? 1.5 : 1));
+  s.patience -= drain;
+  say(s, `the turn ends: patience -${drain}%`);
   if (s.clocks) s.clocks--;
   changeMood(s);
   if (s.patience <= 0) { s.status = s.phase = "lost"; return; }

@@ -171,9 +171,11 @@
   #acts { display: flex; flex-wrap: wrap; gap: .5rem; }
   #acts:not(:empty) { margin: .4rem 0 .3rem; }
   #acts .btn { padding: .2rem .7rem; }
+  #acts .btn::first-letter { text-transform: uppercase; }
   #perkbox { margin: .2rem 0 0; }
   #perks { margin: .2rem 0 0; }
   #deck { margin: .6rem 0 0; color: var(--muted); font-size: 16px; }
+  #deck::first-letter { text-transform: uppercase; }
 
   #result { margin-top: 1.1rem; padding: .9rem 1rem; border: 3px solid var(--ink); font-weight: 400; font-size: 32px; }
   #result:empty { display: none; }
@@ -278,7 +280,8 @@
     #hand { bottom: -60px; padding: 0 12px; }
     .card:hover, .card:focus-visible { transform: translateY(-70px) rotate(0deg) scale(1.06); }
     .dbox { position: absolute; left: 50%; bottom: 240px; transform: translateX(-50%); z-index: 4; width: min(720px, 56vw); min-height: 0; max-height: calc(100vh - 300px); overflow-y: auto; background: rgba(43, 26, 16, .93); }
-    #deck { position: absolute; left: 20px; bottom: 12px; z-index: 4; margin: 0; text-shadow: 2px 2px 0 #000; }
+    #deck { position: absolute; right: 16px; top: 62px; z-index: 4; margin: 0; text-shadow: 2px 2px 0 #000; }
+    body:has(#shop:not([hidden])) .mute { top: 14px; bottom: auto; right: 150px; }
     .endbox { position: absolute; left: 50%; bottom: 240px; transform: translateX(-50%); z-index: 8; width: min(640px, 60vw); padding: 1rem;
       background: var(--wood); border: 3px solid var(--ink); border-image: url(art/ui/panel.png) 3 fill / 3px; background-clip: padding-box; box-shadow: 0 8px 0 rgba(0, 0, 0, .45); }
     .endbox:has(#result:empty) { display: none; }
@@ -358,10 +361,12 @@
     .counter { position: absolute; left: 8px; top: 40px; width: 230px; padding: .3rem .6rem; line-height: 1.2; }
     .saywrap { position: absolute; right: 8px; top: 40px; left: auto; width: 34%; transform: rotate(2deg); }
     #say { line-height: 1.25; }
-    .dbox { position: absolute; right: 8px; top: 112px; left: auto; bottom: auto; width: 34%; margin: 0; padding: .3rem .7rem; min-height: 0; max-height: calc(100vh - 250px); overflow-y: auto; display: flex; flex-direction: column; line-height: 1.25; background: rgba(43, 26, 16, .93); z-index: 4; }
-    #turn { order: -1; margin: 0; padding: 0; border: 0; }
-    #acts { order: -2; flex: none; }
-    #deck { position: absolute; left: 8px; top: 214px; margin: 0; z-index: 4; text-shadow: 2px 2px 0 #000; }
+    .dbox { position: absolute; right: 8px; top: 108px; left: auto; bottom: auto; width: 36%; margin: 0; padding: .3rem .7rem; min-height: 0; max-height: calc(100vh - 253px); overflow-y: auto; display: flex; flex-direction: column; line-height: 1.25; background: rgba(43, 26, 16, .93); z-index: 4; }
+    #turn { margin-top: .2rem; padding-top: .2rem; }
+    #acts, #acts:not(:empty) { position: fixed; left: 244px; top: 6px; z-index: 5; margin: 0; gap: 4px; }   /* the top strip: cards can reach high up the screen */
+    #acts .btn { padding: 0 .4rem; }
+    .long { display: none; }
+    #deck { position: absolute; left: 476px; top: 8px; margin: 0; z-index: 4; text-shadow: 2px 2px 0 #000; }
     #hand { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; padding: 0; gap: 0; overflow: visible; justify-content: center; pointer-events: none; }
     .card { flex: 0 1 156px; width: auto; margin: 0 2px; padding-top: 0; transform: none; }   /* shrinks, also under 700px wide, so a full hand stays on screen */
     .card:hover, .card:focus-visible { transform: none; }
@@ -376,7 +381,7 @@
     #result { margin-top: 0; font-size: 16px; }
     .claimbar { margin-top: .6rem; }
     #shop > details { display: none; }
-    #suuehand { left: 246px; top: 8px; }
+    #suuehand { left: 300px; top: 36px; }
     .scard { width: 40px; }
   }
   /* no room beside the price panel on a phone: read cards open in the middle of the screen */
@@ -502,7 +507,7 @@
 </div>
 
 <script type="module">
-import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, newGame, play, endDraw, buyDraw, canBuyDraw, choose as pickCard, startDiscard, cancelDiscard, endPeek, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, REGEN, REGEN_TURNS, newGame, play, endDraw, buyDraw, canBuyDraw, choose as pickCard, startDiscard, cancelDiscard, endPeek, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
 import { itemFile, cardFile, drawStage, drawWorld, portrait, pngSprite, showPng, firefly } from "./art.js";
 import { delayAfter, paginate } from "./typing.js";
 import { W, H, createWorld, enter, step, nearest, talk } from "./world.js";
@@ -663,20 +668,25 @@ setInterval(() => { if (!$("shop").hidden && lastMood) { if (++beat % 5 === 0 ||
 const needTrust = (n, fail) => [`needs ${n}% trust`, fail, (s) => s.trust < n];
 const CARD_COND = {
   bluff: needTrust(34, "caught now"),
-  flirtatious: ["needs the right mood", "", () => false],
   recover: needTrust(20, "needs 20% trust"),
   "slow recover": needTrust(50, "needs 50% trust"),
-  double: needTrust(30, "needs 30% trust"),
+  double: ["needs 30% trust", "need 30% + 2 cards", (s) => s.trust < 30 || s.hand.filter((c) => isAction(c.name) && c.id !== s.locked).length < 2],
 };
 // The numbers come from the rules (cardEffect), so perks show up on the cards. Read as if she were calm, so the mood is not given away.
 function cardFx(s, name) {
   if (!isAction(name)) return [];
-  const e = cardEffect({ ...s, mood: "calm" }, name), signed = (n) => `${n > 0 ? "+" : ""}${n}%`;
-  return [
+  const effect = (mood) => cardEffect({ ...s, mood }, name), signed = (n) => `${n > 0 ? "+" : ""}${n}%`;
+  const lines = (e, patience) => [
     e.price && ["price", `-${e.price}% price`],
     e.trust && ["trust", `${signed(e.trust)} trust`],
-    ["patience", e.patience ? `${signed(e.patience)} patience` : "no patience cost"],
+    ["patience", patience ?? (e.patience ? `${signed(e.patience)} patience` : "no patience cost")],
   ].filter(Boolean);
+  const calm = effect("calm");
+  // Flirtatious does nothing good in the wrong mood, so show both outcomes. Neither depends on her mood now.
+  if (name === "flirtatious") { const hit = effect("cheerful"); return [["warn", "right mood:"], ...lines(hit).filter(([k]) => k !== "patience"), ["patience", `else ${signed(calm.patience)} patience`]]; }
+  if (name === "recover" && !calm.patience) return lines(calm, "patience full");
+  if (name === "slow recover") return lines(calm, `+${REGEN}% patience x${REGEN_TURNS} turns`);
+  return lines(calm);
 }
 let busy = false, lastW = 0, lastStatus = "playing", shown = null;   // shown = ids of the cards on screen, so only new ones slide in
 
@@ -720,6 +730,7 @@ function turnText(s) {
   const lines = [...s.news];
   lines.push(s.coming ? "Suue is preparing something. It lands after your action." : "Suue is not preparing anything this turn.");
   if (s.trap) lines.push("Trap set: Block is waiting for her next card.");
+  if (s.boost) lines.push("Sacrifice: your next price drop is +50%.");
   if (s.clocks) lines.push(`Clocks ticking: ${s.clocks} turns left.`);
   if (s.cures) lines.push(`Antidote doses left: ${s.cures}.`);
   const left = UTILITY_LIMIT - s.utilityUsed;
@@ -734,8 +745,9 @@ function turnText(s) {
   return lines.join("\n");
 }
 function phaseButtons(s) {
-  const btn = (textContent, move, props = {}) => el("button", { className: "btn", textContent, onclick: () => act(move), ...props });
-  if (s.phase === "draw") return [btn("Go to action phase", endDraw), btn(`Draw 1 (-${DRAW_COST}% patience)`, buyDraw, { className: "btn quiet", disabled: !canBuyDraw(s) }), btn("Discard 1, draw 1", startDiscard, { className: "btn quiet", disabled: s.discarded || s.hand.every((c) => c.id === s.locked) })];
+  const btn = (label, move, props = {}) => el("button", { className: "btn", onclick: () => act(move), ...props }, ...[].concat(label));
+  const long = (textContent) => el("span", { className: "long", textContent });
+  if (s.phase === "draw") return [btn([long("Go to "), "action", long(" phase")], endDraw), btn(["Draw ", long("1 ("), `-${DRAW_COST}%`, long(" patience)")], buyDraw, { className: "btn quiet", disabled: !canBuyDraw(s) }), btn(["Discard", long(" 1, draw 1")], startDiscard, { className: "btn quiet", disabled: s.discarded || s.hand.every((c) => c.id === s.locked) })];
   if (s.phase === "discard") return [btn("Cancel", cancelDiscard, { className: "btn quiet" })];
   return [];
 }
@@ -775,7 +787,7 @@ function draw() {
   $("perkbox").hidden = !playing || !s.perkTexts.length;
   $("perksum").textContent = `Your perks (${s.perkTexts.length})`;
   $("perks").textContent = s.perkTexts.join(" ");
-  $("deck").textContent = `Cards left in deck: ${s.deck.length}`;
+  $("deck").replaceChildren(el("span", { className: "long", textContent: "Cards left in " }), `deck: ${s.deck.length}`);
   $("result").className = playing ? "" : s.status;
   $("result").textContent = { won: `Sold! The ${s.item.name} is yours for ${price} gold. Quality ${s.prize?.q}%, +${s.prize?.bar} BAR${s.prize?.bonus ? ` (${s.prize.bonus} bonus for high trust)` : ""}.`,
     lost: "Suue throws you out of the shop. Try another match.", playing: "" }[s.status];
