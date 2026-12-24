@@ -106,7 +106,7 @@
   .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; overflow: auto; background: rgba(10, 5, 2, .8); }
   .picker { width: 100%; max-width: 880px; }
   .picker h2 { margin: 0 0 .75rem; }
-  .diffcards { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; }
+  .diffcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
   .diffcard { display: grid; justify-items: center; align-content: start; gap: .5rem; padding: .8rem .6rem; text-align: center;
     background: var(--parchment); border: 3px solid var(--ink); border-image: url(art/ui/parchment.png) 3 fill / 3px; background-clip: padding-box; box-shadow: 0 5px 0 var(--parchment-edge); }
   button.diffcard { cursor: pointer; }
@@ -136,11 +136,10 @@
   #bar { height: 100%; width: 0; background: url(art/ui/bar-fill.png) 0 0 / 100% 100%; transition: width .5s ease-out; }
   .meter { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; }
   .meter b { min-width: 4rem; font-weight: 400; }
-  .pips { display: flex; flex-wrap: wrap; gap: 2px; }
-  .pip { width: 8px; height: 13px; background: var(--wood-dark); border: 2px solid var(--ink); border-image: url(art/ui/pip.png) 2 fill / 2px; background-clip: padding-box; transition: background .3s; }
-  .pip.on { background: var(--gold); border-image-source: url(art/ui/pip-on.png); }
-  .gem { width: 13px; height: 13px; transform: rotate(45deg); margin: 0 3px; background: var(--wood-dark); border: 2px solid var(--ink); border-image: url(art/ui/gem.png) 2 fill / 2px; background-clip: padding-box; transition: background .3s; }
-  .gem.on { background: #5fd0d0; border-image-source: url(art/ui/gem-on.png); }
+  .meter .bar { flex: 1; margin: 0; }
+  .meter span { min-width: 2.5rem; text-align: right; }
+  .fill { height: 100%; transition: width .5s ease-out; }
+  #patience { background: #c4382b; } #trust { background: #3fb8b8; }
 
   /* Suue's speech: torn-paper bubble over the scene, tail pointing at her */
   .saywrap { position: absolute; right: 2%; top: 4%; width: 31%; transform: rotate(3deg); }
@@ -151,9 +150,16 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
   /* mood box: same wood and parchment as the rest of the game */
-  .dbox { padding: .9rem 1.2rem; min-height: 5.4rem; background: var(--plank); color: var(--parchment);
+  .dbox { scrollbar-width: thin; scrollbar-color: var(--parchment) transparent; padding: .9rem 1.2rem; min-height: 5.4rem; background: var(--plank); color: var(--parchment);
     border: 4px solid var(--parchment); border-image: url(art/ui/moodbox.png) 4 / 4px; background-clip: padding-box; box-shadow: inset 0 0 0 3px var(--ink), 0 5px 0 rgba(0, 0, 0, .4);
-    font-size: 16px; line-height: 1.55; letter-spacing: .02em; white-space: pre-line; }
+    font-size: 16px; line-height: 1.55; letter-spacing: .02em; }
+  #mood, #turn { white-space: pre-line; }
+  #turn { margin-top: .5rem; padding-top: .4rem; border-top: 2px solid var(--parchment-edge); }
+  #acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+  #acts:not(:empty) { margin: .4rem 0 .3rem; }
+  #acts .btn { padding: .2rem .7rem; }
+  #perkbox { margin: .2rem 0 0; }
+  #perks { margin: .2rem 0 0; }
   #deck { margin: .6rem 0 0; color: var(--muted); font-size: 16px; }
 
   #result { margin-top: 1.1rem; padding: .9rem 1rem; border: 3px solid var(--ink); font-weight: 400; font-size: 32px; }
@@ -164,7 +170,7 @@
 
   /* the hand: plank-wood cards fanned across the bottom of the scene */
   #hand { position: absolute; left: 50%; bottom: -170px; transform: translateX(-50%); display: flex; justify-content: center; width: 100%; pointer-events: none; }
-  .card { --rot: 0deg; --drop: 0px; position: relative; flex: none; width: 168px; margin: 0 -6px; padding: 0; display: grid; grid-template-rows: auto auto 1fr auto;
+  .card { --rot: 0deg; --drop: 0px; position: relative; flex: 0 1 168px; min-width: 0; margin: 0 -3px; padding: 0; display: grid; grid-template-rows: auto auto 1fr auto;
     text-align: center; cursor: pointer; pointer-events: auto; color: var(--parchment); font: inherit;
     background: url(art/ui/card-planks.png) 0 0 / 22px 100% repeat-x, repeating-linear-gradient(90deg, #6a4128 0 20px, #5a3620 20px 22px); border: 3px solid #d9c9a8; border-radius: 8px;
     border-image: url(art/ui/card.png) 3 / 3px; background-clip: padding-box;
@@ -175,12 +181,14 @@
   .card.burn { pointer-events: none; animation: burn .55s ease-in forwards; z-index: 6; }
   .card.burn::after { content: ""; position: absolute; inset: -4px; border-radius: 8px; background: url(art/ui/flames.png) 0 0 / 100% 100%; mix-blend-mode: screen; animation: flames .55s ease-in forwards; }
   .card::before { content: ""; position: absolute; top: -14px; left: 50%; width: 20px; height: 20px; margin-left: -10px; background: url(art/ui/diamond.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }   /* without the PNG: no diamond */
-  .card:hover:not(:disabled), .card:focus-visible { transform: translateY(-30px) rotate(0deg) scale(1.06); z-index: 5; box-shadow: inset 0 0 0 2px #2a1810, 0 12px 0 rgba(0, 0, 0, .4); }
-  .card:disabled { opacity: .55; cursor: default; }
+  .card:hover, .card:focus-visible { transform: translateY(-30px) rotate(0deg) scale(1.06); z-index: 5; box-shadow: inset 0 0 0 2px #2a1810, 0 12px 0 rgba(0, 0, 0, .4); }
+  .card:disabled { filter: brightness(.6); cursor: default; }
+  .card.utility .ctitle { background: #1f3a55; border-image: none; border-bottom-color: #10202f; }
+  .card.utility .cdesc { color: #bfe0ff; }
   .ctitle { display: block; padding: 4px 8px; background: #2a1d17; border-bottom: 2px solid #1a100a; border-radius: 4px 4px 0 0; border-image: url(art/ui/ctitle.png) 3 fill / 3px; text-transform: capitalize; }
-  .cart { display: grid; place-items: center; padding: 8px 0 4px; }
-  .cart .px { width: 80px; height: 80px; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .4)); }
-  .cdesc { padding: 0 8px; line-height: 1.2; color: #e8d6ad; }
+  .cart { display: grid; place-items: center; padding: 6px 0 2px; }
+  .cart .px { width: 64px; height: 64px; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .4)); }
+  .cdesc { padding: 0 6px 4px; line-height: 1.2; color: #e8d6ad; }
   .cfx { display: grid; gap: 3px; padding: 6px; }
   .fx { display: block; padding: 0 6px; line-height: 18px; text-align: left; background: #2a1d17; border-left: 6px solid var(--c); border-radius: 3px;
     border-image: var(--img) 3 3 3 6 fill / 3px 3px 3px 6px; }
@@ -252,20 +260,21 @@
     #stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); border: 0; box-shadow: none; transform: translate(-50%, -50%); }
     .counter { left: 20px; top: 16px; width: 360px; }
     .saywrap { right: auto; left: calc(50% + 11vw); top: max(64px, 15vh); width: min(420px, 28vw); }
-    #hand { bottom: -60px; }
-    .card:hover:not(:disabled), .card:focus-visible { transform: translateY(-70px) rotate(0deg) scale(1.06); }
-    .dbox { position: absolute; left: 50%; bottom: 240px; transform: translateX(-50%); z-index: 4; width: min(720px, 56vw); min-height: 0; background: rgba(43, 26, 16, .93); }
+    #hand { bottom: -60px; padding: 0 12px; }
+    .card:hover, .card:focus-visible { transform: translateY(-70px) rotate(0deg) scale(1.06); }
+    .dbox { position: absolute; left: 50%; bottom: 240px; transform: translateX(-50%); z-index: 4; width: min(720px, 56vw); min-height: 0; max-height: calc(100vh - 300px); overflow-y: auto; background: rgba(43, 26, 16, .93); }
     #deck { position: absolute; left: 20px; bottom: 12px; z-index: 4; margin: 0; text-shadow: 2px 2px 0 #000; }
     .endbox { position: absolute; left: 50%; bottom: 240px; transform: translateX(-50%); z-index: 8; width: min(640px, 60vw); padding: 1rem;
       background: var(--wood); border: 3px solid var(--ink); border-image: url(art/ui/panel.png) 3 fill / 3px; background-clip: padding-box; box-shadow: 0 8px 0 rgba(0, 0, 0, .45); }
     .endbox:has(#result:empty) { display: none; }
     #shop:has(#result:not(:empty)) .dbox { display: none; }
     #result { margin-top: 0; }
-    #shop details { display: none; }
+    #shop > details { display: none; }
   }
   /* shorter windows: keep Suue's face clear by moving the mood box (and the end-of-match box) to the left, under the price panel */
   @media (min-width: 901px) and (min-height: 620px) and (max-height: 899px) {
     .dbox, .endbox { left: 20px; bottom: auto; top: 190px; transform: none; width: 360px; }
+    .dbox { max-height: calc(100vh - 390px); padding: .5rem .8rem; line-height: 1.3; }
     #result { font-size: 16px; }
   }
 
@@ -297,12 +306,14 @@
     .dbox { order: 5; margin-top: 0; }
     #hand { order: 6; }
     #deck { order: 7; }
-    #shop details { order: 8; margin-top: 0; }
+    #shop > details { order: 8; margin-top: 0; }
+    #acts .btn { padding: .2rem .5rem; }
+    .dbox { line-height: 1.35; padding: .6rem .8rem; }
     .counter, .saywrap { position: static; width: auto; transform: none; filter: none; }
     #shop:has(#result:not(:empty)) .dbox, .endbox:has(#result:empty) { display: none; }
     #hand { position: static; transform: none; width: auto; justify-content: flex-start; gap: .9rem; padding: 18px .4rem 12px; overflow-x: auto; scroll-snap-type: x mandatory; pointer-events: auto; }
-    .card { width: 44%; margin: 0; transform: none; scroll-snap-align: start; }
-    .card:hover:not(:disabled), .card:focus-visible { transform: none; }
+    .card { flex: none; width: 44%; margin: 0; transform: none; scroll-snap-align: start; }
+    .card:hover, .card:focus-visible { transform: none; }
   }
 
   /* phones on their side (or any short window): the shop fills the screen like on desktop, with small cards (title and effects only) along the bottom */
@@ -317,13 +328,14 @@
     .counter { position: absolute; left: 8px; top: 40px; width: 230px; padding: .3rem .6rem; line-height: 1.2; }
     .saywrap { position: absolute; right: 8px; top: 40px; left: auto; width: 34%; transform: rotate(2deg); }
     #say { line-height: 1.25; }
-    .dbox { position: absolute; right: 8px; top: 150px; left: auto; bottom: auto; width: 34%; margin: 0; padding: .3rem .7rem; min-height: 0; line-height: 1.25; background: rgba(43, 26, 16, .93); z-index: 4; }
+    .dbox { position: absolute; right: 8px; top: 112px; left: auto; bottom: auto; width: 34%; margin: 0; padding: .3rem .7rem; min-height: 0; max-height: calc(100vh - 250px); overflow-y: auto; display: flex; flex-direction: column; line-height: 1.25; background: rgba(43, 26, 16, .93); z-index: 4; }
+    #turn { order: -1; margin: 0; padding: 0; border: 0; }
+    #acts { order: -2; flex: none; }
     #deck { position: absolute; left: 8px; top: 214px; margin: 0; z-index: 4; text-shadow: 2px 2px 0 #000; }
     #hand { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; padding: 0; gap: 0; overflow: visible; justify-content: center; pointer-events: none; }
-    .card { width: 156px; margin: 0 2px; padding-top: 0; transform: none; }
-    .card:hover:not(:disabled), .card:focus-visible { transform: none; }
-    .fx { white-space: nowrap; }
-    .cart, .cdesc { display: none; }
+    .card { flex-basis: 156px; margin: 0 2px; padding-top: 0; transform: none; }
+    .card:hover, .card:focus-visible { transform: none; }
+    .cart, .card:not(.utility) .cdesc { display: none; }
     .ctitle { padding: 2px 8px; }
     .cfx { padding: 4px; gap: 2px; }
     .fx { line-height: 16px; }
@@ -333,7 +345,7 @@
     #shop:has(#result:not(:empty)) .dbox { display: none; }
     #result { margin-top: 0; font-size: 16px; }
     .claimbar { margin-top: .6rem; }
-    #shop details { display: none; }
+    #shop > details { display: none; }
   }
   /* the Sound button must not sit on cards or the joystick: tuck it into the top left on touch-sized screens */
   @media (max-width: 700px), (orientation: landscape) and (max-height: 619px) {
@@ -366,13 +378,18 @@
         <p id="goal"></p>
         <div class="price" aria-live="polite"><span id="price"></span><span>gold</span></div>
         <div class="bar" aria-hidden="true"><div id="bar"></div></div>
-        <div class="meter"><b>Patience</b><div class="pips" id="patience" role="img"></div></div>
-        <div class="meter"><b>Trust</b><div class="pips" id="trust" role="img"></div></div>
+        <div class="meter"><b>Patience</b><div class="bar" id="patiencebar" role="meter" aria-label="Patience" aria-valuemin="0"><div class="fill" id="patience"></div></div><span id="patiencetext" aria-hidden="true"></span></div>
+        <div class="meter"><b>Trust</b><div class="bar" id="trustbar" role="meter" aria-label="Trust" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="trust"></div></div><span id="trusttext" aria-hidden="true"></span></div>
       </div>
       <div class="saywrap" id="saywrap"><div id="say"></div></div>
       <div id="hand" role="group" aria-label="Your hand"></div>
     </div>
-    <div class="dbox" id="mood" aria-live="polite"></div>
+    <div class="dbox">
+      <div id="mood" aria-live="polite"></div>
+      <div id="turn" role="status"></div>
+      <div id="acts"></div>
+      <details id="perkbox"><summary id="perksum"></summary><p id="perks"></p></details>
+    </div>
     <p id="deck"></p>
     <div id="winfx" hidden><div class="winitem" id="winitem"></div></div>
     <div class="endbox">
@@ -427,7 +444,7 @@
       <textarea class="code" id="code" aria-label="Save code" spellcheck="false"></textarea>
       <div class="pickfoot"><button class="btn quiet" id="copycode">Copy save code</button><button class="btn quiet" id="loadcode">Load save code</button></div>
       <p id="codemsg" role="status"></p>
-      <div class="pickfoot"><button class="btn quiet" id="resetbtn">Reset progress</button><span>Erases items, BAR and the tutorial. Copy your save code first if you want it back.</span></div>
+      <div class="pickfoot"><button class="btn quiet" id="resetbtn">Reset progress</button><span>Erases items, BAR and the opening story. Copy your save code first if you want it back.</span></div>
     </details>
   </div>
 </div>
@@ -445,8 +462,8 @@
 </div>
 
 <script type="module">
-import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, newGame, playCard, cardEffect, tutorialGame, perkText, perksFor, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
-import { TUTORIAL_FILE, itemFile, cardFile, drawStage, drawWorld, portrait, pngSprite, showPng, firefly } from "./art.js";
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, newGame, play, endDraw, buyDraw, canBuyDraw, choose as pickCard, startDiscard, cancelDiscard, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
+import { itemFile, cardFile, drawStage, drawWorld, portrait, pngSprite, showPng, firefly } from "./art.js";
 import { delayAfter, paginate } from "./typing.js";
 import { W, H, createWorld, enter, step, nearest, talk } from "./world.js";
 
@@ -470,7 +487,7 @@ const el = (tag, props = {}, ...kids) => {
   node.append(...kids);
   return node;
 };
-let bob = 0, lastMood, lastItemFile, state, maxPatience, tutorial = false, lastDiff = "easy", lastIdx = 0, contract, account, watching = false, claiming = false;
+let bob = 0, lastMood, lastItemFile, state, lastDiff = "easy", lastIdx = 0, contract, account, watching = false, claiming = false;
 
 // ---------- saved in this browser: tutorial done, today's free rerolls, and the save (BAR, items, equipment) ----------
 const store = {
@@ -487,23 +504,20 @@ showBar();
 
 // ---------- screens ----------
 function showMenu() { stopWorld(); $("shop").hidden = true; $("menu").hidden = false; $("menu").classList.remove("scene"); window.restartFlies?.(); closePicker(); }
-function showShop() { stopWorld(); $("winfx").hidden = true; lastStatus = "playing"; lastSay = ""; lastPrice = ""; lastW = 0; busy = false; $("bar").style.width = "0%"; void $("bar").offsetWidth; $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
+function showShop() { stopWorld(); $("winfx").hidden = true; lastStatus = "playing"; lastSay = ""; lastMoodText = ""; lastPrice = ""; lastW = 0; busy = false; shown = null; $("bar").style.width = "0%"; void $("bar").offsetWidth; $("menu").hidden = true; $("shop").hidden = false; closePicker(); window.scrollTo(0, 0); }
 
 const FLAVOUR = { easy: "A gentle haggle.", normal: "Suue digs in her heels.", hard: "Suue guards every coin." };
 function drawPicker() {
   const stock = dailyStock(today(), rerollsUsed());
-  const tutorialCard = el("button", { className: "diffcard", style: "--i:0", onclick: startTutorial },
-    el("strong", { textContent: "Tutorial" }), pngSprite(TUTORIAL_FILE), el("span", { className: "iname", textContent: "Healing potion" }),
-    el("small", { textContent: "Learn the cards with Suue. A practice item, not an NFT." }));
-  const cards = Object.entries(DIFFICULTY).map(([d, { patience, need }], n) => el("div", { className: "diffcard", style: `--i:${n + 1}` },
+  const cards = Object.entries(DIFFICULTY).map(([d, { need, ceil }], n) => el("div", { className: "diffcard", style: `--i:${n}` },
     el("strong", { textContent: d[0].toUpperCase() + d.slice(1) }),
-    el("small", { textContent: `${FLAVOUR[d]} Price falls ${need}%, patience ${patience}.` }),
+    el("small", { textContent: `${FLAVOUR[d]} Price must fall ${need}%. Item quality up to ${ceil}%.` }),
     el("div", { className: "stock" }, ...stock[d].map((idx) => {
       const [name, price] = ITEMS[d][idx];
       return el("button", { className: "stockitem", title: `Starting price ${price} gold`, onclick: () => startMatch(d, idx) },
         pngSprite(itemFile(name)), el("span", { textContent: name }));
     }))));
-  $("cards").replaceChildren(tutorialCard, ...cards);
+  $("cards").replaceChildren(...cards);
   const left = FREE_REROLLS - rerollsUsed();
   $("reroll").disabled = left <= 0;
   $("rerollnote").textContent = left > 0 ? `${left} free ${left === 1 ? "try" : "tries"} left today` : "No free tries left. Come back tomorrow.";
@@ -524,23 +538,15 @@ $("reroll").onclick = () => {
 };
 
 // ---------- starting a match ----------
-const calm = () => 0; // the tutorial keeps every mood after the scripted ones calm
+// shortcut: the old tutorial taught the old rules and is gone (see git 8e62459); rewrite it with card-locking.
 function startMatch(diff, idx) {
   const [name, price] = ITEMS[diff][idx];
   const worn = equippedItems(save);
-  state = newGame(name, price, diff, Math.random, perksFor(worn));
+  state = newGame(name, price, diff, Math.random, worn);
   state.perkTexts = worn.map((it) => perkText(ITEM_NAMES[it.id], it.q));
-  maxPatience = state.patience;
-  tutorial = false; lastDiff = diff; lastIdx = idx;
+  lastDiff = diff; lastIdx = idx;
   if (!claiming) $("chain").textContent = "";
-  dealMode = "all"; showShop(); draw();
-}
-function startTutorial() {
-  state = tutorialGame();
-  maxPatience = state.patience;
-  tutorial = true;
-  if (!claiming) $("chain").textContent = "";
-  dealMode = "all"; showShop(); draw();
+  showShop(); draw();
   sfx("voice-hello");
 }
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -567,7 +573,7 @@ document.addEventListener("click", (e) => {
 });
 $("menuBtn").onclick = () => startWorld("shop", "counter");
 $("choose").onclick = openPicker;
-$("again").onclick = () => (tutorial ? startTutorial() : startMatch(lastDiff, lastIdx));
+$("again").onclick = () => startMatch(lastDiff, lastIdx);
 
 const MOOD_SAY = {
   calm: "Good day, traveller. What brings you to my shop?",
@@ -579,25 +585,13 @@ const MOOD_SAY = {
   generous: "I feel kind today. Perhaps I can spare a little.",
   proud: "Only the finest wares stand in my shop. Mind your tone.",
 };
-// Suue's lines in the tutorial. They follow what was played, not the turn number, so a wrong card cannot make them lie.
-function tutorLine(s) {
-  const played = s.log.map((l) => l.split(" (")[0]), last = played[played.length - 1];
-  if (!played.length) return "Welcome, traveller. Haggling is a duel of wits. Every card costs my patience, and you win when the price falls to 80 gold. Begin with small talk: it builds trust.";
-  if (played.includes("plead")) return "See how the price fell? Counteroffer and walk away are steady cuts. Keep at it until it reaches 80 gold.";
-  if (s.trust >= 3 && s.hand.includes("plead")) return "Trust is full, and three is the most there is. Now plead: the more trust you hold, the harder it strikes, and it spends all of it.";
-  if (s.mood === "lonely") return last === "small talk" ? "Good. I am lonely today, as my mood shows, so small talk earns double trust. Play it again." : "That cut the price, but I am lonely today, so small talk earns double trust. Try it.";
-  return last === "small talk" ? "Good. Trust is building. Play small talk again, then plead once you hold some." : "That cut the price, but small talk builds the trust that makes plead strike hard. Try it.";
-}
 function suueLine(s) {
-  if (s.status === "won") return tutorial ? "You have the knack. Now choose how bold you are." : "Hmph. Fine, take it, and tell no one how little I got for it.";
-  if (s.status === "lost") return tutorial ? "My patience is spent! Try the lesson once more." : "Away with you! Come back when you have learned to haggle.";
-  if (tutorial) return tutorLine(s);
+  if (s.status === "won") return "Hmph. Fine, take it, and tell no one how little I got for it.";
+  if (s.status === "lost") return "Away with you! Come back when you have learned to haggle.";
   return MOOD_SAY[s.mood];
 }
 
 // ---------- drawing the shop ----------
-const pips = (n, max, cls) => Array.from({ length: max }, (_, i) => el("span", { className: `${cls}${i < n ? " on" : ""}` }));
-
 // Text types out letter by letter, pausing at punctuation; screen readers get the whole line at once.
 // Returns { typing, finish() }: finish shows the rest of the line at once. blip = a tick sound per letter. done runs when the whole line is shown.
 const typers = new Map();
@@ -619,91 +613,142 @@ function say(node, text, { blip = false, done } = {}) {
   next();
   return t;
 }
-let lastSay = "", lastPrice = "";
+let lastSay = "", lastMoodText = "", lastPrice = "";
 function renderStage() { drawStage($("stage"), lastMood, lastItemFile, bob); }
 // redraws every 150 ms for the candle flames; Suue bobs every 5th redraw (700 ms when motion is reduced)
 let beat = 0;
 setInterval(() => { if (!$("shop").hidden && lastMood) { if (++beat % 5 === 0 || reduced) bob = bob ? 0 : 1; renderStage(); } }, reduced ? 700 : 150);
 
-// What each card says and does. Mood effects are in the hover text.
-// Conditions the plain effect list hides: [text, text when it would fail if played now, test for failing now]
+// Conditions the effect list hides: [text, text when it cannot work now, test for that]
+const needTrust = (n, fail) => [`needs ${n}% trust`, fail, (s) => s.trust < n];
 const CARD_COND = {
-  bluff: ["needs trust", "caught now", (s) => s.trust === 0 || s.mood === "suspicious"],
-  flirtatious: ["cheerful only", "no effect now", (s) => s.mood !== "cheerful"],
+  bluff: needTrust(34, "caught now"),
+  flirtatious: ["needs the right mood", "", () => false],
+  recover: needTrust(20, "needs 20% trust"),
+  "slow recover": needTrust(50, "needs 50% trust"),
+  double: needTrust(30, "needs 30% trust"),
 };
-const CARD_BLURB = {
-  "small talk": "A friendly word.", plead: "Beg, with feeling.", aggressive: "Bang the counter.", bluff: "Keep a straight face.",
-  flirtatious: "A rose and a smile.", counteroffer: "Name your coin.", "walk away": "Turn for the door.",
-};
-// The numbers come from the rules (cardEffect), so perks and moods show up on the cards.
-function cardFx(s, card) {
-  const e = cardEffect(s, card);
+// The numbers come from the rules (cardEffect), so perks show up on the cards. Read as if she were calm, so the mood is not given away.
+function cardFx(s, name) {
+  if (!isAction(name)) return [];
+  const e = cardEffect({ ...s, mood: "calm" }, name), signed = (n) => `${n > 0 ? "+" : ""}${n}%`;
   return [
     e.price && ["price", `-${e.price}% price`],
-    e.trust && ["trust", `${e.trust > 0 ? "+" : ""}${e.trust} trust`],
-    ["patience", e.patience > 0 ? `-${e.patience} patience` : "no patience cost"],
+    e.trust && ["trust", `${signed(e.trust)} trust`],
+    ["patience", e.patience ? `${signed(e.patience)} patience` : "no patience cost"],
   ].filter(Boolean);
 }
-let dealMode = "", busy = false, lastW = 0, lastStatus = "playing";
-// The card burns up, then the play resolves and a new card slides in
-function playIt(i, node) {
+let busy = false, lastW = 0, lastStatus = "playing", shown = null;   // shown = ids of the cards on screen, so only new ones slide in
+
+// Every move goes through here. With a card node, the card burns up first.
+function act(move, node) {
   if (busy) return;
   busy = true;
-  node.classList.add("burn");
-  sfx("burn");
-  setTimeout(() => {
-    state = playCard(state, i, tutorial ? calm : undefined);
-    if (state.status === "won" && !tutorial) {   // a win pays once: BAR and one copy of the item with its rolled quality
+  const match = state;
+  const run = () => {
+    if (state !== match) return;   // a new match started while the card was burning
+    move(state);
+    if (state.status === "won" && !state.prize) {   // a win pays once: BAR and one copy of the item with its rolled quality
       state.prize = winPrize(state);
       commit(addItem({ ...save, bar: save.bar + state.prize.bar }, ITEM_NAMES.indexOf(state.item.name), state.prize.q));
     }
-    dealMode = "last"; busy = false; draw(); sfx("slide");
-  }, reduced ? 0 : 520);
+    busy = false; draw();
+  };
+  if (!node) return run();
+  node.classList.add("burn");
+  sfx("burn");
+  setTimeout(() => { run(); sfx("slide"); }, reduced ? 0 : 520);
+}
+
+function cardButton(s, c, i, count) {
+  const picking = s.phase === "keep" || s.phase === "discard" || s.phase === "hehe";
+  const enabled = s.status === "playing" && (s.phase === "discard" ? c.id !== s.locked : picking || canPlay(s, c));
+  const cond = CARD_COND[c.name], fails = cond?.[2](s), mid = (count - 1) / 2;
+  const locked = c.id === s.locked ? " (locked)" : "";
+  const fresh = !shown ? " deal" : shown.has(c.id) ? "" : " fresh";
+  return el("button", {
+    className: "card" + (isAction(c.name) ? "" : " utility") + fresh,
+    disabled: !enabled, title: CARD_HELP[c.name], style: `--i:${i};--rot:${(i - mid) * 4}deg;--drop:${Math.abs(i - mid) * 6}px`,
+    onclick: (e) => act((m) => (picking ? pickCard(m, c.id) : play(m, c.id)), s.phase === "keep" ? null : e.currentTarget),
+  }, el("span", { className: "ctitle", textContent: c.name + locked }), el("span", { className: "cart" }, pngSprite(cardFile(c.name))),
+  el("span", { className: "cdesc", textContent: CARD_HELP[c.name] }), el("span", { className: "cfx" }, ...cardFx(s, c.name).map(([k, t]) => el("span", { className: `fx fx-${k}`, textContent: t })),
+    ...(cond ? [el("span", { className: `fx ${fails ? "fx-fail" : "fx-warn"}`, textContent: fails ? cond[1] : cond[0] })] : [])));
+}
+
+// What just happened, what Suue is up to, and what the player can do now
+function turnText(s) {
+  const lines = [...s.news];
+  lines.push(!s.coming ? "Suue is not preparing anything this turn." : s.read ? `Suue is preparing ${s.coming}: ${SUUE_CARDS[s.coming]}` : "Suue is preparing something. It lands after your action.");
+  if (s.trap) lines.push("Trap set: Block is waiting for her next card.");
+  if (s.clocks) lines.push(`Clocks ticking: ${s.clocks} turns left.`);
+  if (s.cures) lines.push(`Antidote doses left: ${s.cures}.`);
+  const left = UTILITY_LIMIT - s.utilityUsed;
+  lines.push({
+    draw: `Draw phase: up to ${left} more trap or utility ${left === 1 ? "card" : "cards"}.`,
+    action: s.actions === 2 ? "Action phase: play 2 action cards." : "Action phase: play an action card.",
+    keep: "Look: choose one card to keep.",
+    discard: "Choose a card to discard.",
+    hehe: "Hehe: choose a card to swap for Awkward silence.",
+  }[s.phase]);
+  return lines.join("\n");
+}
+function phaseButtons(s) {
+  const btn = (textContent, move, props = {}) => el("button", { className: "btn", textContent, onclick: () => act(move), ...props });
+  if (s.phase === "draw") return [btn("Go to action phase", endDraw), btn(`Draw 1 (-${DRAW_COST}% patience)`, buyDraw, { className: "btn quiet", disabled: !canBuyDraw(s) }), btn("Discard 1, draw 1", startDiscard, { className: "btn quiet", disabled: s.discarded || s.hand.every((c) => c.id === s.locked) })];
+  if (s.phase === "discard") return [btn("Cancel", cancelDiscard, { className: "btn quiet" })];
+  return [];
+}
+
+function meter(id, value, max) {
+  const n = Math.max(0, value);
+  $(id).style.width = `${Math.min(100, 100 * n / max)}%`;
+  $(`${id}text`).textContent = `${n}%`;
+  $(`${id}bar`).setAttribute("aria-valuenow", n);
+  if (id === "patience") $(`${id}bar`).setAttribute("aria-valuemax", max);
 }
 function draw() {
   const s = state;
-  const id = ITEM_NAMES.indexOf(s.item.name);
+  const playing = s.status === "playing", price = gold(s);
   lastMood = s.status === "won" ? "cheerful" : s.status === "lost" ? "grumpy" : s.mood;   // she has no won/lost images, so she borrows two moods
-  lastItemFile = tutorial ? TUTORIAL_FILE : itemFile(ITEM_NAMES[id]); renderStage();
-  $("stage").setAttribute("aria-label", `Suue behind her counter, ${s.status === "playing" ? s.mood : s.status === "won" ? "pleased" : "annoyed"}`);
-  $("goal").textContent = `${s.item.name}. Get it down to ${s.item.target} gold or less.`;
-  if (lastPrice !== "" && Number(lastPrice) > s.price) sfx("coins");
-  if (s.status !== lastStatus && s.status !== "playing") { sfx(s.status === "won" ? "win" : "lose"); setTimeout(() => sfx(s.status === "won" ? "voice-win" : "voice-lose"), 900); }
+  lastItemFile = itemFile(s.item.name); renderStage();
+  $("stage").setAttribute("aria-label", `Suue behind her counter, ${playing ? s.mood : s.status === "won" ? "pleased" : "annoyed"}`);
+  $("goal").textContent = `Turn ${s.turn}. ${s.item.name}: get it down to ${s.item.target} gold or less.`;
+  if (lastPrice !== "" && Number(lastPrice) > price) sfx("coins");
+  if (s.status !== lastStatus && !playing) { sfx(s.status === "won" ? "win" : "lose"); setTimeout(() => sfx(s.status === "won" ? "voice-win" : "voice-lose"), 900); }
   if (s.status === "won") { if (lastStatus !== "won") $("winitem").replaceChildren(pngSprite(lastItemFile)); $("winfx").hidden = false; }
   else $("winfx").hidden = true;
   lastStatus = s.status;
-  if (lastPrice !== "" && lastPrice !== String(s.price)) { $("price").classList.remove("bump"); void $("price").offsetWidth; $("price").classList.add("bump"); }
-  lastPrice = $("price").textContent = String(s.price);   // a string, so the compare above only sees real changes
-  const w = Math.max(0, Math.min(100, 100 * (s.item.price - s.price) / (s.item.price - s.item.target)));
+  if (lastPrice !== "" && lastPrice !== String(price)) { $("price").classList.remove("bump"); void $("price").offsetWidth; $("price").classList.add("bump"); }
+  lastPrice = $("price").textContent = String(price);   // a string, so the compare above only sees real changes
+  const w = Math.max(0, Math.min(100, 100 * (s.item.price - price) / (s.item.price - s.item.target)));
   if (w > lastW) { $("bar").classList.remove("grow"); void $("bar").offsetWidth; $("bar").classList.add("grow"); }
   lastW = w; $("bar").style.width = w + "%";
-  $("patience").replaceChildren(...pips(Math.max(0, s.patience), maxPatience, "pip"));
-  $("patience").setAttribute("aria-label", `${Math.max(0, s.patience)} of ${maxPatience}`);
-  $("trust").replaceChildren(...pips(s.trust, 3, "gem"));
-  $("trust").setAttribute("aria-label", `${s.trust} of 3`);
+  meter("patience", s.patience, s.max);
+  meter("trust", s.trust, 100);
   const line = suueLine(s);
   if (line !== lastSay) { lastSay = line; say($("say"), line); $("saywrap").classList.remove("pop"); void $("saywrap").offsetWidth; $("saywrap").classList.add("pop"); }
-  say($("mood"), s.status !== "playing" ? "* The haggling is over." : `* ${MOOD_HINT[s.mood]}\n* Next turn: ${MOOD_HINT[s.next]}` + (!tutorial && s.perkTexts?.length ? `\n* Your perks: ${s.perkTexts.join(" ")}` : ""));
+  const mood = !playing ? "* The haggling is over." : [MOOD_HINT[s.mood], ...stirHints(s)].map((t) => `* ${t}`).join("\n");
+  if (mood !== lastMoodText) { lastMoodText = mood; say($("mood"), mood); }   // only retype when it changes
+  $("turn").hidden = !playing;
+  $("turn").textContent = playing ? turnText(s) : "";
+  $("perkbox").hidden = !playing || !s.perkTexts.length;
+  $("perksum").textContent = `Your perks (${s.perkTexts.length})`;
+  $("perks").textContent = s.perkTexts.join(" ");
   $("deck").textContent = `Cards left in deck: ${s.deck.length}`;
-  $("result").className = s.status === "playing" ? "" : s.status;
-  $("result").textContent = { won: tutorial ? "Lesson complete! The tutorial item is only for practice." : `Sold! The ${s.item.name} is yours for ${s.price} gold. Quality ${s.prize?.q}%, +${s.prize?.bar} BAR.`,
+  $("result").className = playing ? "" : s.status;
+  $("result").textContent = { won: `Sold! The ${s.item.name} is yours for ${price} gold. Quality ${s.prize?.q}%, +${s.prize?.bar} BAR${s.prize?.bonus ? ` (${s.prize.bonus} bonus for high trust)` : ""}.`,
     lost: "Suue throws you out of the shop. Try another match.", playing: "" }[s.status];
-  $("claim").hidden = s.status !== "won" || tutorial;
-  $("after").hidden = s.status === "playing";
-  if (s.status !== "playing") $("result").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });   // on a phone the result may be scrolled out of sight
-  if (tutorial && s.status === "won") store.set("tutorialDone", true);
-  const mid = (s.hand.length - 1) / 2;
-  $("hand").replaceChildren(...s.hand.map((card, i) => {
-    const blurb = CARD_BLURB[card], fx = cardFx(s, card), cond = CARD_COND[card], fails = cond?.[2](s);
-    return el("button", {
-      className: "card" + (dealMode === "all" ? " deal" : dealMode === "last" && i === s.hand.length - 1 ? " fresh" : ""),
-      disabled: s.status !== "playing", title: CARD_HELP[card], style: `--i:${i};--rot:${(i - mid) * 5}deg;--drop:${Math.abs(i - mid) * 7}px`,
-      onclick: (e) => playIt(i, e.currentTarget),
-    }, el("span", { className: "ctitle", textContent: card }), el("span", { className: "cart" }, pngSprite(cardFile(card))),
-    el("span", { className: "cdesc", textContent: blurb }), el("span", { className: "cfx" }, ...fx.map(([k, t]) => el("span", { className: `fx fx-${k}`, textContent: t })),
-      ...(cond ? [el("span", { className: `fx ${fails ? "fx-fail" : "fx-warn"}`, textContent: fails ? cond[1] : cond[0] })] : [])));
-  }));
-  dealMode = "";
+  $("claim").hidden = s.status !== "won";
+  $("after").hidden = playing;
+  if (!playing) $("result").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });   // on a phone the result may be scrolled out of sight
+
+  // redrawing drops keyboard focus, so put it back on something usable
+  const hadFocus = $("hand").contains(document.activeElement) || $("acts").contains(document.activeElement);
+  const cards = s.phase === "keep" ? s.seen : s.hand;
+  $("hand").replaceChildren(...cards.map((c, i) => cardButton(s, c, i, cards.length)));
+  shown = new Set(s.hand.map((c) => c.id));
+  $("acts").replaceChildren(...(playing ? phaseButtons(s) : []));
+  if (hadFocus) (document.querySelector("#hand button:enabled, #acts button:enabled") ?? $("again")).focus({ preventScroll: true });
   $("log").replaceChildren(...s.log.map((t) => el("li", { textContent: t })));
 }
 
@@ -902,18 +947,16 @@ const OPENING = [
   Y("Bargain..?"),
   S("Did you get born yesterday or something? ...Fine. I will teach you how to bargain, so you do not get scammed elsewhere.", "grumpy"),
   { choice: [
-    { text: "Teach me" },
-    { text: "I can haggle already", then: [Y("I can haggle already, thank you."), S("Oh? We shall see. Do not come crying to me when you lose.", "grumpy"), { run: () => { skipTutorial = true; } }] },
+    { text: "Teach me", then: [S("Another day. I have changed my ways of late, so watch the cards and learn as you go.")] },
+    { text: "I can haggle already", then: [Y("I can haggle already, thank you."), S("Oh? We shall see. Do not come crying to me when you lose.", "grumpy")] },
   ] },
   S("You better buy something afterwards, okay?!"),
 ];
-let skipTutorial = false;
-// Walking up to Suue: the first time she gives her opening speech and then the lesson; after that a greeting, and you choose to browse or not
+// Walking up to Suue: the first time she gives her opening speech; after that a greeting, and you choose to browse or not
 const GREETINGS = ["Welcome back! What shall we haggle over today?", "Ah, my favourite customer. Or my most stubborn one.", "Have a look around. Nothing here is cheap, mind you."];
 function talkToSuue() {
   if (!store.get("tutorialDone", false)) {
-    skipTutorial = false;
-    return dialogue(OPENING, () => { if (!skipTutorial) return startTutorial(); store.set("tutorialDone", true); openPicker(); });
+    return dialogue(OPENING, () => { store.set("tutorialDone", true); openPicker(); });   // the key now means "opening story seen"
   }
   dialogue([S(GREETINGS[Math.floor(Math.random() * GREETINGS.length)], "cheerful"), { choice: [
     { text: "Browse the shop", then: [{ run: openPicker }] },

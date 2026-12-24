@@ -247,6 +247,7 @@ export const TUTORIAL_ICON = potion(RED, (g) => { dot(g, [[9, 7], [9, 8], [10, 7
 // ---------- Card art, 16 x 16, shaded and outline-free like the item icons ----------
 const pad = (a) => a.map((r) => r.padEnd(16, ".")).concat(Array(16 - a.length).fill(".".repeat(16)));
 const mk = (fn) => { const g = tg(); fn(g); return rows(g); };
+const stampCard = (g, a) => a.forEach((row, r) => [...row].forEach((ch, c) => ch !== "." && put(g, r, c, ch)));
 export const CARD_ICONS = {
   "small talk": mk((g) => {
     for (let r = 2; r <= 10; r++) for (let c = 1; c <= 14; c++) if (!((r === 2 || r === 10) && (c === 1 || c === 14))) put(g, r, c, r <= 3 ? "," : r >= 9 ? "A" : "n");
@@ -282,6 +283,17 @@ export const CARD_ICONS = {
     "....<<wwW.......", "....<<wwwwW.....", "...<<<wwwwwWW...", "..<<<wwwwwwwWW..", "..<<wwwwwwwwWW..",
     "..WWWWWWWWWWWW..", "..eeeeeeeeeeee..",
   ]).forEach((row, r) => [...row].forEach((ch, c) => ch !== "." && put(g, r, c, ch)))),
+  "recover": mk((g) => stampCard(g, ["................", "......n....n....", ".....n....n.....", "......n....n....", "................", "..nnnnnnnnnn....", "..nbbbbbbbbnnn..", "..bbbbbbbbbb.n..", "..bbbbbbbbbb.n..", "..bbbbbbbbbbnn..", "...bbbbbbbb.....", "....BBBBBB......", "..AAAAAAAAAA...."])),
+  "slow recover": mk((g) => stampCard(g, ["................", "...wwwwwwwwww...", "....ssssssss....", "....syyyyyys....", ".....syyyys.....", "......syys......", ".......ss.......", ".......ys.......", "......syss......", ".....ssyyss.....", "....ssyyyyss....", "....syyyyyys....", "...wwwwwwwwww..."])),
+  "warm words": mk((g) => stampCard(g, ["................", "..nnnnnnnnnnnn..", ".nnnnnnnnnnnnnn.", ".nnnrrnnnrrnnnn.", ".nnrrrrnrrrrnnn.", ".nnrrrrrrrrrnnn.", ".nnnrrrrrrrnnnn.", ".nnnnrrrrrnnnnn.", ".nnnnnrrrnnnnnn.", ".nnnnnnrnnnnnnn.", "..nnnnnnnnnnnn..", "....nnn.........", "....nn..........", "....n..........."])),
+  "kind words": mk((g) => stampCard(g, ["................", "................", ".nnnnnnnnnnnnnn.", ".AnnnnnnnnnnnnA.", ".nAnnnnnnnnnnAn.", ".nnAnnnnnnnnAnn.", ".nnnAnnrrnnAnnn.", ".nnnnArrrrAnnnn.", ".nnnnnrrrrnnnnn.", ".nnnnnnrrnnnnnn.", ".nnnnnnnnnnnnnn.", ".AAAAAAAAAAAAAA."])),
+  "awkward silence": mk((g) => stampCard(g, ["................", "................", "..ssssssssssss..", ".ssssssssssssss.", ".ssssssssssssss.", ".ssSSssSSssSSss.", ".ssSSssSSssSSss.", ".ssssssssssssss.", "..ssssssssssss..", "..........sss...", "...........ss...", "............s..."])),
+  "look": mk((g) => stampCard(g, ["................", "................", "................", ".....nnnnnn.....", "...nnnbbbbnnn...", "..nnnbbeebbnnn..", ".nnnnbeeeebnnnn.", "..nnnbbeebbnnn..", "...nnnbbbbnnn...", ".....nnnnnn....."])),
+  "sacrifice": mk((g) => stampCard(g, ["................", ".....nnnnnn.....", ".....nrnnnn.....", ".....nnnnnn.....", ".....nnnnrn.....", ".....nnnnnn.....", "........O.......", ".......OO.......", "......OOOO......", ".....OOyyOO.....", "....OOyyyyOO....", "....OOyyyyOO....", ".....DOOOOD.....", "......DDDD......"])),
+  "reroll": mk((g) => stampCard(g, ["................", ".....gggggg.....", "...gggggggggg...", "..ggg......ggg..", "..gg.....gggggg.", "..gg......gggg..", "..g........gg...", "................", "...yy........y..", "..yyyy......yy..", ".yyyyyy.....yy..", "..yyy......yyy..", "...yyyyyyyyyy...", ".....yyyyyy....."])),
+  "read": mk((g) => stampCard(g, ["................", "................", "..nnnnn..nnnnn..", ".nnnnnnnnnnnnnn.", ".nWWWnnnnnnWWWn.", ".nnnnnnnnnnnnnn.", ".nWWWWnnnnWWWWn.", ".nnnnnnnnnnnnnn.", ".nWWWnnnnnnWWWn.", ".nnnnnnnnnnnnnn.", ".uuuuuuuuuuuuuu.", "..uuuuu..uuuuu.."])),
+  "block": mk((g) => stampCard(g, ["................", "..ssssssssssss..", "..sbbbbbbbbbbs..", "..sbbbbyybbbbs..", "..sbbbbyybbbbs..", "..sbyyyyyyyybs..", "..sbbbbyybbbbs..", "..sbbbbyybbbbs..", "...sbbbyybbbs...", "...sbbbbbbbbs...", "....sbbbbbbs....", ".....sbbbbs.....", "......sbbs......", ".......ss......."])),
+  "double": mk((g) => stampCard(g, ["................", ".....AAAAAAAAA..", ".....AAAAAAAAA..", "..nnnnnnnnnAAA..", "..nnnnnnnnnAAA..", "..nnyyyynnnAAA..", "..nnnnnyynnAAA..", "..nnnnnyynnAAA..", "..nnyyyynnnAAA..", "..nnyynnnnnAAA..", "..nnyyyyynnAAA..", "..nnnnnnnnn.....", "..nnnnnnnnn....."])),
 };
 
 // ---------- Drawing ----------

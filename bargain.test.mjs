@@ -2,54 +2,49 @@
 import { PALETTE, ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, suue, artFiles, TILE_ORDER } from "./art.js";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { newGame, playCard, tutorialGame, ITEM_NAMES, DIFFICULTY } from "./bargain.js";
+import { newGame, play, endDraw, choose, buyDraw, canBuyDraw, startDiscard, cancelDiscard, canPlay, cardEffect, isAction, gold, stirHints, ITEM_NAMES, DIFFICULTY, ACTION_CARDS, UTILITY_CARDS, CARD_HELP, SUUE_CARDS, PERKS, perkText } from "./bargain.js";
 
-const calm = () => 0; // rng that always picks the "calm" mood
-// A 100-gold item on easy (16 patience, target 58), with a chosen hand, mood and trust
-const rig = (hand, mood = "calm", trust = 0) => ({ ...newGame("Test", 100, "easy"), hand, mood, next: "calm", trust });
-const play = (s) => playCard(s, 0, calm);
+const seeded = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const worn = (name, q = 50) => [{ id: ITEM_NAMES.indexOf(name), q }];
+const match = (seed, items = [], diff = "normal") => newGame("Test", 100, diff, seeded(seed), items);
 
-// Winning: 7 walk aways (-6% each) reach 58 with 2 patience left
-let s = rig(Array(7).fill("walk away"));
-for (let i = 0; i < 7; i++) s = play(s);
-assert.equal(s.price, 58);
-assert.equal(s.patience, 2);
-assert.equal(s.status, "won");
+// the deck: 28 cards, max 4 copies, every card has help text
+const counts = { ...ACTION_CARDS, ...UTILITY_CARDS };
+assert.equal(Object.values(counts).reduce((a, b) => a + b), 28);
+assert.ok(Object.values(counts).every((n) => n <= 4));
+for (const name of [...Object.keys(counts), "awkward silence"]) assert.ok(CARD_HELP[name], name);
+assert.equal(Object.keys(SUUE_CARDS).length, 5);
+// a fresh match: 3 action and 2 utility cards plus the turn's draw, percent patience, whole gold target
+const g = newGame("Steel sword", 700, "hard", seeded(5));
+assert.deepEqual([g.hand.length, g.deck.length, g.patience, g.price, g.item.target, g.phase], [6, 22, 100, 100, 336, "draw"]);
+assert.ok(g.hand.filter((c) => isAction(c.name)).length >= 3);
+assert.equal(gold(g), 700);
 
-// Losing: failed bluffs (no trust) cost 3 patience each, 16 -> below 0 on the 6th
-s = rig(Array(6).fill("bluff"));
-for (let i = 0; i < 6; i++) s = play(s);
-assert.equal(s.status, "lost");
-
-// Each card, price 100 and patience 16 to start
-const after = (card, mood, trust) => play(rig([card], mood, trust));
-let r = after("bluff");                    assert.deepEqual([r.price, r.patience], [100, 13]);
-r = after("bluff", "calm", 1);             assert.deepEqual([r.price, r.patience, r.trust], [92, 15, 0]);
-r = after("bluff", "suspicious", 1);       assert.deepEqual([r.price, r.patience], [100, 13]);
-r = after("aggressive", "calm");           assert.deepEqual([r.price, r.patience], [92, 13]);
-r = after("aggressive", "greedy");         assert.deepEqual([r.price, r.patience], [92, 10]);
-r = after("plead", "calm", 2);             assert.deepEqual([r.price, r.trust], [91, 0]);
-r = after("plead", "grumpy", 0);           assert.equal(r.price, 99);
-r = after("flirtatious", "cheerful");      assert.deepEqual([r.price, r.trust], [92, 1]);
-r = after("flirtatious", "calm");          assert.deepEqual([r.price, r.patience], [100, 14]);
-r = after("small talk", "calm");           assert.equal(r.trust, 1);
-r = after("small talk", "lonely");         assert.equal(r.trust, 2);
-r = after("small talk", "calm", 3);        assert.equal(r.trust, 3); // trust caps at 3
-r = after("counteroffer", "calm");         assert.equal(r.price, 96);
-r = after("counteroffer", "proud");        assert.equal(r.price, 98);
-r = after("counteroffer", "generous");     assert.equal(r.price, 93); // +3% bonus
-r = after("walk away", "greedy");          assert.deepEqual([r.price, r.patience], [86, 14]);
-
-// Prices scale: the same card takes 8% of whatever the item costs
-const big = { ...newGame("Big", 500, "hard"), hand: ["aggressive"], mood: "calm" };
-assert.equal(play(big).price, 460);
-
-// A fresh game: 4 cards in hand, 16 in the deck, target set by difficulty
-const g = newGame("Steel sword", 700, "hard");
-assert.equal(g.hand.length, 4);
-assert.equal(g.deck.length, 16);
-assert.equal(g.patience, 11);
-assert.equal(g.item.target, 336); // must fall 52%
+// random play must always finish, never break the limits, and never lose or copy a card; both outcomes happen
+const outcomes = new Set();
+for (let n = 0; n < 2000; n++) {
+  const rng = seeded(n + 1), s = newGame("Test", 100, ["easy", "normal", "hard"][n % 3], rng, n % 2 ? worn(ITEM_NAMES[n % 12], 1 + n % 100) : []);
+  for (let step = 0; s.status === "playing"; step++) {
+    assert.ok(step < 500, `stuck in ${s.phase}, game ${n}`);
+    assert.ok(s.hand.length <= 7 && s.trust >= 0 && s.trust <= 100 && s.patience <= s.max && Number.isInteger(s.price));
+    const ids = [...s.hand, ...s.deck, ...s.used, ...(s.trap ? [s.trap] : []), ...(s.phase === "keep" ? s.seen : [])].map((c) => c.id);
+    assert.equal(new Set(ids).size, ids.length, "a card is in two places");
+    const any = (list) => list[Math.floor(rng() * list.length)];
+    if (s.phase === "keep") choose(s, any(s.seen).id);
+    else if (s.phase === "hehe") choose(s, any(s.hand).id);
+    else if (s.phase === "discard" && rng() < 0.3) cancelDiscard(s);
+    else if (s.phase === "discard") choose(s, any(s.hand.filter((c) => c.id !== s.locked)).id);
+    else {
+      const ok = s.hand.filter((c) => canPlay(s, c));
+      if (s.phase === "draw" && rng() < 0.1) startDiscard(s);
+      else if (canBuyDraw(s) && rng() < 0.2) buyDraw(s);
+      else if (s.phase === "draw" && (!ok.length || rng() < 0.4)) endDraw(s);
+      else { assert.ok(ok.length, "action phase with nothing to play"); play(s, any(ok).id); }
+    }
+  }
+  outcomes.add(s.status);
+}
+assert.deepEqual([...outcomes].sort(), ["lost", "won"]);
 
 // The contract lists the same 12 items in the same order as the game (the NFT item number)
 const sol = readFileSync(new URL("./BargainItems.sol", import.meta.url), "utf8");
@@ -66,7 +61,7 @@ const square = (rows, w, h, label) => {
 assert.equal(ITEM_ICONS.length, 12);
 ITEM_ICONS.forEach((m, i) => square(m, 16, 16, `item ${i}`));
 for (const [card, m] of Object.entries(CARD_ICONS)) square(m, 16, 16, `card ${card}`);
-assert.equal(Object.keys(CARD_ICONS).length, 7);
+for (const name of [...Object.keys(counts), "awkward silence"]) assert.ok(CARD_ICONS[name], `no icon for ${name}`);
 for (const face of new Set(Object.values(MOOD_FACE))) square(suue(face), 96, 108, `suue ${face}`);
 assert.equal(Object.keys(MOOD_FACE).length, 8);
 // Every exported PNG exists, is a PNG and is the size the code art has (open export-art.html on a server started with EXPORT_ART=1 if this fails)
@@ -79,75 +74,133 @@ for (const [file, , w, h] of artFiles()) {
 // The tileset has a tile for every character the maps use
 for (const [id, map] of Object.entries(MAPS)) for (const ch of map.rows.join("")) assert.ok(TILE_ORDER.includes(ch), `map ${id} uses tile ${ch} that the tileset lacks`);
 
-// The scripted tutorial is winnable in 5 plays: small talk, small talk (lonely, double trust), plead, counteroffer, walk away
-let tut = tutorialGame();
-for (let i = 0; i < 5; i++) tut = playCard(tut, 0, calm);
-assert.equal(tut.status, "won");
-assert.deepEqual([tut.price, tut.patience], [78, 6]);
 square(TUTORIAL_ICON, 16, 16, "tutorial icon");
+
+// match behaviour
+// block stops her card; reaching the target wins at once
+const s = match(5);
+Object.assign(s, { coming: "changed my mind", price: 80, mood: "calm", hand: [{ id: 901, name: "block" }, { id: 902, name: "counteroffer" }] });
+assert.ok(!canPlay(s, s.hand[1]), "no action cards in the draw phase");
+play(s, 901); endDraw(s); play(s, 902);
+assert.equal(s.price, 75);
+assert.ok(s.log.some((l) => l.includes("trap blocks")));
+Object.assign(s, { phase: "action", price: 55, mood: "calm", hand: [{ id: 903, name: "counteroffer" }] });
+play(s, 903);
+assert.equal(s.status, "won");
+assert.ok(isAction("awkward silence"));
+// hidden mood chance: each use adds it, a hit changes her mood and resets only that chance
+const turnWith = (roll) => {
+  const m = match(7);
+  Object.assign(m, { rng: () => roll, mood: "calm", coming: null, sway: { grumpy: 50 }, phase: "action", hand: [{ id: 904, name: "bluff" }] });
+  play(m, 904);
+  return m;
+};
+assert.deepEqual([turnWith(0.99).mood, turnWith(0.99).sway], ["calm", { grumpy: 50, suspicious: 25 }]);
+assert.deepEqual([turnWith(0).mood, turnWith(0).sway], ["grumpy", { suspicious: 25 }]);
+// two slots only: the owner's example (generous 50, grumpy 25, then a calm card)
+const feed = (sway) => {
+  const m = match(7);
+  Object.assign(m, { rng: () => 0.99, mood: "calm", coming: null, trust: 0, sway, phase: "action", hand: [{ id: 905, name: "warm words" }] });
+  play(m, 905);
+  return m.sway;
+};
+assert.deepEqual(feed({ generous: 50, grumpy: 25 }), { generous: 25, calm: 25 });
+assert.deepEqual(feed({ generous: 50, grumpy: 50 }), { generous: 25, grumpy: 25 });
+assert.deepEqual(feed({ generous: 25, grumpy: 25 }), { calm: 25 });
+assert.deepEqual(feed({ calm: 60, grumpy: 25 }), { calm: 85, grumpy: 25 });
+// perks: all 12 items covered, each one does something, quality changes the number
+assert.deepEqual(Object.keys(PERKS), ITEM_NAMES);
+const wear = (name, q = 50, mood = "calm") => Object.assign(match(7, worn(name, q)), { mood });
+const effect = (m) => JSON.stringify([m.patience, m.price, ...["small talk", "plead", "aggressive", "bluff", "counteroffer", "walk away"].map((c) => cardEffect({ ...m, patience: 100, trust: c === "plead" ? 68 : 0, price: 100 }, c)), m.trust]);
+for (const name of ITEM_NAMES.filter((n) => n !== "Antidote")) {
+  const mood = name === "Fire resistant potion" ? "grumpy" : "calm";
+  assert.notEqual(effect(wear(name, 50, mood)), effect(Object.assign(wear(name, 50, mood), { perks: {}, patience: 100, price: 100, trust: 0 })), name);
+  assert.ok(perkText(name, 100).length && !perkText(name, 70).includes("{n}"), name);
+}
+assert.deepEqual([wear("Steel helmet").max, wear("Wolf hide").trust, wear("Blue dye").price], [112, 20, 97]);
+assert.deepEqual([wear("Steel helmet", 1).max, wear("Steel helmet", 100).max], [106, 118]);
+assert.equal(match(7, [...worn("Crimson dye", 100), ...worn("Crimson dye", 100), ...worn("Wolf hide", 100)]).trust, 100); // same kind adds up, capped
+assert.equal(perkText("Iron dagger", 100), "Aggressive drops the price 3% more.");
+assert.match(perkText("Fire resistant potion", 10), /Needs quality 50%/);
+// antidote cancels her first card (first two at quality 90%+), and a Block saves the dose
+const attacked = (q, extra = {}) => {
+  const m = wear("Antidote", q);
+  Object.assign(m, { coming: "changed my mind", price: 80, phase: "action", hand: [{ id: 906, name: "counteroffer" }], ...extra });
+  play(m, 906);
+  return [m.price, m.cures];
+};
+assert.deepEqual(attacked(50), [75, 0]);
+assert.deepEqual(attacked(90), [75, 1]);
+assert.deepEqual(attacked(50, { cures: 0 }), [85, 0]);
+assert.deepEqual(attacked(50, { trap: { id: 908, name: "block" } }), [75, 1]);
+assert.deepEqual(attacked(50, { changed: true }), [75, 1]);
+// skipping the draw phase with no action card goes straight to the next turn
+const empty = match(9);
+Object.assign(empty, { coming: null, hand: [{ id: 907, name: "look" }] });
+endDraw(empty);
+assert.deepEqual([empty.turn, empty.phase], [2, "draw"]);
+// prices are always whole, whatever the perks and quality
+for (const name of ITEM_NAMES) for (const q of [1, 37, 50, 99]) for (const c of ["plead", "aggressive", "counteroffer", "walk away"]) assert.ok(Number.isInteger(cardEffect(wear(name, q), c).price), name);
+// a trap can be set on a quiet turn, waits, and is spent on her next card
+const quiet = match(11);
+Object.assign(quiet, { coming: null, mood: "calm", rng: () => 0.99, hand: [{ id: 909, name: "block" }, { id: 910, name: "block" }, { id: 911, name: "counteroffer" }, { id: 912, name: "counteroffer" }] });
+play(quiet, 909);
+assert.ok(!canPlay(quiet, quiet.hand[0]), "one trap at a time");
+endDraw(quiet); play(quiet, 911);
+assert.equal(quiet.trap.id, 909);
+endDraw(quiet); quiet.coming = "clocks ticking"; play(quiet, 912);
+assert.deepEqual([quiet.trap, quiet.clocks, quiet.used.some((c) => c.id === 909)], [null, 0, true]);
+// "i see you~" removes a set trap; with none set she locks a card instead
+const spotted = (trap) => {
+  const m = match(11);
+  Object.assign(m, { coming: "i see you~", mood: "calm", rng: () => 0, trap, phase: "action", hand: [{ id: 913, name: "counteroffer" }, { id: 914, name: "plead" }] });
+  play(m, 913);
+  return m;
+};
+assert.deepEqual([spotted({ id: 915, name: "block" }).trap, spotted({ id: 915, name: "block" }).locked], [null, null]);
+assert.equal(spotted(null).locked, 914);
+// cancelling the discard keeps the card and the once-per-turn use
+const back = match(3), held = back.hand.length;
+startDiscard(back); cancelDiscard(back);
+assert.deepEqual([back.phase, back.discarded, back.hand.length], ["draw", false, held]);
+// Draw 1: costs patience, once per turn, draw phase only, not a utility card, not at a full hand
+const buyer = match(3), n0 = buyer.hand.length;
+buyDraw(buyer); buyDraw(buyer);
+assert.deepEqual([buyer.hand.length, buyer.patience, buyer.utilityUsed, canBuyDraw(buyer)], [n0 + 1, 95, 0, false]);
+endDraw(buyer); buyer.drew = false;
+assert.ok(!canBuyDraw(buyer), "draw phase only");
+const full = match(3);
+while (full.hand.length < 7) full.hand.push(full.deck.pop());
+buyDraw(full);
+assert.deepEqual([full.hand.length, full.patience], [7, 100]);
+const broke = Object.assign(match(3), { patience: 5 });
+buyDraw(broke);
+assert.deepEqual([broke.status, broke.phase], ["lost", "lost"]);
+// mood chances are only hinted, never numbered
+assert.deepEqual(stirHints({ sway: { grumpy: 25, proud: 50 } }), ["Suue is getting grumpy...", "Suue is very close to turning proud."]);
+// losing: the drain alone runs her out of patience
+const idle = match(3);
+for (let i = 0; i < 100 && idle.status === "playing"; i++) { Object.assign(idle, { hand: [], coming: null }); endDraw(idle); }
+assert.deepEqual([idle.status, idle.turn], ["lost", 13]);
 
 console.log("all rule checks passed");
 
-// item perks (an item at quality 50% gives exactly its base numbers)
-import { PERKS, perksFor, perkOf, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, cleanSave, saveCode, readCode, dailyStock, equippedItems, STOCK_SIZE, ITEMS, cardEffect, MOODS } from "./bargain.js";
-assert.deepEqual(Object.keys(PERKS), ITEM_NAMES);                       // every item has exactly one perk
-const withItems = (...names) => perksFor(names.map((n) => ({ id: ITEM_NAMES.indexOf(n), q: 50 })));
-const pg = (hand, perks, mood = "calm", trust = 0) => ({ ...newGame("Test", 100, "easy", Math.random, perks), hand, deck: ["small talk", "small talk"], mood, next: "calm", ...(trust ? { trust } : {}) });
-// rusty sword: aggressive costs 2 instead of 3
-assert.equal(playCard(pg(["aggressive"], withItems("Rusty sword")), 0).patience, DIFFICULTY.easy.patience - 2);
-// antidote: a caught bluff costs 1
-assert.equal(playCard(pg(["bluff"], withItems("Antidote")), 0).patience, DIFFICULTY.easy.patience - 1);
-// herb bundle: small talk gives 2 trust
-assert.equal(playCard(pg(["small talk"], withItems("Herb bundle")), 0).trust, 2);
-// clay pot: counteroffer 7%, iron dagger: aggressive 11%
-assert.equal(playCard(pg(["counteroffer"], withItems("Clay pot")), 0).price, 93);
-assert.equal(playCard(pg(["aggressive"], withItems("Iron dagger")), 0).price, 89);
-// wolf hide / crimson dye start trust (capped at 3); blue dye lowers the opening price; helmet adds patience
-assert.equal(newGame("T", 100, "easy", Math.random, withItems("Wolf hide")).trust, 1);
-assert.equal(newGame("T", 100, "easy", Math.random, withItems("Crimson dye")).trust, 2);
-assert.equal(newGame("T", 100, "easy", Math.random, withItems("Crimson dye", "Wolf hide", "Crimson dye")).trust, 3);
-assert.equal(newGame("T", 200, "easy", Math.random, withItems("Blue dye")).price, 194);
-assert.equal(newGame("T", 100, "hard", Math.random, withItems("Steel helmet")).patience, DIFFICULTY.hard.patience + 2);
-// plums: plead is free; vase: walk away costs 1; fire potion: grumpy no longer halves plead
-assert.equal(playCard(pg(["plead"], withItems("Preserved plums")), 0).patience, DIFFICULTY.easy.patience);
-assert.equal(playCard(pg(["walk away"], withItems("Painted vase")), 0).patience, DIFFICULTY.easy.patience - 1);
-assert.equal(playCard(pg(["plead"], withItems("Fire resistant potion"), "grumpy"), 0).price, 97);
-// card text: cardEffect reports what playCard does, for every card, mood, trust and perk set
-for (const perks of [{}, withItems("Rusty sword", "Iron dagger", "Preserved plums", "Antidote")])
-  for (const mood of [...new Set(MOODS)]) for (const trust of [0, 2]) for (const card of ["small talk", "plead", "aggressive", "bluff", "flirtatious", "counteroffer", "walk away"]) {
-    const s = pg([card], perks, mood, trust), after = playCard(s, 0), e = cardEffect(s, card);
-    assert.deepEqual(e, { price: Math.round(100 * (s.price - after.price) / 100), patience: s.patience - after.patience, trust: after.trust - s.trust });
-  }
-assert.equal(cardEffect(pg(["aggressive"], withItems("Rusty sword")), "aggressive").patience, 2);            // the sword shows on the card
-assert.equal(cardEffect(pg(["aggressive"], {}, "greedy"), "aggressive").patience, 6);                         // so does a greedy Suue
-assert.equal(cardEffect(pg(["counteroffer"], {}, "generous"), "counteroffer").price, 7);
-// no perks means unchanged rules; two items with the same card perk add up
-assert.deepEqual(perksFor([]), {});
-assert.equal(newGame("No perk", 100, "hard").patience, DIFFICULTY.hard.patience);
-assert.deepEqual(withItems("Rusty sword", "Rusty sword").cost, { aggressive: 2 });
-console.log("perk checks passed");
-
-// quality scales perks: 1% about half, 100% one and a half times, never below 1
-const dagger = ITEM_NAMES.indexOf("Iron dagger"), helmet = ITEM_NAMES.indexOf("Steel helmet");
-assert.equal(perkOf("Iron dagger", 1).boost.aggressive, 2);
-assert.equal(perkOf("Iron dagger", 100).boost.aggressive, 5);
-assert.equal(perkOf("Rusty sword", 1).cost.aggressive, 1);
-assert.equal(perksFor([{ id: helmet, q: 100 }]).patience, 3);
-assert.equal(perkOf("Fire resistant potion", 49).pleadGrumpy, false);
-assert.equal(perkOf("Fire resistant potion", 50).pleadGrumpy, true);
-assert.equal(perkText("Iron dagger", 100), "Aggressive drops the price 5% more.");
-assert.match(perkText("Fire resistant potion", 10), /Needs quality 50%/);
-for (const n of ITEM_NAMES) assert.ok(!perkText(n, 70).includes("{n}"), n);
+import { winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, cleanSave, saveCode, readCode, dailyStock, equippedItems, STOCK_SIZE, ITEMS, MOODS, MOOD_HINT } from "./bargain.js";
+// mood clues give nothing away: no mood name, card name or number
+for (const [mood, clue] of Object.entries(MOOD_HINT)) assert.doesNotMatch(clue, new RegExp(`${mood}|\\d|plead|bluff|flirt|aggressive|counteroffer|walk away|small talk`, "i"), mood);
+assert.deepEqual(Object.keys(MOOD_HINT).sort(), [...MOODS].sort());
 
 // a win rolls a quality: better haggling and a harder difficulty give higher quality; 100% is only for a perfect haggle plus luck
-const won = (diff, patience) => ({ ...newGame("T", 100, diff), patience });
+const won = (diff, patience, trust = 0) => ({ ...newGame("T", 100, diff), patience, trust });
 const lo = winPrize(won("easy", 0), () => 0).q, hiEasy = winPrize(won("easy", 99), () => 1).q;
 assert.equal(lo, 1);
 assert.equal(hiEasy, DIFFICULTY.easy.ceil);
 assert.equal(winPrize(won("hard", 99), () => 1).q, 100);
-assert.ok(winPrize(won("hard", 1), () => 0.5).q < 60);
-assert.ok(winPrize(won("hard", 3), () => 0.5).q > winPrize(won("hard", 1), () => 0.5).q);
-assert.equal(winPrize(won("normal", 5), () => 0.5).bar, 10);
+assert.ok(winPrize(won("hard", 4), () => 0.5).q < 60);
+assert.ok(winPrize(won("hard", 24), () => 0.5).q > winPrize(won("hard", 8), () => 0.5).q);
+assert.equal(winPrize(won("normal", 5, 79), () => 0.5).bar, 10);
+assert.deepEqual([80, 100].map((tr) => winPrize(won("normal", 5, tr), () => 0.5).bar), [15, 15]);
+assert.equal(winPrize(won("easy", 5, 80), () => 0.5).bar, 8);
 
 // save: copies with quality, equipment slots, BAR
 let sv = addItem(addItem(addItem(addItem(newSave(), 0, 40), 0, 90), 4, 10), 8, 100);

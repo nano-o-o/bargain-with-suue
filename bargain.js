@@ -1,10 +1,18 @@
 // Rules of one bargaining match. No DOM here, so node can test it.
-// Card drops are percent of the item's starting price, so any item plays the same.
+// Price, patience and trust are percentages: price is percent of the item's starting price, so any item plays the same.
 export const DIFFICULTY = {
-  easy: { patience: 16, need: 42, ceil: 70 }, // need = percent the price must fall, ceil = best item quality a win can roll
-  normal: { patience: 14, need: 47, ceil: 85 },
-  hard: { patience: 11, need: 52, ceil: 100 },
+  easy: { need: 42, ceil: 70 }, // need = percent the price must fall, ceil = best item quality a win can roll
+  normal: { need: 47, ceil: 85 },
+  hard: { need: 52, ceil: 100 },
 };
+// Numbers from the prototype, not playtested.
+export const DRAIN = 8; // patience lost at the end of every turn
+export const PUSHY = 8; // patience cost unit of the pushy cards
+export const POWER = 1.2; // every price drop is multiplied by this
+export const SWAY = 25; // chance each card adds to its mood
+export const HAND_LIMIT = 7;
+export const UTILITY_LIMIT = 3; // utility and trap cards per draw phase
+export const DRAW_COST = 5; // patience for the Draw 1 button, once per turn
 // [name, price]. The order is the NFT item number in BargainItems.sol: easy 0-3, normal 4-7, hard 8-11.
 export const ITEMS = {
   easy: [["Rusty sword", 150], ["Antidote", 130], ["Herb bundle", 120], ["Clay pot", 140]],
@@ -12,29 +20,43 @@ export const ITEMS = {
   hard: [["Steel helmet", 520], ["Painted vase", 650], ["Crimson dye", 800], ["Fire resistant potion", 850]],
 };
 export const ITEM_NAMES = Object.values(ITEMS).flat().map(([name]) => name);
-export const MOODS = ["calm", "calm", "cheerful", "greedy", "grumpy", "suspicious", "lonely", "generous", "proud"];
+// Clues, not rules: the player works out what a mood does (Old Marta in the street gives the answers).
 export const MOOD_HINT = {
-  calm: "Suue is calm. Nothing special.",
-  cheerful: "Suue is cheerful. Flirtatious works.",
-  greedy: "Suue is counting coins. Aggressive costs double patience, but Walk away drops 14%.",
-  grumpy: "Suue is grumpy. Plead is half as strong.",
-  suspicious: "Suue squints at you. Bluffs are always caught.",
-  lonely: "Suue wants company. Small talk gives 2 trust.",
-  generous: "Suue is in high spirits. Every price drop is 3% bigger.",
-  proud: "Suue is proud of her wares. Counteroffer only drops 2%.",
+  calm: "Suue rests her elbows on the counter and waits.",
+  cheerful: "Suue hums a tune and twirls a curl around her finger.",
+  greedy: "Suue's coins click through her fingers, one by one.",
+  grumpy: "Suue drums the counter and sighs before you even speak.",
+  suspicious: "Suue's eyes narrow. They do not leave your face.",
+  lonely: "Suue gazes at the empty doorway, then back at you.",
+  generous: "Suue laughs and waves away a few loose coins.",
+  proud: "Suue polishes her wares, chin held high.",
 };
-const DECK = {
-  "small talk": 4, plead: 3, aggressive: 3, bluff: 3, flirtatious: 3, counteroffer: 2, "walk away": 2,
-};
+export const MOODS = Object.keys(MOOD_HINT);
+// What the player is told about moods that are building up: which two, roughly how far, never the numbers.
+export const stirHints = (s) => Object.entries(s.sway).map(([mood, n]) => (n >= 50 ? `Suue is very close to turning ${mood}.` : `Suue is getting ${mood}...`));
+
+// One 28-card deck. Action cards are played in the action phase, utility and trap cards in the draw phase.
+export const ACTION_CARDS = { "small talk": 3, plead: 2, aggressive: 2, bluff: 2, flirtatious: 2, counteroffer: 2, "walk away": 1, recover: 1, "slow recover": 1, "warm words": 1, "kind words": 1 };
+export const UTILITY_CARDS = { look: 2, sacrifice: 2, reroll: 1, read: 2, block: 2, double: 1 };
 export const CARD_HELP = {
-  "small talk": "+1 trust, -1 patience",
-  plead: "-3%, -3% more per trust, spends all trust, -1 patience",
-  aggressive: "-8%, -3 patience",
-  bluff: "-8%, -1 trust, -1 patience. With 0 trust you are caught: -3 patience",
-  flirtatious: "Cheerful mood: -8%, +1 trust, -1 patience. Otherwise -2 patience",
-  counteroffer: "-4%, -1 patience",
-  "walk away": "-6%, -2 patience",
+  "small talk": "A friendly word.", plead: "Beg. Stronger with trust, spends it all.", aggressive: "Bang the counter.", bluff: "Keep a straight face.",
+  flirtatious: "A rose and a smile.", counteroffer: "Name your coin.", "walk away": "Turn for the door.",
+  recover: "Calm her down. Single use.", "slow recover": "+10% patience for 3 turns. Single use.",
+  "warm words": "A kind remark.", "kind words": "A heartfelt remark.", "awkward silence": "Does nothing.",
+  look: "See the top 3 cards, keep 1.", sacrifice: "Lose a random card. Next price drop +50%.",
+  reroll: "Swap your whole hand.", read: "See what Suue is preparing.", block: "Trap: stops Suue's next card, whenever she plays it.",
+  double: "Play 2 action cards. Costs 30% trust.",
 };
+export const SUUE_CARDS = {
+  "clocks ticking": "Patience drains 1.5x for 3 turns.", "oh no you don't": "Locks a random card for 1 turn.",
+  "changed my mind": "Price +10%, once per match.", hehe: "Swap one of your cards for Awkward silence.",
+  "i see you~": "Removes your trap. With no trap set, she locks a card instead.",
+};
+// Each use of a card adds SWAY % chance of that mood. Her own habit: greedy every HABIT_EVERY turns.
+const PUSH = { "small talk": "lonely", plead: "generous", aggressive: "grumpy", bluff: "suspicious", flirtatious: "cheerful", counteroffer: "proud", "walk away": "greedy", recover: "calm", "slow recover": "calm", "warm words": "calm", "kind words": "calm" };
+// Her mood narrows her next card to two. Other moods: she does nothing.
+const MOOD_CARDS = { grumpy: ["clocks ticking", "oh no you don't"], suspicious: ["oh no you don't", "i see you~"], cheerful: ["hehe", "clocks ticking"], greedy: ["changed my mind", "oh no you don't"] };
+const HABIT_EVERY = 4;
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 
@@ -46,131 +68,262 @@ function shuffle(list, rng) {
   return list;
 }
 
-// Item perks: an equipped item changes the rules a little. Quality scales every number (see perkOf).
-// Fields: patience/trust = start bonus, open = opening price drop %, talkTrust = extra trust from Small talk,
-// cost[card] = patience saved, boost[card] = extra % drop, bluffSave = patience saved when a Bluff is caught,
-// pleadGrumpy = Plead ignores grumpy (only on at quality 50%+). {n} in text is the scaled number.
+// Item perks: an equipped item changes the rules a little. [effect, number at quality 50%, text].
+// Quality 1% gives about half the number, 100% one and a half times it.
 export const PERKS = {
-  "Rusty sword": { text: "Aggressive costs {n} less patience.", cost: { aggressive: 1 } },
-  Antidote: { text: "A caught Bluff costs {n} less patience.", bluffSave: 2 },
-  "Herb bundle": { text: "Small talk gives {n} extra trust.", talkTrust: 1 },
-  "Clay pot": { text: "Counteroffer drops the price {n}% more.", boost: { counteroffer: 3 } },
-  "Iron dagger": { text: "Aggressive drops the price {n}% more.", boost: { aggressive: 3 } },
-  "Wolf hide": { text: "Start each haggle with {n} trust.", trust: 1 },
-  "Blue dye": { text: "The opening price is {n}% lower.", open: 3 },
-  "Preserved plums": { text: "Plead costs {n} less patience.", cost: { plead: 1 } },
-  "Steel helmet": { text: "Start with {n} extra patience.", patience: 2 },
-  "Painted vase": { text: "Walk away costs {n} less patience.", cost: { "walk away": 1 } },
-  "Crimson dye": { text: "Start each haggle with {n} trust.", trust: 2 },
-  "Fire resistant potion": { text: "A grumpy Suue no longer weakens Plead.", pleadGrumpy: true },
+  "Rusty sword": ["swordCost", 3, "Aggressive costs {n}% less patience."],
+  Antidote: ["cures", 1, "Cancels Suue's first {n} card(s) each match."],
+  "Herb bundle": ["talkTrust", 10, "Small talk gives {n}% more trust."],
+  "Clay pot": ["counterBoost", 2, "Counteroffer drops the price {n}% more."],
+  "Iron dagger": ["aggressiveBoost", 2, "Aggressive drops the price {n}% more."],
+  "Wolf hide": ["trust", 20, "Start with {n}% trust."],
+  "Blue dye": ["open", 3, "The opening price is {n}% lower."],
+  "Preserved plums": ["pleadKeep", 20, "After Plead you keep {n}% trust."],
+  "Steel helmet": ["patience", 12, "Start with {n}% extra patience."],
+  "Painted vase": ["walkCost", 3, "Walk away costs {n}% less patience."],
+  "Crimson dye": ["trust", 35, "Start with {n}% trust."],
+  "Fire resistant potion": ["pleadGrumpy", true, "A grumpy Suue no longer weakens Plead."],
 };
 export const FLAG_PERK_QUALITY = 50; // on/off perks switch on at this quality
-// Quality 1% gives about half the base number, 50% the base, 100% one and a half times it (at least 1).
-const scale = (v, q) => Math.max(1, Math.round(v * (0.5 + q / 100)));
-export function perkOf(name, q) {
-  const out = {};
-  for (const [k, v] of Object.entries(PERKS[name])) {
-    if (k === "text") continue;
-    if (typeof v === "object") out[k] = Object.fromEntries(Object.entries(v).map(([c, n]) => [c, scale(n, q)]));
-    else if (typeof v === "boolean") out[k] = q >= FLAG_PERK_QUALITY;
-    else out[k] = scale(v, q);
-  }
-  return out;
-}
+// Antidote counts doses: 1, or 2 from quality 90%.
+const perkValue = (key, n, q) => (key === "cures" ? (q >= 90 ? 2 : 1) : n === true ? q >= FLAG_PERK_QUALITY : Math.max(1, Math.round(n * (0.5 + q / 100))));
 export function perkText(name, q) {
-  const [, v] = Object.entries(perkOf(name, q))[0];
-  const n = typeof v === "object" ? Object.values(v)[0] : v;
-  const flag = typeof v === "boolean";
-  return PERKS[name].text.replace("{n}", n) + (flag && !v ? ` Needs quality ${FLAG_PERK_QUALITY}%+.` : "");
+  const [key, n, text] = PERKS[name], v = perkValue(key, n, q);
+  return text.replace("{n}", v) + (v === false ? ` Needs quality ${FLAG_PERK_QUALITY}%+.` : "");
 }
-// items = [{ id, q }]: the equipped copies. Their perks add up.
+// items = [{ id, q }]: the equipped copies. Perks of the same kind add up.
 export function perksFor(items = []) {
   const out = {};
   for (const { id, q } of items) {
-    for (const [k, v] of Object.entries(perkOf(ITEM_NAMES[id], q))) {
-      if (typeof v === "object") { const sum = out[k] ??= {}; for (const [c, n] of Object.entries(v)) sum[c] = (sum[c] ?? 0) + n; }
-      else if (typeof v === "boolean") out[k] = out[k] || v;
-      else out[k] = (out[k] ?? 0) + v;
-    }
+    const [key, n] = PERKS[ITEM_NAMES[id]], v = perkValue(key, n, q);
+    out[key] = n === true ? out[key] || v : (out[key] ?? 0) + v;
   }
   return out;
 }
 
-export function newGame(name, price, difficulty = "easy", rng = Math.random, perks = {}) {
-  const { patience: base, need } = DIFFICULTY[difficulty];
-  const patience = base + (perks.patience ?? 0);
-  const deck = shuffle(Object.entries(DECK).flatMap(([c, n]) => Array(n).fill(c)), rng);
-  return {
-    item: { name, price, target: Math.round(price * (100 - need) / 100) },
-    price: price - Math.round(price * (perks.open ?? 0) / 100), patience, start: patience, diff: difficulty, trust: Math.min(3, perks.trust ?? 0), perks,
-    hand: deck.splice(0, 4), deck,
-    mood: pick(rng, MOODS), next: pick(rng, MOODS),
-    status: "playing", log: [],
+// ---------- the match ----------
+export const isAction = (name) => name in ACTION_CARDS || name === "awkward silence";
+export const gold = (s, percent = s.price) => Math.round(s.item.price * percent / 100);
+const newCard = (s, name) => ({ id: s.nextId++, name });
+// log = the whole match, newest first. news = what happened since the player's last move.
+const say = (s, text) => { s.log.unshift(`Turn ${s.turn}: ${text}`); s.news.push(text); };
+
+// A match is changed in place by play, endDraw, buyDraw, choose, startDiscard and cancelDiscard.
+export function newGame(name, price, difficulty = "easy", rng = Math.random, items = []) {
+  const perks = perksFor(items);
+  const s = {
+    item: { name, price, target: Math.round(price * (100 - DIFFICULTY[difficulty].need) / 100) }, diff: difficulty, rng, perks, nextId: 1,
+    price: 100 - (perks.open ?? 0), trust: Math.min(100, perks.trust ?? 0), turn: 0, hand: [], used: [], sway: {}, trap: null,
+    clocks: 0, regen: 0, changed: false, cures: perks.cures ?? 0, log: [], news: [], status: "playing",
   };
-}
-
-export function playCard(state, index, rng = Math.random) {
-  if (state.status !== "playing" || !(index in state.hand)) return state;
-  const s = structuredClone(state);
-  const card = s.hand.splice(index, 1)[0];
-  const unit = s.item.price / 100;
-  const perks = s.perks ?? {};
-  const drop = (pct) => { s.price -= Math.round((pct + (s.mood === "generous" ? 3 : 0) + (perks.boost?.[card] ?? 0)) * unit); };
-  const pay = (n) => { s.patience -= Math.max(0, n - (perks.cost?.[card] ?? 0)); };
-  const trust = (n) => { s.trust = Math.max(0, Math.min(3, s.trust + n)); };
-
-  if (card === "small talk") { pay(1); trust((s.mood === "lonely" ? 2 : 1) + (perks.talkTrust ?? 0)); }
-  else if (card === "plead") {
-    const full = 3 + 3 * s.trust;
-    drop(s.mood === "grumpy" && !perks.pleadGrumpy ? Math.floor(full / 2) : full);
-    pay(1); s.trust = 0;
-  } else if (card === "aggressive") { drop(8); pay(s.mood === "greedy" ? 6 : 3); }
-  else if (card === "bluff") {
-    if (s.trust > 0 && s.mood !== "suspicious") { drop(8); pay(1); trust(-1); }
-    else pay(3 - (perks.bluffSave ?? 0));
-  } else if (card === "flirtatious") {
-    if (s.mood === "cheerful") { drop(8); pay(1); trust(1); }
-    else pay(2);
-  } else if (card === "counteroffer") { drop(s.mood === "proud" ? 2 : 4); pay(1); }
-  else if (card === "walk away") { drop(s.mood === "greedy" ? 14 : 6); pay(2); }
-  s.log.push(`${card} (${s.mood}) -> price ${s.price}, patience ${s.patience}, trust ${s.trust}`);
-
-  if (s.price <= s.item.target) s.status = "won";
-  else if (s.patience <= 0 || (!s.hand.length && !s.deck.length)) s.status = "lost";
-  else {
-    if (s.deck.length) s.hand.push(s.deck.shift());
-    s.mood = s.next;
-    s.next = pick(rng, MOODS);
-  }
+  s.patience = s.max = 100 + (perks.patience ?? 0); // recovery cannot go above the start
+  s.deck = shuffle(Object.entries({ ...ACTION_CARDS, ...UTILITY_CARDS }).flatMap(([n, k]) => Array(k).fill(n)), rng).map((n) => newCard(s, n));
+  s.mood = pick(rng, MOODS);
+  // opening hand: 3 action cards and 2 utility cards
+  for (const action of [true, true, true, false, false]) s.hand.push(...s.deck.splice(s.deck.findLastIndex((c) => isAction(c.name) === action), 1));
+  startTurn(s);
   return s;
 }
 
-// What playing `card` would do right now (mood and perks included), read off playCard itself so card text cannot drift from the rules.
-// price = % drop, patience = patience spent, trust = trust change.
-export function cardEffect(state, card) {
-  const after = playCard({ ...state, hand: [card], deck: [], log: [], status: "playing" }, 0, () => 0);
-  return { price: Math.round(100 * (state.price - after.price) / state.item.price), patience: state.patience - after.patience, trust: after.trust - state.trust };
+function top(s) {
+  if (!s.deck.length) s.deck = shuffle(s.used.splice(0), s.rng);
+  return s.deck.pop();
+}
+function take(s) {
+  const c = s.hand.length < HAND_LIMIT && top(s);
+  if (c) s.hand.push(c);
+}
+function remove(s, c, keep = true) {
+  s.hand.splice(s.hand.indexOf(c), 1);
+  if (keep && c.name !== "awkward silence") s.used.push(c);
 }
 
-// The tutorial: a fixed hand, a lonely mood on turn 2 and a practice item, so Suue can talk the player through it.
-// Play it with an rng that always returns 0 so later moods stay calm.
-export function tutorialGame() {
-  const s = newGame("Healing potion", 100, "easy");
-  return {
-    ...s, item: { name: "Healing potion", price: 100, target: 80 }, patience: 12,
-    hand: ["small talk", "small talk", "plead", "counteroffer"],
-    deck: ["walk away", "walk away", "counteroffer", "walk away", "aggressive", "small talk", "plead"],
-    mood: "calm", next: "lonely",
-  };
+function startTurn(s) {
+  s.turn++;
+  s.utilityUsed = 0; s.actions = 1; s.discarded = false; s.drew = false; s.read = false; s.boost = 0;
+  const options = s.turn % 2 === 0 ? MOOD_CARDS[s.mood] : null; // she charges for 2 turns
+  s.coming = options ? pick(s.rng, options) : null;
+  take(s);
+  s.phase = "draw";
+}
+
+// Changes price, patience and trust for one action card.
+function apply(s, name) {
+  const perks = s.perks;
+  const drop = (pct) => { s.price = Math.round(s.price - (pct + (s.mood === "generous" ? 3 : 0)) * (1 + s.boost) * POWER); }; // whole numbers only
+  const trust = (n) => { s.trust = Math.max(0, Math.min(100, s.trust + n)); };
+  const pay = (n) => { s.patience -= Math.max(0, Math.round(n)); };
+  if (name === "small talk") trust((s.mood === "lonely" ? 68 : 34) + (perks.talkTrust ?? 0));
+  else if (name === "plead") { const full = 3 + 9 * s.trust / 100; drop(s.mood === "grumpy" && !perks.pleadGrumpy ? full / 2 : full); s.trust = Math.min(100, perks.pleadKeep ?? 0); }
+  else if (name === "aggressive") { drop(8 + (perks.aggressiveBoost ?? 0)); pay(PUSHY * (s.mood === "greedy" ? 2 : 1) - (perks.swordCost ?? 0)); }
+  else if (name === "bluff") { if (s.trust >= 34 && s.mood !== "suspicious") { drop(8); trust(-34); } else pay(PUSHY * 2); }
+  else if (name === "flirtatious") { if (s.mood === "cheerful") { drop(8); trust(34); } else pay(PUSHY); }
+  else if (name === "counteroffer") drop((s.mood === "proud" ? 2 : 4) + (perks.counterBoost ?? 0));
+  else if (name === "walk away") { drop(s.mood === "greedy" ? 14 : 6); pay(PUSHY / 2 - (perks.walkCost ?? 0)); }
+  else if (name === "recover") { trust(-20); s.patience = Math.min(s.max, s.patience + 10); }
+  else if (name === "slow recover") { trust(-50); s.regen = 3; }
+  else if (name === "warm words") trust(20);
+  else if (name === "kind words") trust(35);
+}
+// What playing `name` would do right now, run on a copy through the rules themselves so card text cannot drift from them.
+// price = % drop, patience and trust = change.
+export function cardEffect(state, name) {
+  const t = { ...state };
+  apply(t, name);
+  return { price: state.price - t.price, patience: t.patience - state.patience, trust: t.trust - state.trust };
+}
+
+export function canPlay(s, c) {
+  if (c.id === s.locked || s.phase !== (isAction(c.name) ? "action" : "draw")) return false;
+  if (isAction(c.name)) return s.actions > 0 && !(c.name === "recover" && s.trust < 20) && !(c.name === "slow recover" && s.trust < 50);
+  if (s.utilityUsed >= UTILITY_LIMIT) return false;
+  if (c.name === "block") return !s.trap; // one trap on the board at a time
+  if (c.name === "read") return !!s.coming && !s.read;
+  if (c.name === "double") return s.trust >= 30 && s.actions === 1;
+  if (c.name === "sacrifice") return s.hand.length > 1 && !s.boost;
+  return true;
+}
+
+export function play(s, id) {
+  const c = s.hand.find((h) => h.id === id);
+  if (!c || !canPlay(s, c)) return;
+  s.news = [];
+  if (isAction(c.name)) playAction(s, c);
+  else playUtility(s, c);
+}
+
+function playUtility(s, c) {
+  remove(s, c, c.name !== "block"); // a set trap stays on the board, not in the used pile
+  s.utilityUsed++;
+  say(s, `you use ${c.name}`);
+  if (c.name === "look") { s.seen = [top(s), top(s), top(s)].filter(Boolean); s.phase = "keep"; }
+  else if (c.name === "read") s.read = true;
+  else if (c.name === "block") s.trap = c;
+  else if (c.name === "double") { s.trust -= 30; s.actions = 2; }
+  else if (c.name === "sacrifice") { remove(s, pick(s.rng, s.hand)); s.boost = 0.5; }
+  else if (c.name === "reroll") {
+    const old = [...s.hand];
+    for (const h of old) remove(s, h);
+    for (let i = 0; i < old.length; i++) take(s);
+    s.locked = null;
+  }
+  if (s.patience <= 0) s.status = s.phase = "lost";
+}
+
+function playAction(s, c) {
+  apply(s, c.name);
+  say(s, `${c.name}: price ${gold(s)}, patience ${s.patience}%, trust ${s.trust}%`);
+  remove(s, c, !c.name.includes("recover")); // recovery cards leave the match
+  if (PUSH[c.name]) feedMood(s, PUSH[c.name]);
+  s.boost = 0; s.actions--;
+  if (s.price <= 100 - DIFFICULTY[s.diff].need) { s.status = s.phase = "won"; return; }
+  skipIfStuck(s);
+}
+
+export const canBuyDraw = (s) => s.phase === "draw" && !s.drew && s.hand.length < HAND_LIMIT;
+// Pay patience for one card. Not one of the draw phase's utility or trap cards.
+export function buyDraw(s) {
+  if (!canBuyDraw(s)) return;
+  s.news = [];
+  s.drew = true; s.patience -= DRAW_COST;
+  take(s);
+  say(s, `you draw a card for ${DRAW_COST}% patience`);
+  if (s.patience <= 0) s.status = s.phase = "lost";
+}
+
+// Ends the draw phase, used or not.
+export function endDraw(s) {
+  if (s.phase !== "draw") return;
+  s.news = [];
+  s.phase = "action";
+  skipIfStuck(s);
+}
+// The action phase ends by itself when there is nothing (left) to play.
+function skipIfStuck(s) {
+  if (s.actions && s.hand.some((h) => canPlay(s, h))) return;
+  if (s.actions) say(s, "no action card to play, action phase skipped");
+  suueActs(s);
+}
+
+function suueActs(s) {
+  s.locked = null;
+  // with no trap to remove she uses the other suspicious card
+  const c = s.coming === "i see you~" && !s.trap ? "oh no you don't" : s.coming;
+  const nothing = c === "changed my mind" && s.changed; // a second price rise does nothing: keep the trap and the Antidote dose
+  if (c && s.trap && !nothing && c !== "i see you~") { say(s, `your trap blocks ${c}`); s.used.push(s.trap); s.trap = null; }
+  else if (c && s.cures > 0 && !nothing) { s.cures--; say(s, `your Antidote cancels ${c}`); }
+  else if (c) {
+    say(s, `Suue plays ${c}`);
+    if (c === "i see you~") { s.used.push(s.trap); s.trap = null; }
+    else if (c === "clocks ticking") s.clocks = 3;
+    else if (c === "oh no you don't") s.locked = s.hand.length ? pick(s.rng, s.hand).id : null;
+    else if (c === "changed my mind" && !s.changed) { s.price = Math.min(100, s.price + 10); s.changed = true; }
+    else if (c === "hehe" && s.hand.length) { s.phase = "hehe"; return; }
+  }
+  endTurn(s);
+}
+
+function endTurn(s) {
+  if (s.regen) { s.patience = Math.min(s.max, s.patience + 10); s.regen--; }
+  s.patience -= Math.round(DRAIN * (s.clocks ? 1.5 : 1));
+  if (s.clocks) s.clocks--;
+  changeMood(s);
+  if (s.patience <= 0) { s.status = s.phase = "lost"; return; }
+  startTurn(s);
+}
+
+// Only two moods can be building. A third one pushes both down instead, and gets in only if that empties a slot.
+function feedMood(s, mood) {
+  const list = s.sway;
+  if (!(mood in list) && Object.keys(list).length >= 2) {
+    for (const m of Object.keys(list)) if ((list[m] -= SWAY) <= 0) delete list[m];
+    if (Object.keys(list).length >= 2) return;
+  }
+  const now = Math.min(100, (list[mood] ?? 0) + SWAY);
+  delete list[mood]; // re-added so the latest fed mood is last, which settles ties
+  list[mood] = now;
+}
+
+// Every built-up chance is rolled at the end of the turn. If several hit, the likeliest wins. The winner's chance resets.
+function changeMood(s) {
+  const hit = Object.keys(s.sway).reverse().filter((m) => s.rng() * 100 < s.sway[m]).sort((a, b) => s.sway[b] - s.sway[a])[0];
+  const mood = hit ?? (s.turn % HABIT_EVERY === 0 ? "greedy" : null);
+  if (mood) { s.mood = mood; delete s.sway[mood]; }
+}
+
+// Every "now pick something" step: a card seen with Look, the discard, or the card Hehe swaps away.
+export function choose(s, id) {
+  if (s.phase === "keep") {
+    const kept = s.seen.find((c) => c.id === id);
+    if (!kept) return;
+    s.news = [];
+    s.deck.push(...s.seen.filter((c) => c !== kept).reverse());
+    s.hand.push(kept); s.phase = "draw";
+  } else if (s.phase === "discard" || s.phase === "hehe") {
+    const c = s.hand.find((h) => h.id === id);
+    if (!c || (s.phase === "discard" && c.id === s.locked)) return;
+    s.news = [];
+    remove(s, c);
+    if (s.phase === "discard") { s.discarded = true; take(s); s.phase = "draw"; }
+    else { s.hand.push(newCard(s, "awkward silence")); endTurn(s); }
+  }
+}
+export function cancelDiscard(s) {
+  if (s.phase === "discard") s.phase = "draw";
+}
+export function startDiscard(s) {
+  if (s.phase === "draw" && !s.discarded && s.hand.some((c) => c.id !== s.locked)) s.phase = "discard";
 }
 
 // ---------- what a win pays ----------
 export const WIN_BAR = { easy: 5, normal: 10, hard: 20 };
+export const BONUS_TRUST = 80; // win with this much trust: half the win's BAR again
 // Quality of the item you win: mostly skill (patience left), some luck, capped by the difficulty. 100% needs a near-perfect haggle and luck.
 export function winPrize(s, rng = Math.random) {
-  const skill = Math.min(1, Math.max(0, s.patience) / (s.start * 0.3));
+  const skill = Math.min(1, Math.max(0, s.patience) / (s.max * 0.3));
   const base = 0.6 * skill + 0.4 * rng();
-  return { q: Math.max(1, Math.round(DIFFICULTY[s.diff].ceil * base)), bar: WIN_BAR[s.diff] };
+  const bonus = s.trust >= BONUS_TRUST ? Math.round(WIN_BAR[s.diff] / 2) : 0;
+  return { q: Math.max(1, Math.round(DIFFICULTY[s.diff].ceil * base)), bar: WIN_BAR[s.diff] + bonus, bonus };
 }
 const ITEM_PRICES = Object.values(ITEMS).flat().map(([, price]) => price);
 export const sellValue = (id, q) => Math.max(1, Math.round(ITEM_PRICES[id] / 20 * (0.5 + q / 100)));

@@ -61,7 +61,7 @@ export const MAPS = {
 };
 
 // The townsfolk. zone = [first col, first row, last col, last row] they wander in. chat = what they say to each other.
-// Hints match the mood rules in bargain.js (MOOD_HINT).
+// Old Marta's lines are the answers to the mood clues, so they must match the mood rules in bargain.js.
 export const FOLK = [
   { id: "marta", name: "Old Marta", color: "#9a6ab0", zone: [2, 5, 9, 9], at: [3, 8],
     chat: ["Lovely day.", "My knees say rain.", "Ah, you again!"],
@@ -69,7 +69,7 @@ export const FOLK = [
       "When Suue is cheerful, a little flattery goes a long way. Try a flirtatious card.",
       "A greedy Suue hates being pushed. But walk away from her and her purse feels it most.",
       "Never bluff at a suspicious Suue. She sees right through you.",
-      "A lonely Suue loves small talk. You earn two trust at once!",
+      "A lonely Suue loves small talk. You earn twice the trust!",
       "Plead hits hardest when you have a lot of trust. On grumpy days it is only half as strong.",
       "When Suue is generous, every price drop is bigger. Strike while she is kind.",
       "A proud Suue barely budges for a counteroffer. Save it for another mood.",
