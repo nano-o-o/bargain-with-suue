@@ -14,6 +14,7 @@ A turn-based bargaining card game for **AI Arcade on KUB Chain**. You haggle wit
 - A win gives you a copy of the item with a quality (1-100%) and some BAR (the game's coins). Each item has a perk that scales with its quality; equip up to 3 items (more slots can be bought with BAR) or sell them.
 - Your items and BAR are saved in the browser; the items screen has a save code you can copy and paste.
 - The game needs no wallet. MetaMask is only asked for when you press **Claim as NFT on KUB Mainnet**.
+- On a phone you can play upright or sideways. Upright, your hand stays at the bottom of the screen; swipe it to see all your cards.
 
 ## On-chain (KUB Mainnet, chain ID 96)
 - Contract: [`0x5557483cE567b0030E941cEA7634D0F08F3dDEcF`](https://kubscan.com/address/0x5557483cE567b0030E941cEA7634D0F08F3dDEcF)
