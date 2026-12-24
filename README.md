@@ -32,14 +32,13 @@ node serve.js
 Then open http://localhost:8000 (set `PORT` to use another port). Run the rule tests with `node bargain.test.mjs`.
 
 ## Files
-- `index.html` the game page, controls, dialogue box and wallet code
+- `index.html`, `style.css`, `ui.js` the game page: markup, looks, and the code for screens, controls, dialogue box and wallet
 - `bargain.js` the game rules, with no browser code so it can be tested
 - `world.js` the walking world (maps, movement, townsfolk), also testable
 - `typing.js` dialogue timing and paging
-- `art.js` pixel art drawn in code and the loader for the PNG files
-- `art/` the game's PNG art (items, cards, Suue's moods, the shop, menu, world tileset, interface frames), exported from `art.js`
-- `export-art.html` rewrites those PNGs from the code art (start the server with `EXPORT_ART=1`)
+- `art.js` loads and draws the PNG art
+- `art/` the game's PNG art (items, cards, Suue's moods, the shop, menu, world tileset, interface frames)
 - `sounds/` sound effects and voice lines (made with ElevenLabs)
-- `bargain.test.mjs` rule, art and world checks, plus a check that the contract and the game list the same items
+- `bargain.test.mjs` rule and world checks, that every PNG exists, and that the contract and the game list the same items
 - `BargainItems.sol` the NFT contract
 - `serve.js` tiny local server

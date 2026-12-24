@@ -1,0 +1,376 @@
+/* Grape Soda by jeti (public domain / GPL / OFL), a 16 px bitmap font: sizes stay at multiples of 16 */
+@font-face { font-family: "Grape Soda"; src: url("GrapeSoda.ttf"); font-display: swap; }
+:root {
+  --plank: #2b1a10; --plank-line: #22140c; --wood: #5a3a1e; --wood-dark: #3a2412;
+  --parchment: #e6d3a3; --parchment-edge: #8b6b3a; --ink: #2a1b0d;
+  --gold: #e3a72f; --seal: #a8322a; --muted: #b9a37c;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; padding: 1.5rem 1rem 3rem; color: #f3e6c6;
+  font: 400 16px/1.45 "Grape Soda", monospace; font-synthesis: none; -webkit-font-smoothing: none;
+  background: url(art/ui/planks.png) 0 0 / 120px 100% repeat-x, var(--plank) repeating-linear-gradient(90deg, transparent 0 118px, var(--plank-line) 118px 120px);
+  image-rendering: pixelated;   /* the interface PNGs below are small and must stay sharp */
+}
+.wrap { max-width: 780px; margin: 0 auto; }
+h1 { margin: 0; font-size: 32px; font-weight: 400; color: var(--gold); text-shadow: 3px 3px 0 #000; }
+h2 { margin: 2rem 0 .75rem; font-size: 32px; font-weight: 400; color: var(--gold); }
+.px { image-rendering: pixelated; display: block; }
+button { font: inherit; color: var(--ink); }
+.panel { background: var(--wood); border: 3px solid var(--ink); border-image: url(art/ui/panel.png) 3 fill / 3px; background-clip: padding-box; box-shadow: 0 5px 0 var(--wood-dark); padding: .9rem 1rem; }
+.btn { background: linear-gradient(#c98a4a, #a86a34); border-image: url(art/ui/button.png) 3 fill / 3px; background-clip: padding-box; color: #fff0c8; text-shadow: 2px 2px 0 #5a3414; letter-spacing: .04em; border: 3px solid var(--ink); border-radius: 5px;
+  box-shadow: inset 0 3px 0 #e7b878, inset 0 -3px 0 #7a4a22, 0 4px 0 #2a1808; padding: .45rem 1.1rem; font-weight: 400; cursor: pointer; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 3px 0 #e7b878, inset 0 -3px 0 #7a4a22, 0 1px 0 #2a1808; }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn.quiet { background: linear-gradient(#efe0b8, #d3bd8a); border-image-source: url(art/ui/button-quiet.png); color: var(--ink); text-shadow: none; box-shadow: inset 0 3px 0 #fff6dc, inset 0 -3px 0 #b09460, 0 4px 0 #2a1808; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+a { color: var(--gold); }
+
+/* main menu: a close-up of the shop front filling the whole screen */
+body:has(#menu:not([hidden])) { overflow: hidden; }
+.menu { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #1c202c; }
+.menustage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%);
+  transform-origin: 50% 60%; transition: transform .7s ease-in, opacity .7s ease-in; }
+#backdrop { display: block; width: 100%; height: 100%; }
+.menustage .doorwrap { position: absolute; left: 36.875%; top: 31.11%; width: 26.25%; }
+#flies { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#door { display: block; width: 100%; height: auto; aspect-ratio: 42 / 52; }
+.titlebox { position: absolute; top: 3%; left: 0; right: 0; margin: 0; display: grid; justify-items: center; gap: 8px; pointer-events: none; transition: opacity .3s; }
+#title { width: min(86vw, 472px); height: auto; }
+#ribbon { width: min(66vw, 368px); height: auto; }
+.menufoot { position: absolute; bottom: 3%; left: 0; right: 0; display: grid; justify-items: center; gap: .6rem; text-align: center; padding: 0 1rem; transition: opacity .3s; }
+.sign { font-size: 32px; padding: .5rem 3rem; }
+.tag { margin: 0; color: var(--parchment); border: 0 solid transparent; border-image: url(art/ui/tag.png) 3 fill / 3px; padding: .3rem .9rem; max-width: 30rem; }
+.menu.enter .menustage { transform: translate(-50%, -50%) scale(2.2); }
+.menu.enter .titlebox, .menu.enter .menufoot { opacity: 0; }
+
+/* the walking world */
+body:has(#world:not([hidden])) { overflow: hidden; }
+#world { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; background: #101018; }
+.mapwrap { position: relative; width: min(100vw, 181.8vh); aspect-ratio: 320 / 176; }
+#map { width: 100%; height: 100%; }
+#prompt, .bubble { position: absolute; transform: translate(-50%, -100%); padding: .1rem .6rem; background: var(--parchment); color: var(--ink);
+  border: 3px solid var(--ink); border-image: url(art/ui/parchment.png) 3 fill / 3px; background-clip: padding-box; pointer-events: none; line-height: 1.25; }
+#prompt { white-space: nowrap; }
+.bubble { width: max-content; max-width: 11rem; }
+.worldhud { position: absolute; top: 12px; right: 16px; display: flex; align-items: center; gap: .75rem; }
+#worldbar { color: var(--gold); text-shadow: 2px 2px 0 #000; }
+#joy, #act, .rothint { display: none; }
+@media (max-width: 700px) and (orientation: portrait) { #world .rothint { display: block; position: absolute; top: 72px; margin: 0 1rem; text-align: center; animation: none; } }   /* none: the menu tag's entrance is not wanted here */
+@media (pointer: coarse) {
+  #joy { display: block; position: fixed; left: 24px; bottom: 28px; width: 128px; height: 128px; touch-action: none;
+    background: url(art/ui/joy.png) 0 0 / 100% 100%; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; background: url(art/ui/knob.png) 0 0 / 100% 100%; }
+  #act { display: block; position: fixed; right: 24px; bottom: 64px; width: 96px; height: 96px; border: 0; border-image: none; border-radius: 50%;   /* the radius only rounds the drop shadow */
+    background: url(art/ui/act.png) 0 0 / 100% 100%; box-shadow: 0 4px 0 #2a1808; }
+}
+/* dialogue: a dark box with a cream border; shopkeepers also get a square portrait box on the left */
+#talk { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; width: min(900px, 94vw); display: flex; gap: 12px;
+  cursor: pointer; font-size: 32px; line-height: 1.45; }
+#talk > div { background: #2d1c12; border: 6px solid #e3d1a3; border-image: url(art/ui/dialogue.png) 6 fill / 6px; background-clip: padding-box; box-shadow: 0 6px 0 rgba(0, 0, 0, .4); color: #e3d1a3; }
+#portrait { flex: none; align-self: stretch; width: 12rem; }   /* as wide as the text box's minimum height, so it is a square */
+#face { width: 100%; height: 100%; }
+#talkbox { position: relative; flex: 1; min-width: 0; min-height: 12rem; padding: 18px 40px; }
+#talkwho { display: block; color: var(--gold); font-weight: 400; }
+#talktext { position: relative; margin: 0; padding-left: 1.5em; }
+#talktext::before { content: "*"; position: absolute; left: 0; }
+#choices { margin: 0; padding: 0; list-style: none; }
+#choices li { position: relative; padding-left: 1.9em; }
+#choices li.sel::before { content: "->"; position: absolute; left: 0; }
+#more { position: absolute; right: 24px; bottom: 14px; width: 20px; height: 12px; background: url(art/ui/more.png) 0 0 / 100% 100%; animation: bob 1s steps(2) infinite; }
+@media (max-width: 700px) { #talk { font-size: 16px; } #talkbox { min-height: 7rem; padding: 10px 16px; } #portrait { width: 7rem; } }
+#fade { position: fixed; inset: 0; z-index: 50; background: #000; opacity: 0; pointer-events: none; transition: opacity .5s; }
+#fade.on { opacity: 1; pointer-events: auto; }
+.menu.scene .titlebox, .menu.scene .menufoot { display: none; }
+
+/* difficulty overlay */
+.overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; overflow: auto; background: rgba(10, 5, 2, .8); }
+.picker { width: 100%; max-width: 880px; }
+.picker h2 { margin: 0 0 .75rem; }
+.diffcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
+.diffcard { display: grid; justify-items: center; align-content: start; gap: .5rem; padding: .8rem .6rem; text-align: center;
+  background: var(--parchment); border: 3px solid var(--ink); border-image: url(art/ui/parchment.png) 3 fill / 3px; background-clip: padding-box; box-shadow: 0 5px 0 var(--parchment-edge); }
+.diffcard strong { font-size: 32px; font-weight: 400; color: var(--ink); }
+.diffcard small { font-size: 16px; line-height: 1.3; color: #5a4526; }
+.pickfoot { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; margin-top: 1.1rem; }
+#rerollnote { color: var(--muted); }
+
+/* shop */
+.shophead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
+.shophead h1 { font-size: 32px; }
+.stagebox { position: relative; margin-bottom: 180px; }
+#stage { width: 100%; height: auto; aspect-ratio: 192 / 108; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--wood-dark); }
+
+/* the haggle: price, patience and trust sit over the scene, top left */
+.counter { position: absolute; left: 2%; top: 4%; width: 34%; padding: .6rem .8rem; border: 3px solid var(--ink); border-image: url(art/ui/panel.png) 3 / 3px; background-clip: padding-box;
+  background: rgba(90, 58, 30, .93); box-shadow: 0 4px 0 rgba(0, 0, 0, .35); font-size: 16px; line-height: 1.3; }
+#goal { margin: 0; }
+.price { display: flex; align-items: baseline; gap: .5rem; margin-top: .2rem; }
+#price { font-size: 32px; font-weight: 400; line-height: 1; color: var(--gold); text-shadow: 2px 2px 0 #000; display: inline-block; }
+#price.bump { animation: bump .35s ease-out; }
+.bar { height: 16px; margin-top: .45rem; padding: 3px 0; border: 0 solid transparent; border-width: 0 9px; border-image: url(art/ui/bar.png) 0 9 fill / 0 9px; background: linear-gradient(#2a1b0d, #2a1b0d) content-box, #e8d6ad;
+  clip-path: polygon(0 50%, 8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%); }
+#bar { height: 100%; width: 0; background: url(art/ui/bar-fill.png) 0 0 / 100% 100%; transition: width .5s ease-out; }
+.meter { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; }
+.meter b { min-width: 4rem; font-weight: 400; }
+.meter .bar { flex: 1; margin: 0; }
+.meter span { min-width: 2.5rem; text-align: right; }
+.fill { height: 100%; transition: width .5s ease-out; }
+#patience { background: #c4382b; } #trust { background: #3fb8b8; }
+
+/* Suue's speech: torn-paper bubble over the scene, tail pointing at her */
+.saywrap { position: absolute; right: 2%; top: 4%; width: 31%; transform: rotate(3deg); }
+.saywrap.pop { animation: pop .3s ease-out; }
+#say { padding: .1rem .3rem 0; color: var(--ink); font-size: 16px; line-height: 1.35;
+  background: var(--parchment) repeating-linear-gradient(0deg, transparent 0 3px, rgba(139, 107, 58, .12) 3px 4px); background-clip: padding-box;
+  border: solid var(--parchment); border-width: 14px 14px 22px; border-image: url(art/ui/bubble.png) 14 14 22 fill / 14px 14px 22px; }   /* without the PNG: a plain parchment box */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Suue's hand: face down beside the price panel; Read turns it face up */
+#suuehand { position: absolute; left: 38%; top: 4%; z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; }
+#suuehand[hidden] { display: none; }
+.scard { width: clamp(36px, 5vw, 84px); aspect-ratio: 7 / 10; margin-left: -8px; background: url(art/ui/card-back.png) 0 0 / 100% 100%; image-rendering: pixelated; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .45)); }
+.scard:first-child { margin-left: 0; }
+#suuehand.peek { z-index: 9; display: grid; grid-template-columns: repeat(3, auto); gap: 8px; width: max-content; }
+.peek .scard { width: 150px; aspect-ratio: auto; min-height: 190px; margin: 0; padding-bottom: 6px; background: #4a2c1c; border: 3px solid #d9c9a8; border-image: url(art/ui/card.png) 3 / 3px; background-clip: padding-box;
+  color: #e8d6ad; font-size: 16px; line-height: 1.25; text-align: center; animation: flip .35s ease-out backwards; animation-delay: calc(var(--i) * 90ms); }
+.peek .scard span:last-child { display: block; padding: 8px 6px 0; }
+.peek .btn { grid-column: 1 / -1; justify-self: center; }
+@keyframes flip { from { transform: scaleX(0); } }
+
+/* mood box: same wood and parchment as the rest of the game */
+.dbox { scrollbar-width: thin; scrollbar-color: var(--parchment) transparent; padding: .9rem 1.2rem; min-height: 5.4rem; background: var(--plank); color: var(--parchment);
+  border: 4px solid var(--parchment); border-image: url(art/ui/moodbox.png) 4 / 4px; background-clip: padding-box; box-shadow: inset 0 0 0 3px var(--ink), 0 5px 0 rgba(0, 0, 0, .4);
+  font-size: 16px; line-height: 1.55; letter-spacing: .02em; }
+#mood, #turn { white-space: pre-line; }
+#turn { margin-top: .5rem; padding-top: .4rem; border-top: 2px solid var(--parchment-edge); }
+#acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+#acts:not(:empty) { margin: .4rem 0 .3rem; }
+#acts .btn { padding: .2rem .7rem; }
+#acts .btn::first-letter { text-transform: uppercase; }
+#perkbox { margin: .2rem 0 0; }
+#perks { margin: .2rem 0 0; }
+#deck { margin: .6rem 0 0; color: var(--muted); font-size: 16px; }
+#deck::first-letter { text-transform: uppercase; }
+
+#result { margin-top: 1.1rem; padding: .9rem 1rem; border: 3px solid var(--ink); font-weight: 400; font-size: 32px; }
+#result:empty { display: none; }
+#result.won { background: var(--gold); border-image: url(art/ui/result-won.png) 3 fill / 3px; color: var(--ink); }
+#result.lost { background: var(--seal); border-image: url(art/ui/result-lost.png) 3 fill / 3px; color: #fff; }
+#tally { margin: .6rem 0 0; font-size: 16px; }
+.after { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+
+/* the hand: plank-wood cards fanned across the bottom of the scene */
+#hand { position: absolute; left: 50%; bottom: -170px; transform: translateX(-50%); display: flex; justify-content: center; width: 100%; pointer-events: none; }
+.card { --rot: 0deg; --drop: 0px; position: relative; flex: 0 1 168px; min-width: 0; margin: 0 -3px; padding: 0; display: grid; grid-template-rows: auto auto 1fr auto;
+  text-align: center; cursor: pointer; pointer-events: auto; color: var(--parchment); font: inherit;
+  background: url(art/ui/card-planks.png) 0 0 / 22px 100% repeat-x, repeating-linear-gradient(90deg, #6a4128 0 20px, #5a3620 20px 22px); border: 3px solid #d9c9a8; border-radius: 8px;
+  border-image: url(art/ui/card.png) 3 / 3px; background-clip: padding-box;
+  box-shadow: inset 0 0 0 2px #2a1810, 0 7px 0 rgba(0, 0, 0, .45);
+  transform: translateY(var(--drop)) rotate(var(--rot)); transition: transform .15s, box-shadow .15s; }
+.card.deal { animation: deal .35s ease-out backwards; animation-delay: calc(var(--i) * 60ms); }
+.card.fresh { animation: slide .5s ease-out backwards; }
+.card.burn { pointer-events: none; animation: burn .55s ease-in forwards; z-index: 6; }
+.card.burn::after { content: ""; position: absolute; inset: -4px; border-radius: 8px; background: url(art/ui/flames.png) 0 0 / 100% 100%; mix-blend-mode: screen; animation: flames .55s ease-in forwards; }
+.card::before { content: ""; position: absolute; top: -14px; left: 50%; width: 20px; height: 20px; margin-left: -10px; background: url(art/ui/diamond.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }   /* without the PNG: no diamond */
+.card:hover, .card:focus-visible { transform: translateY(-30px) rotate(0deg) scale(1.06); z-index: 5; box-shadow: inset 0 0 0 2px #2a1810, 0 12px 0 rgba(0, 0, 0, .4); }
+.card:disabled { filter: brightness(.6); cursor: default; }
+.card.utility .ctitle { background: #1f3a55; border-image: none; border-bottom-color: #10202f; }
+.card.utility .cdesc { color: #bfe0ff; }
+.ctitle { display: block; padding: 4px 8px; background: #2a1d17; border-bottom: 2px solid #1a100a; border-radius: 4px 4px 0 0; border-image: url(art/ui/ctitle.png) 3 fill / 3px; text-transform: capitalize; }
+.ctone { display: block; line-height: 16px; font-size: 16px; }   /* the word says the tone; the colour only helps */
+.tone-friendly { color: #9fe08a; } .tone-pressure { color: #ff9c8c; } .tone-business { color: #f2c66d; }
+.cart { display: grid; place-items: center; padding: 6px 0 2px; }
+.cart .px { width: 64px; height: 64px; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .4)); }
+.cdesc { padding: 0 6px 4px; line-height: 1.2; color: #e8d6ad; }
+.cfx { display: grid; gap: 3px; padding: 6px; }
+.fx { display: block; padding: 0 6px; line-height: 18px; text-align: left; background: #2a1d17; border-left: 6px solid var(--c); border-radius: 3px;
+  border-image: var(--img) 3 3 3 6 fill / 3px 3px 3px 6px; }
+.fx-warn { --c: #e8d6ad; --img: url(art/ui/fx-warn.png); } .fx-fail { --c: #c4382b; --img: url(art/ui/fx-fail.png); color: #f0b0a0; }   /* a condition on the card; red when it would fail right now */
+.fx-price { --c: #e0a63a; --img: url(art/ui/fx-price.png); } .fx-patience { --c: #c4382b; --img: url(art/ui/fx-patience.png); } .fx-trust { --c: #3fb8b8; --img: url(art/ui/fx-trust.png); }
+
+@keyframes deal { from { opacity: 0; transform: translateY(70px) rotate(0deg); } }
+@keyframes pop { from { opacity: 0; transform: rotate(3deg) scale(.85); } }
+@keyframes bump { 40% { transform: scale(1.25); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+.titlebox { animation: rise .8s ease-out backwards; }
+.menustage { animation: fade .8s ease-out backwards; }
+.sign { animation: rise .8s .35s ease-out backwards, bob 2.4s 1.5s ease-in-out infinite; }
+.tag { animation: rise .8s .5s ease-out backwards; }
+@keyframes slide { from { opacity: 0; transform: translate(240px, 30px) rotate(25deg); } }
+@keyframes burn { 35% { filter: brightness(1.5) sepia(1) saturate(4) hue-rotate(-25deg); }
+  100% { opacity: 0; transform: translateY(calc(var(--drop) - 50px)) rotate(var(--rot)) scale(.85); filter: brightness(.2) sepia(1) contrast(2); } }
+@keyframes flames { from { opacity: 0; transform: translateY(40%); } 40% { opacity: 1; } to { opacity: 0; transform: translateY(-20%); } }
+@keyframes clk { 40% { transform: scale(.92); filter: brightness(1.3); } }
+@keyframes shine { 30% { filter: brightness(1.8); } }
+.btn.clicked { animation: clk .25s ease-out; }
+.mute { position: fixed; right: 12px; bottom: 12px; z-index: 20; padding: .25rem .8rem; }
+#bar.grow { animation: shine .6s; }
+#shop:not([hidden]) { animation: rise .5s ease-out; }
+.overlay:not([hidden]) { animation: fade .25s ease-out; }
+.diffcard { animation: rise .4s ease-out backwards; animation-delay: calc(var(--i) * 80ms); }
+@keyframes fade { from { opacity: 0; } }
+
+/* door: the leaf swings open on its left hinge, light spills out from behind it */
+.doorwrap { position: relative; perspective: 700px; }
+.glow { position: absolute; inset: 0;
+  background: url(art/ui/glow.png) 0 0 / 100% 100%; opacity: 0; transition: opacity .4s; }
+.doorwrap.open .glow { opacity: 1; }
+.doorwrap canvas { position: relative; transform-origin: left center; transition: transform .8s ease-in; }
+.doorwrap.open canvas { transform: rotateY(-100deg); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.claimbar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1.25rem; }
+#chain { margin: .6rem 0 0; overflow-wrap: anywhere; }
+.stock { display: grid; gap: .4rem; width: 100%; }
+.stockitem { display: flex; align-items: center; gap: .5rem; padding: .3rem .4rem; text-align: left; cursor: pointer; line-height: 1.2;
+  background: #f3e6c6; border: 3px solid var(--ink); border-image: url(art/ui/stock.png) 3 fill / 3px; box-shadow: 0 3px 0 var(--parchment-edge); }
+.stockitem:hover { background: #fff6dc; border-image-source: url(art/ui/stock-on.png); transform: translateY(-2px); }
+.stockitem canvas { width: 32px; height: 32px; flex: none; }
+.inv { display: grid; gap: .5rem; padding: 0; margin: .75rem 0; list-style: none; max-height: 50vh; overflow: auto; }
+.inv li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; padding: .5rem .6rem; background: #2a1f2e; border: 4px solid #c9803a; border-image: url(art/ui/row.png) 6 fill / 6px; box-shadow: inset 0 0 0 2px #7a4a22; }
+.inv li.on { border-image-source: url(art/ui/row-on.png); border-color: var(--gold); background: #3d2a3a; box-shadow: inset 0 0 0 2px #a8741d, 0 0 14px rgba(227, 167, 47, .45); }
+.inv canvas { width: 48px; height: 48px; flex: none; }
+.inv .what { flex: 1 1 14rem; }
+.inv .what b { font-weight: 400; color: var(--gold); }
+.inv .what span { display: block; color: var(--parchment); }
+.inv .acts { display: flex; gap: .5rem; }
+.inv .btn { padding: .2rem .7rem; }
+.code { width: 100%; height: 4.5rem; margin-top: .4rem; padding: .4rem; font: inherit; color: var(--ink); background: var(--parchment); border: 3px solid var(--ink); border-image: url(art/ui/parchment.png) 3 fill / 3px; resize: vertical; }
+details { margin-top: 1.5rem; color: var(--muted); }
+summary { cursor: pointer; }
+#log { font-size: 16px; }
+footer { margin-top: 2rem; font-size: 16px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Desktop: the shop fills the whole window, with the mood box right above the cards */
+@media (min-width: 901px) and (min-height: 620px) {
+  body:has(#shop:not([hidden])) { overflow: hidden; padding: 0; }
+  .wrap { max-width: none; margin: 0; }
+  #shop:not([hidden]) { position: fixed; inset: 0; z-index: 2; background: #1c202c; }
+  .shophead { position: absolute; top: 14px; right: 16px; z-index: 7; margin: 0; }
+  .shophead h1 { display: none; }
+  .stagebox { position: absolute; inset: 0; margin: 0; overflow: hidden; }
+  #stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); border: 0; box-shadow: none; transform: translate(-50%, -50%); }
+  .counter { left: 20px; top: 16px; width: 360px; }
+  #suuehand { left: 400px; top: 20px; }
+  .saywrap { right: auto; left: calc(50% + 11vw); top: max(64px, 15vh); width: min(420px, 28vw); }
+  #hand { bottom: -60px; padding: 0 12px; }
+  .card:hover, .card:focus-visible { transform: translateY(-70px) rotate(0deg) scale(1.06); }
+  .dbox { position: absolute; left: 50%; bottom: 240px; transform: translateX(-50%); z-index: 4; width: min(720px, 56vw); min-height: 0; max-height: calc(100vh - 300px); overflow-y: auto; background: rgba(43, 26, 16, .93); }
+  #deck { position: absolute; right: 16px; top: 62px; z-index: 4; margin: 0; text-shadow: 2px 2px 0 #000; }
+  body:has(#shop:not([hidden])) .mute { top: 14px; bottom: auto; right: 150px; }
+  .endbox { position: absolute; left: 50%; bottom: 240px; transform: translateX(-50%); z-index: 8; width: min(640px, 60vw); padding: 1rem;
+    background: var(--wood); border: 3px solid var(--ink); border-image: url(art/ui/panel.png) 3 fill / 3px; background-clip: padding-box; box-shadow: 0 8px 0 rgba(0, 0, 0, .45); }
+  .endbox:has(#result:empty) { display: none; }
+  #shop:has(#result:not(:empty)) .dbox { display: none; }
+  #result { margin-top: 0; }
+  #shop > details { display: none; }
+}
+/* shorter windows: keep Suue's face clear by moving the mood box (and the end-of-match box) to the left, under the price panel */
+@media (min-width: 901px) and (min-height: 620px) and (max-height: 899px) {
+  .dbox, .endbox { left: 20px; bottom: auto; top: 190px; transform: none; width: 360px; }
+  .dbox { max-height: calc(100vh - 390px); padding: .5rem .8rem; line-height: 1.3; }
+  #result { font-size: 16px; }
+}
+
+/* winning: the room dims and the item you won lights up and moves to the middle (desktop) */
+#winfx { display: none; }
+@media (min-width: 901px) and (min-height: 620px) {
+  #winfx:not([hidden]) { display: block; position: absolute; inset: 0; z-index: 6; background: rgba(8, 4, 14, .68); pointer-events: none; animation: dim .6s ease-out; }
+  .winitem { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); animation: winfly 1s .15s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .winitem::before { content: ""; position: absolute; inset: -110px; z-index: -1; animation: glow 1.6s ease-in-out infinite alternate;
+    background: url(art/ui/halo.png) 0 0 / 100% 100%; }
+  .winitem canvas { width: 192px; height: 192px; filter: drop-shadow(0 0 14px #ffe08a) drop-shadow(0 0 30px #ffb23a); }
+}
+@keyframes dim { from { opacity: 0; } }
+@keyframes winfly { from { left: 60%; top: 78%; transform: translate(-50%, -50%) scale(.45); } }
+@keyframes glow { to { transform: scale(1.12); opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { #winfx, .winitem, .winitem::before { animation: none !important; } }
+
+/* phones held upright: one column, the mood box right above the hand, the result right under the price panel, the hand a swipeable row */
+@media (max-width: 700px) {
+  .diffcards { grid-template-columns: 1fr 1fr; }
+  #shop:not([hidden]) { display: flex; flex-direction: column; gap: .8rem; }
+  .shophead { margin: 0; justify-content: flex-end; }
+  .shophead h1 { display: none; }
+  .stagebox { display: contents; }
+  #stage { order: 1; }
+  .saywrap { order: 2; }
+  .counter { order: 3; font-size: 16px; }
+  .endbox { order: 4; }
+  .dbox { order: 5; margin-top: 0; }
+  #hand { order: 6; }
+  #deck { order: 7; }
+  #shop > details { order: 8; margin-top: 0; }
+  #acts .btn { padding: .2rem .5rem; }
+  .dbox { line-height: 1.35; padding: .6rem .8rem; }
+  .counter, .saywrap { position: static; width: auto; transform: none; filter: none; }
+  #shop:has(#result:not(:empty)) .dbox, .endbox:has(#result:empty) { display: none; }
+  #hand { position: static; transform: none; width: auto; justify-content: flex-start; gap: .9rem; padding: 18px .4rem 12px; overflow-x: auto; scroll-snap-type: x mandatory; pointer-events: auto; }
+  .card { flex: none; width: 44%; margin: 0; transform: none; scroll-snap-align: start; }
+  .card:hover, .card:focus-visible { transform: none; }
+}
+/* upright only, so a price, the buttons and the cards fit one screen: compact cards (as sideways) pinned to the bottom */
+@media (max-width: 700px) and (orientation: portrait) {
+  body:has(#shop:not([hidden])) { padding-top: 8px; }
+  #shop:not([hidden]) { gap: .5rem; position: relative; }
+  .shophead { position: absolute; top: 6px; right: 6px; z-index: 2; }
+  .shophead .btn { padding: .1rem .5rem; }
+  .saywrap { position: relative; margin: -3rem .5rem 0; }   /* the bubble sits over her counter */
+  .dbox { display: flex; flex-direction: column; }
+  #turn, #perkbox { order: 1; }   /* the buttons come before the turn's news, so the pinned hand does not cover them */
+  #shop:has(#result:not(:empty)) #hand { display: none; }
+  #hand { position: sticky; bottom: 0; z-index: 3; gap: .6rem; margin: 0 -16px; padding: 14px 16px 8px; scroll-padding: 0 16px; background: rgba(43, 26, 16, .95); }
+  .cart, .card:not(.utility) .cdesc { display: none; }
+  #suuehand { left: 6px; top: 44px; }
+  .scard { width: 36px; }
+}
+
+/* phones on their side (or any short window): the shop fills the screen like on desktop, with small cards (title and effects only) along the bottom */
+@media (orientation: landscape) and (max-height: 619px) {
+  body:has(#shop:not([hidden])) { overflow: hidden; padding: 0; }
+  .wrap { max-width: none; margin: 0; }
+  #shop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 2; background: #1c202c; }
+  .shophead { position: absolute; top: 6px; right: 8px; z-index: 7; margin: 0; }
+  .shophead h1 { display: none; }
+  .stagebox { display: block; position: absolute; inset: 0; margin: 0; overflow: hidden; }
+  #stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); border: 0; box-shadow: none; transform: translate(-50%, -50%); }
+  .counter { position: absolute; left: 8px; top: 40px; width: 230px; padding: .3rem .6rem; line-height: 1.2; }
+  .saywrap { position: absolute; right: 8px; top: 40px; left: auto; width: 34%; transform: rotate(2deg); }
+  #say { line-height: 1.25; }
+  .dbox { position: absolute; right: 8px; top: 108px; left: auto; bottom: auto; width: 36%; margin: 0; padding: .3rem .7rem; min-height: 0; max-height: calc(100vh - 270px); overflow-y: auto; display: flex; flex-direction: column; line-height: 1.25; background: rgba(43, 26, 16, .93); z-index: 4; }
+  #turn { margin-top: .2rem; padding-top: .2rem; }
+  #acts, #acts:not(:empty) { position: fixed; left: 244px; top: 6px; z-index: 5; margin: 0; gap: 4px; }   /* the top strip: cards can reach high up the screen */
+  #acts .btn { padding: 0 .4rem; }
+  .long { display: none; }
+  #deck { position: absolute; left: 476px; top: 8px; margin: 0; z-index: 4; text-shadow: 2px 2px 0 #000; }
+  #hand { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; padding: 0; gap: 0; overflow: visible; justify-content: center; pointer-events: none; }
+  .card { flex: 0 1 156px; width: auto; margin: 0 2px; padding-top: 0; transform: none; }   /* shrinks, also under 700px wide, so a full hand stays on screen */
+  .card:hover, .card:focus-visible { transform: none; }
+  .cart, .card:not(.utility) .cdesc { display: none; }
+  .ctitle { padding: 2px; }
+  .cfx { padding: 2px; gap: 2px; }
+  .fx { line-height: 16px; padding: 0 2px; }
+  .fx.free { display: none; }   /* a card with no patience line costs none; cards must stay short here */
+  .endbox { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(560px, 70vw); padding: .7rem;
+    background: var(--wood); border: 3px solid var(--ink); border-image: url(art/ui/panel.png) 3 fill / 3px; background-clip: padding-box; box-shadow: 0 8px 0 rgba(0, 0, 0, .45); }
+  .endbox:has(#result:empty) { display: none; }
+  #shop:has(#result:not(:empty)) .dbox { display: none; }
+  #result { margin-top: 0; font-size: 16px; }
+  .claimbar { margin-top: .6rem; }
+  #shop > details { display: none; }
+  #suuehand { left: 300px; top: 36px; }
+  .scard { width: 40px; }
+}
+/* no room beside the price panel on a phone: read cards open in the middle of the screen */
+@media (max-width: 700px), (orientation: landscape) and (max-height: 619px) {
+  #suuehand.peek { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); gap: 6px; padding: 10px; background: rgba(20, 12, 8, .92); }
+  .peek .scard { width: min(150px, 28vw); }
+}
+/* the Sound button must not sit on cards or the joystick: tuck it into the top left on touch-sized screens */
+@media (max-width: 700px), (orientation: landscape) and (max-height: 619px) {
+  .mute { top: 6px; left: 8px; right: auto; bottom: auto; padding: .1rem .5rem; }
+}

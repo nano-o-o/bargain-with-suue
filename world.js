@@ -63,7 +63,7 @@ export const MAPS = {
 // The townsfolk. zone = [first col, first row, last col, last row] they wander in. chat = what they say to each other.
 // Old Marta's lines are the answers to the mood clues, so they must match the mood rules in bargain.js.
 export const FOLK = [
-  { id: "marta", name: "Old Marta", color: "#9a6ab0", zone: [2, 5, 9, 9], at: [3, 8],
+  { id: "marta", name: "Old Marta", zone: [2, 5, 9, 9], at: [3, 8],
     chat: ["Lovely day.", "My knees say rain.", "Ah, you again!"],
     lines: [
       "Every card has a tone: friendly, pressure or business. Each mood likes one. Watch which.",
@@ -74,21 +74,21 @@ export const FOLK = [
       "A suspicious Suue respects pressure. Never bluff her. She sees right through you.",
       "When Suue is generous, push her. Nothing offends her then. Strike while she is kind.",
     ] },
-  { id: "pip", name: "Pip", color: "#e0b04a", zone: [3, 5, 18, 9], at: [10, 8],
+  { id: "pip", name: "Pip", zone: [3, 5, 18, 9], at: [10, 8],
     chat: ["Tag, you're it!", "Race you!", "Guess what I saw?"],
     lines: [
       "Suue counts her coins twice every morning. I saw her!",
       "She keeps a dragon fang behind the counter. She says it is a legend. I think it is a carrot.",
       "Once I haggled for a button and she gave me the whole jar. Do not tell her.",
     ] },
-  { id: "hobb", name: "Guard Hobb", color: "#6a7a8a", zone: [10, 5, 18, 7], at: [16, 6],
+  { id: "hobb", name: "Guard Hobb", zone: [10, 5, 18, 7], at: [16, 6],
     chat: ["All quiet.", "Hmph.", "Move along, move along."],
     lines: [
       "All quiet on the street. Mostly.",
       "Haggling is a duel of wits, they say. I say it is a duel of patience.",
       "Mind the well. There is no well. Mind it anyway.",
     ] },
-  { id: "tessa", name: "Tessa the Traveller", color: "#4a9a7a", zone: [6, 5, 18, 9], at: [8, 7],
+  { id: "tessa", name: "Tessa the Traveller", zone: [6, 5, 18, 9], at: [8, 7],
     chat: ["The road was long.", "Any news?", "Fine boots, those."],
     lines: [
       "I come from the southern road. Naya the alchemist brews potions there you would not believe.",
@@ -98,7 +98,7 @@ export const FOLK = [
 ];
 
 // Suue stands behind her counter. She does not wander, and you can talk to her from a bit further away (the counter is in the way).
-const SUUE = { id: "suue", name: "Suue", color: "#8a5a2a", at: [9, 2], stay: true, reach: 34, chat: [], lines: [] };
+const SUUE = { id: "suue", name: "Suue", at: [9, 2], stay: true, reach: 34, chat: [], lines: [] };
 MAPS.street.folk = FOLK;
 MAPS.shop.folk = [SUUE];
 

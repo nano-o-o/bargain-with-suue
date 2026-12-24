@@ -1,8 +1,10 @@
 // run: node bargain.test.mjs
-import { PALETTE, ITEM_ICONS, CARD_ICONS, TUTORIAL_ICON, MOOD_FACE, suue, artFiles, TILE_ORDER } from "./art.js";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { newGame, play, endDraw, choose, buyDraw, canBuyDraw, startDiscard, cancelDiscard, endPeek, SUUE_DECK, canPlay, cardEffect, isAction, gold, stirHints, ITEM_NAMES, DIFFICULTY, ACTION_CARDS, UTILITY_CARDS, CARD_HELP, SUUE_CARDS, PERKS, perkText, TONE, TASTE, DISLIKE_COST } from "./bargain.js";
+import { newGame, play, endDraw, choose, buyDraw, canBuyDraw, startDiscard, cancelDiscard, endPeek, SUUE_DECK, canPlay, cardEffect, isAction, gold, stirHints, ITEM_NAMES, DIFFICULTY, ACTION_CARDS, UTILITY_CARDS, CARD_HELP, SUUE_CARDS, PERKS, perkText, TONE, TASTE, DISLIKE_COST, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, cleanSave, saveCode, readCode, dailyStock, equippedItems, STOCK_SIZE, ITEMS, MOODS, MOOD_HINT } from "./bargain.js";
+import { MAPS, COLS, ROWS, TILE, SPEED, FOLK, blocked, move, createWorld, enter, nearest, talk, step, tileCentre, facing } from "./world.js";
+import { delayAfter, LETTER_MS, paginate } from "./typing.js";
+import { itemFile, cardFile, PIECES, TILE_ORDER } from "./art.js";
 
 const seeded = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const worn = (name, q = 50) => [{ id: ITEM_NAMES.indexOf(name), q }];
@@ -54,29 +56,22 @@ const inContract = [...sol.matchAll(/names\.push\("([^"]+)"\)/g)].map((m) => m[1
 assert.equal(ITEM_NAMES.length, 12);
 assert.deepEqual(inContract, ITEM_NAMES);
 
-// Pixel art: every map is rectangular, uses only palette colours, and covers every item, card and mood
-const square = (rows, w, h, label) => {
-  assert.equal(rows.length, h, `${label} has ${rows.length} rows`);
-  rows.forEach((r, i) => assert.equal(r.length, w, `${label} row ${i} is ${r.length} wide`));
-  for (const ch of rows.join("")) assert.ok(ch === "." || ch in PALETTE, `${label} uses unknown colour ${ch}`);
-};
-assert.equal(ITEM_ICONS.length, 12);
-ITEM_ICONS.forEach((m, i) => square(m, 16, 16, `item ${i}`));
-for (const [card, m] of Object.entries(CARD_ICONS)) square(m, 16, 16, `card ${card}`);
-for (const name of [...Object.keys(counts), "awkward silence"]) assert.ok(CARD_ICONS[name], `no icon for ${name}`);
-for (const face of new Set(Object.values(MOOD_FACE))) square(suue(face), 96, 108, `suue ${face}`);
-assert.equal(Object.keys(MOOD_FACE).length, 8);
-// Every exported PNG exists, is a PNG and is the size the code art has (open export-art.html on a server started with EXPORT_ART=1 if this fails)
-for (const [file, , w, h] of artFiles()) {
-  assert.ok(existsSync(file), `${file} is missing`);
-  const png = readFileSync(file);
-  assert.equal(png.subarray(1, 4).toString(), "PNG", `${file} is not a PNG`);
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [w, h], `${file} size`);   // a bigger repaint is fine in the game, but change the size here on purpose
-}
+// Every PNG the game asks for exists
+const file = (name) => new URL(name, import.meta.url);
+const folk = ["player", ...[...MAPS.street.folk, ...MAPS.shop.folk].map((n) => n.id)];
+const wanted = [
+  ...ITEM_NAMES.map(itemFile),
+  ...[...Object.keys(counts), "awkward silence"].map(cardFile),
+  ...MOODS.flatMap((m) => [`art/suue/${m}.png`, `art/suue/portrait-${m}.png`]),
+  ...Object.keys(PIECES).map((n) => `art/stage/${n}.png`),
+  ...folk.map((id) => `art/world/${id}.png`),
+  "art/world/tileset.png", "art/ui/firefly.png",
+  ...["index.html", "style.css", "ui.js"].flatMap((f) => readFileSync(file(f), "utf8").match(/art\/ui\/[\w-]+\.png/g) ?? []),
+];
+for (const name of wanted) assert.ok(existsSync(file(name)), `${name} is missing`);
 // The tileset has a tile for every character the maps use
+assert.equal(readFileSync(file("art/world/tileset.png")).readUInt32BE(16), 16 * TILE_ORDER.length, "tileset width");
 for (const [id, map] of Object.entries(MAPS)) for (const ch of map.rows.join("")) assert.ok(TILE_ORDER.includes(ch), `map ${id} uses tile ${ch} that the tileset lacks`);
-
-square(TUTORIAL_ICON, 16, 16, "tutorial icon");
 
 // match behaviour
 // block stops her card; reaching the target wins at once
@@ -212,7 +207,6 @@ assert.deepEqual([idle.status, idle.turn], ["lost", 13]);
 
 console.log("all rule checks passed");
 
-import { winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, cleanSave, saveCode, readCode, dailyStock, equippedItems, STOCK_SIZE, ITEMS, MOODS, MOOD_HINT } from "./bargain.js";
 // mood clues give nothing away: no mood name, card name or number
 for (const [mood, clue] of Object.entries(MOOD_HINT)) assert.doesNotMatch(clue, new RegExp(`${mood}|\\d|plead|bluff|flirt|aggressive|counteroffer|walk away|small talk`, "i"), mood);
 assert.deepEqual(Object.keys(MOOD_HINT).sort(), [...MOODS].sort());
@@ -273,12 +267,9 @@ assert.ok([1, 2, 3, 4, 5].some((n) => JSON.stringify(dailyStock("2026-12-17", n)
 console.log("foundation checks passed");
 
 // ---------- the walking world ----------
-import { MAPS, COLS, ROWS, TILE, SPEED, FOLK, blocked, move, createWorld, enter, nearest, talk, step, tileCentre, facing } from "./world.js";
 for (const [id, m] of Object.entries(MAPS)) {
   assert.equal(m.rows.length, ROWS, `${id} rows`);
   m.rows.forEach((r, i) => assert.equal(r.length, COLS, `${id} row ${i} is ${r.length} wide`));
-  // every tile character is known, so a typo shows up here
-  for (const ch of m.rows.join("")) assert.ok(".,#BCDTHSdsFK".includes(ch), `${id} unknown tile ${ch}`);
   for (const [name, at] of Object.entries(m.spawns)) assert.ok(!blocked(m, ...tileCentre(at)), `${id} spawn ${name} is inside a wall`);
 }
 let w = createWorld("street", "home", () => 0.5);
@@ -369,7 +360,6 @@ assert.deepEqual([shop.npcs[0].x, shop.npcs[0].y], suue0);
 console.log("world checks passed");
 
 // text pauses at punctuation
-import { delayAfter, LETTER_MS } from "./typing.js";
 const line = "Hi, you. Hmm... 3.5!?";
 const at = (ch, nth = 0) => { let i = -1; for (let k = 0; k <= nth; k++) i = line.indexOf(ch, i + 1); return delayAfter(line, i + 1); };
 assert.equal(delayAfter(line, 1), LETTER_MS);                       // a letter
@@ -381,7 +371,6 @@ assert.equal(at("!"), LETTER_MS + 300);                              // "!?" pau
 console.log("typing checks passed");
 
 // long lines split into pages that end in "-"
-import { paginate } from "./typing.js";
 const fits20 = (s) => s.length <= 20;
 const long = "Did you get born yesterday or something? Fine. I will teach you";
 const pg2 = paginate(long, fits20);
