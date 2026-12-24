@@ -75,7 +75,8 @@
   .bubble { width: max-content; max-width: 11rem; }
   .worldhud { position: absolute; top: 12px; right: 16px; display: flex; align-items: center; gap: .75rem; }
   #worldbar { color: var(--gold); text-shadow: 2px 2px 0 #000; }
-  #joy, #act { display: none; }
+  #joy, #act, .rothint { display: none; }
+  @media (max-width: 700px) and (orientation: portrait) { #world .rothint { display: block; position: absolute; top: 72px; margin: 0 1rem; text-align: center; animation: none; } }   /* none: the menu tag's entrance is not wanted here */
   @media (pointer: coarse) {
     #joy { display: block; position: fixed; left: 24px; bottom: 28px; width: 128px; height: 128px; touch-action: none;
       background: url(art/ui/joy.png) 0 0 / 100% 100%; }
@@ -437,6 +438,7 @@
   <div class="worldhud"><span id="worldbar"></span><button class="btn quiet" id="worldmenu">Menu</button></div>
   <div id="joy" aria-hidden="true"><div id="knob"></div></div>
   <button class="btn" id="act">Use</button>
+  <p class="tag rothint">Turn your phone sideways for a bigger view.</p>
 </section>
 <div id="talk" role="dialog" aria-live="polite" hidden>
   <div id="portrait" hidden><canvas id="face" class="px" aria-hidden="true"></canvas></div>
