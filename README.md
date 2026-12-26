@@ -9,10 +9,10 @@ A turn-based bargaining card game, first built for the **AI Arcade on KUB Chain*
 - One 28-card deck. You draw 1 card a turn and can hold 7. Used cards are shuffled back in.
 - Each turn: a **draw phase** (up to 3 utility or trap cards, plus one free discard-and-draw and one extra draw for 5% patience; you can skip it), then an **action phase** (1 action card).
 - Every other turn Suue may answer with a card of her own, such as locking one of yours or raising the price. You are warned. Her own 3 cards sit face down; **Read** turns them over, and a **Block** trap stops the one she plays.
-- What you play sways her mood. You get hints about where it is heading, never the numbers, and her current mood is only described, so you work out what it does. Every bargaining card is friendly, pressure or business: each mood likes one tone (it works better) and dislikes another (it works worse and costs patience).
+- What you play sways her mood. You get hints about where it is heading, never the numbers, and her current mood is only described, so you work out what it does. Once you have played a card, it shows which mood it stirs. Suue also nudges her own mood toward one that suits her cards (she "mutters to herself"). Every bargaining card is friendly, pressure or business: each mood likes one tone (it works better) and dislikes another (it works worse and costs patience).
 - Get the price down to the target before patience hits 0.
 - A win gives you a copy of the item with a quality (1-100%) and some BAR (the game's coins). Each item has a perk that scales with its quality; equip up to 3 items, one of each kind (more slots can be bought with BAR) or sell them.
-- Your items and BAR are saved in the browser; the items screen has a save code you can copy and paste.
+- Your items, BAR and the card moods you have found are saved in the browser; the items screen has a save code you can copy and paste.
 - The game needs no wallet. MetaMask is only asked for when you press **Claim as NFT on KUB Mainnet**.
 - On a phone you can play upright or sideways. Upright, your hand stays at the bottom of the screen; swipe it to see all your cards.
 
