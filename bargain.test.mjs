@@ -1,7 +1,7 @@
 // run: node bargain.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { newGame, play, endDraw, choose, buyDraw, canBuyDraw, startDiscard, cancelDiscard, endPeek, SUUE_DECK, canPlay, cardEffect, isAction, gold, stirHints, ITEM_NAMES, DIFFICULTY, ACTION_CARDS, UTILITY_CARDS, CARD_HELP, SUUE_CARDS, PERKS, perkText, TONE, TASTE, DISLIKE_COST, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, cleanSave, saveCode, readCode, dailyStock, equippedItems, STOCK_SIZE, ITEMS, MOODS, MOOD_HINT } from "./bargain.js";
+import { newGame, play, endDraw, choose, buyDraw, canBuyDraw, startDiscard, cancelDiscard, endPeek, SUUE_DECK, canPlay, cardEffect, isAction, gold, stirHints, ITEM_NAMES, DIFFICULTY, ACTION_CARDS, UTILITY_CARDS, CARD_HELP, SUUE_CARDS, PERKS, perkText, TONE, TASTE, DISLIKE_COST, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, cleanSave, discover, saveCode, readCode, dailyStock, equippedItems, STOCK_SIZE, ITEMS, MOODS, MOOD_HINT } from "./bargain.js";
 import { MAPS, COLS, ROWS, TILE, SPEED, FOLK, blocked, move, createWorld, enter, nearest, talk, step, tileCentre, facing } from "./world.js";
 import { delayAfter, LETTER_MS, paginate } from "./typing.js";
 import { itemFile, cardFile, PIECES, TILE_ORDER } from "./art.js";
@@ -259,6 +259,11 @@ assert.equal(sv.inv.length, 5);                                     // the old s
 assert.deepEqual(cleanSave(null), newSave());
 const dirty = cleanSave({ bar: -5, slots: 9, inv: [{ uid: 1, id: 0, q: 50 }, { uid: 1, id: 1, q: 50 }, { uid: 2, id: 99, q: 50 }, { uid: 3, id: 0, q: 101 }, null, { uid: 5, id: 3, q: 7 }], equipped: [1, 1, 5, 7] });
 assert.deepEqual([dirty.bar, dirty.slots, dirty.inv.map((i) => i.uid), dirty.equipped, dirty.next], [0, 3, [1, 5], [1, 5], 6]);
+// a card's mood is found out on first use, kept in the save, and junk in it is dropped
+const found = discover(discover(discover(sv, "bluff"), "bluff"), "look");
+assert.deepEqual([sv.seen, found.seen], [[], ["bluff"]]);
+assert.deepEqual(cleanSave({ ...found, seen: ["bluff", "bluff", "look", "toString", 7] }).seen, ["bluff"]);
+assert.deepEqual(readCode(saveCode(found, true)).save.seen, ["bluff"]);
 // save code round trip, and junk is refused
 const code = saveCode(sv, true);
 assert.deepEqual(readCode(code), { save: sv, tutorialDone: true });

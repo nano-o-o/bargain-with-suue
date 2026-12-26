@@ -68,7 +68,7 @@ export const SUUE_CARDS = {
 export const SUUE_DECK = { "clocks ticking": 2, "oh no you don't": 2, "changed my mind": 1, hehe: 2, "i see you~": 2 };
 export const SUUE_HAND = 3;
 // Each use of a card adds SWAY % chance of that mood. She adds too (steer), and has a habit: greedy every HABIT_EVERY turns.
-const PUSH = { "small talk": "lonely", plead: "generous", aggressive: "grumpy", bluff: "suspicious", flirtatious: "cheerful", counteroffer: "proud", "walk away": "greedy", recover: "calm", "slow recover": "calm", "warm words": "calm", "kind words": "calm" };
+export const PUSH = { "small talk": "lonely", plead: "generous", aggressive: "grumpy", bluff: "suspicious", flirtatious: "cheerful", counteroffer: "proud", "walk away": "greedy", recover: "calm", "slow recover": "calm", "warm words": "calm", "kind words": "calm" };
 // Her mood picks between two cards: she plays one only if she holds it. Other moods: she does nothing.
 const MOOD_CARDS = { grumpy: ["clocks ticking", "oh no you don't"], suspicious: ["oh no you don't", "i see you~"], cheerful: ["hehe", "clocks ticking"], greedy: ["changed my mind", "oh no you don't"] };
 const HABIT_EVERY = 4;
@@ -380,7 +380,8 @@ export const sellValue = (id, q) => Math.max(1, Math.round(ITEM_PRICES[id] / 20 
 // ---------- the player's save: BAR, item copies with quality, equipment slots ----------
 export const START_SLOTS = 3, MAX_SLOTS = 6;
 const SLOT_COST = [100, 250, 500]; // BAR for the 4th, 5th and 6th slot
-export const newSave = () => ({ bar: 0, slots: START_SLOTS, inv: [], equipped: [], next: 1 });
+export const newSave = () => ({ bar: 0, slots: START_SLOTS, inv: [], equipped: [], next: 1, seen: [] }); // seen = cards whose mood the player has found out
+export const discover = (save, name) => (!Object.hasOwn(PUSH, name) || save.seen.includes(name) ? save : { ...save, seen: [...save.seen, name] });
 export const slotCost = (save) => SLOT_COST[save.slots - START_SLOTS]; // undefined when all slots are bought
 export const equippedItems = (save) => save.inv.filter((it) => save.equipped.includes(it.uid));
 const edit = (save, fn) => { const s = structuredClone(save); fn(s); return s; };
@@ -426,6 +427,7 @@ export function cleanSave(raw) {
   }
   out.equipped = [...best.values()].map((it) => it.uid).slice(0, out.slots);
   out.next = Math.max(1, ...out.inv.map((it) => it.uid + 1));
+  out.seen = [...new Set(Array.isArray(raw.seen) ? raw.seen : [])].filter((n) => Object.hasOwn(PUSH, n));
   return out;
 }
 // The save code is the save as text (base64 of JSON) to copy to another device. Returns null if it is not one.

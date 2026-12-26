@@ -1,5 +1,5 @@
 // The page: screens, drawing the shop, items, the walking world's input, dialogue and the wallet. Rules live in bargain.js.
-import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, REGEN, REGEN_TURNS, TONE, newGame, play, endDraw, buyDraw, canBuyDraw, choose as pickCard, startDiscard, cancelDiscard, endPeek, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, REGEN, REGEN_TURNS, TONE, PUSH, discover, newGame, play, endDraw, buyDraw, canBuyDraw, choose as pickCard, startDiscard, cancelDiscard, endPeek, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
 import { itemFile, cardFile, drawStage, drawWorld, portrait, pngSprite, showPng, firefly } from "./art.js";
 import { delayAfter, paginate } from "./typing.js";
 import { W, H, createWorld, enter, step, nearest, talk } from "./world.js";
@@ -211,10 +211,15 @@ function cardButton(s, c, i, count) {
   return el("button", {
     className: "card" + (isAction(c.name) ? "" : " utility") + fresh,
     disabled: !enabled, title: CARD_HELP[c.name], style: `--i:${i};--rot:${(i - mid) * 4}deg;--drop:${Math.abs(i - mid) * 6}px`,
-    onclick: (e) => act((m) => (picking ? pickCard(m, c.id) : play(m, c.id)), s.phase === "keep" ? null : e.currentTarget),
+    onclick: (e) => act((m) => {
+      if (picking) return pickCard(m, c.id);
+      play(m, c.id);
+      commit(discover(save, c.name));   // its mood shows on the card from now on
+    }, s.phase === "keep" ? null : e.currentTarget),
   }, el("span", { className: "ctitle" }, c.name + locked, ...(TONE[c.name] ? [el("span", { className: `ctone tone-${TONE[c.name]}`, textContent: TONE[c.name] })] : [])), el("span", { className: "cart" }, pngSprite(cardFile(c.name))),
   el("span", { className: "cdesc", textContent: CARD_HELP[c.name] }), el("span", { className: "cfx" }, ...cardFx(s, c.name).map(([k, t]) => el("span", { className: `fx fx-${k}`, textContent: t })),
-    ...(cond ? [el("span", { className: `fx ${fails ? "fx-fail" : "fx-warn"}`, textContent: fails ? cond[1] : cond[0] })] : [])));
+    ...(cond ? [el("span", { className: `fx ${fails ? "fx-fail" : "fx-warn"}`, textContent: fails ? cond[1] : cond[0] })] : []),
+    ...(save.seen.includes(c.name) ? [el("span", { className: "fx fx-stir", textContent: `stirs ${PUSH[c.name]}` })] : [])));
 }
 
 // What just happened, what Suue is up to, and what the player can do now
