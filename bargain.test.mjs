@@ -88,7 +88,7 @@ assert.ok(isAction("awkward silence"));
 // hidden mood chance: each use adds it, a hit changes her mood and resets only that chance
 const turnWith = (roll) => {
   const m = match(7);
-  Object.assign(m, { rng: () => roll, mood: "calm", coming: null, sway: { grumpy: 50 }, phase: "action", hand: [{ id: 904, name: "bluff" }] });
+  Object.assign(m, { rng: () => roll, turn: 2, mood: "calm", coming: null, sway: { grumpy: 50 }, phase: "action", hand: [{ id: 904, name: "bluff" }] });
   play(m, 904);
   return m;
 };
@@ -97,7 +97,7 @@ assert.deepEqual([turnWith(0).mood, turnWith(0).sway], ["grumpy", { suspicious: 
 // two slots only: the owner's example (generous 50, grumpy 25, then a calm card)
 const feed = (sway) => {
   const m = match(7);
-  Object.assign(m, { rng: () => 0.99, mood: "calm", coming: null, trust: 0, sway, phase: "action", hand: [{ id: 905, name: "warm words" }] });
+  Object.assign(m, { rng: () => 0.99, turn: 2, mood: "calm", coming: null, trust: 0, sway, phase: "action", hand: [{ id: 905, name: "warm words" }] });
   play(m, 905);
   return m.sway;
 };
@@ -138,8 +138,9 @@ assert.deepEqual([empty.turn, empty.phase], [2, "draw"]);
 // Suue plays from her hand: a card that fits her mood, or she swaps one
 const herTurn = (mood, hand) => {
   const m = match(9);
-  Object.assign(m, { mood, suueHand: [...hand], suueDeck: ["hehe"], suueUsed: [], coming: null, rng: () => 0, hand: [] });
-  endDraw(m); // turn 1 ends, turn 2 is hers
+  Object.assign(m, { mood, suueHand: [...hand], suueDeck: ["hehe"], suueUsed: [], coming: null, rng: () => 0.99, hand: [] });
+  endDraw(m); // turn 1 ends, turn 2 is hers; the high roll keeps the mood as set
+  m.rng = () => 0;
   return m;
 };
 assert.equal(herTurn("grumpy", ["i see you~", "clocks ticking", "hehe"]).coming, "clocks ticking");
@@ -151,6 +152,16 @@ assert.deepEqual([unfit.suueHand, unfit.suueUsed], [["hehe", "hehe", "changed my
 const raised = herTurn("greedy", ["changed my mind", "hehe", "i see you~"]);
 endDraw(Object.assign(raised, { price: 80, hand: [] }));
 assert.deepEqual([raised.price, raised.suueUsed, raised.suueHand[0]], [90, [], "hehe"]);
+// on a quiet turn she pushes toward the mood that fits most of her hand, and says so
+const mutter = (mood, turn = 1) => {
+  const m = match(9);
+  Object.assign(m, { mood, turn, suueHand: ["hehe", "clocks ticking", "changed my mind"], coming: null, rng: () => 0.99, hand: [] });
+  endDraw(m);
+  return [m.sway, m.log.some((l) => l.includes("mutters"))];
+};
+assert.deepEqual(mutter("calm"), [{ cheerful: 25 }, true]);
+assert.deepEqual(mutter("greedy"), [{}, false], "she can already play one");
+assert.deepEqual(mutter("calm", 2), [{}, false], "not on her own turn");
 // Read turns her cards over until confirmed, on any turn
 const peek = match(9);
 Object.assign(peek, { coming: null, hand: [{ id: 920, name: "read" }] });

@@ -67,7 +67,7 @@ export const SUUE_CARDS = {
 // Her own deck. She holds SUUE_HAND of these, face down until the player reads them.
 export const SUUE_DECK = { "clocks ticking": 2, "oh no you don't": 2, "changed my mind": 1, hehe: 2, "i see you~": 2 };
 export const SUUE_HAND = 3;
-// Each use of a card adds SWAY % chance of that mood. Her own habit: greedy every HABIT_EVERY turns.
+// Each use of a card adds SWAY % chance of that mood. She adds too (steer), and has a habit: greedy every HABIT_EVERY turns.
 const PUSH = { "small talk": "lonely", plead: "generous", aggressive: "grumpy", bluff: "suspicious", flirtatious: "cheerful", counteroffer: "proud", "walk away": "greedy", recover: "calm", "slow recover": "calm", "warm words": "calm", "kind words": "calm" };
 // Her mood picks between two cards: she plays one only if she holds it. Other moods: she does nothing.
 const MOOD_CARDS = { grumpy: ["clocks ticking", "oh no you don't"], suspicious: ["oh no you don't", "i see you~"], cheerful: ["hehe", "clocks ticking"], greedy: ["changed my mind", "oh no you don't"] };
@@ -304,6 +304,7 @@ function endTurn(s) {
   s.patience -= drain;
   say(s, `the turn ends: patience -${drain}%`);
   if (s.clocks) s.clocks--;
+  steer(s);
   changeMood(s);
   if (s.patience <= 0) { s.status = s.phase = "lost"; return; }
   startTurn(s);
@@ -319,6 +320,14 @@ function feedMood(s, mood) {
   const now = Math.min(100, (list[mood] ?? 0) + SWAY);
   delete list[mood]; // re-added so the latest fed mood is last, which settles ties
   list[mood] = now;
+}
+
+// On her quiet (odd) turns, if no card she holds fits the mood, she pushes toward the mood that fits most of them.
+function steer(s) {
+  const fit = (mood) => s.suueHand.filter((c) => MOOD_CARDS[mood]?.includes(c)).length;
+  if (s.turn % 2 === 0 || fit(s.mood)) return;
+  feedMood(s, Object.keys(MOOD_CARDS).sort((a, b) => fit(b) - fit(a))[0]); // ties go to the first listed, so Read predicts it
+  say(s, "Suue mutters to herself...");
 }
 
 // Every built-up chance is rolled at the end of the turn. If several hit, the likeliest wins. The winner's chance resets.
