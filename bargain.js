@@ -13,7 +13,7 @@ export const SWAY = 25; // chance each card adds to its mood
 export const HAND_LIMIT = 7;
 export const UTILITY_LIMIT = 3; // utility and trap cards per draw phase
 export const DRAW_COST = 5; // patience for the Draw 1 button, once per turn
-export const REGEN = 15; // patience Slow recover gives back at the end of each of its turns
+export const REGEN = 15; // patience Pot of tea gives back at the end of each of its turns
 export const REGEN_TURNS = 3;
 export const DRAWS = 2; // cards drawn at the start of a turn
 export const trustBoost = (trust) => trust / 200; // every price drop grows with trust, up to half again
@@ -41,7 +41,7 @@ export const stirHints = (s) => Object.entries(s.sway).map(([mood, n]) => (n >= 
 
 // Every bargaining card has a tone. A mood likes one tone and dislikes another: a liked card works
 // better, a disliked one works worse and costs patience. Recovery cards have no tone.
-export const TONE = { "small talk": "friendly", "warm words": "friendly", "kind words": "friendly", flirtatious: "friendly", plead: "pressure", aggressive: "pressure", "walk away": "pressure", counteroffer: "business", bluff: "business" };
+export const TONE = { "small talk": "friendly", "compliment": "friendly", "high praise": "friendly", "flirt": "friendly", plead: "pressure", "get tough": "pressure", "walk away": "pressure", counteroffer: "business", bluff: "business" };
 export const TASTE = { // mood: [likes, dislikes]
   calm: [], cheerful: ["friendly", "pressure"], lonely: ["friendly", "business"], proud: ["friendly", "business"], greedy: ["business", "friendly"],
   grumpy: ["business", "pressure"], suspicious: ["pressure", "business"], generous: ["pressure"],
@@ -50,16 +50,17 @@ export const LIKED = 1.5, DISLIKED = 0.5; // times the price drop and trust gain
 export const DISLIKE_COST = 6; // patience
 
 // One 28-card deck. Action cards are played in the action phase, utility and trap cards in the draw phase.
-export const ACTION_CARDS = { "small talk": 3, plead: 2, aggressive: 2, bluff: 2, flirtatious: 2, counteroffer: 2, "walk away": 1, recover: 1, "slow recover": 1, "warm words": 1, "kind words": 1 };
-export const UTILITY_CARDS = { look: 2, sacrifice: 2, reroll: 1, read: 2, block: 2, double: 1 };
+// On screen: action = Talk, utility = Trick, draw phase = Prepare, action phase = Bargain.
+export const ACTION_CARDS = { "small talk": 3, plead: 2, "get tough": 2, bluff: 2, "flirt": 2, counteroffer: 2, "walk away": 1, "cup of tea": 1, "pot of tea": 1, "compliment": 1, "high praise": 1 };
+export const UTILITY_CARDS = { "rummage": 2, sacrifice: 2, "fresh start": 1, "peek": 2, "spilled coins": 2, "fast talk": 1 };
 export const CARD_HELP = {
-  "small talk": "A friendly word.", plead: "Beg. Stronger with trust, spends it all.", aggressive: "Bang the counter.", bluff: "Keep a straight face.",
-  flirtatious: "A rose and a smile.", counteroffer: "Name your coin.", "walk away": "Turn for the door.",
-  recover: "Calm her down. Single use.", "slow recover": `+${REGEN}% patience for ${REGEN_TURNS} turns. Single use.`,
-  "warm words": "A kind remark.", "kind words": "A heartfelt remark.", "awkward silence": "Does nothing.",
-  look: "See the top 3 cards, keep 1.", sacrifice: "Lose a random card. Next price drop +50%.",
-  reroll: "Swap your whole hand.", read: "See the cards in Suue's hand.", block: "Trap: stops Suue's next card, whenever she plays it.",
-  double: "Play 2 action cards.",
+  "small talk": "A friendly word.", plead: "Beg. Stronger with trust, spends it all.", "get tough": "Bang the counter.", bluff: "Keep a straight face.",
+  "flirt": "A rose and a smile.", counteroffer: "Name your coin.", "walk away": "Turn for the door.",
+  "cup of tea": "Calm her down. Single use.", "pot of tea": `+${REGEN}% patience for ${REGEN_TURNS} turns. Single use.`,
+  "compliment": "A kind remark.", "high praise": "A heartfelt remark.", "awkward silence": "Does nothing.",
+  "rummage": "See the top 3 cards, keep 1.", sacrifice: "Lose a random card. Next price drop +50%.",
+  "fresh start": "Swap your whole hand.", "peek": "See the cards in Suue's hand.", "spilled coins": "Trap: stops Suue's next card, whenever she plays it.",
+  "fast talk": "Play 2 talk cards.",
 };
 export const SUUE_CARDS = {
   "clocks ticking": "Patience drains 1.5x for 3 turns.", "oh no you don't": "Locks a random card for 1 turn.",
@@ -70,7 +71,7 @@ export const SUUE_CARDS = {
 export const SUUE_DECK = { "clocks ticking": 2, "oh no you don't": 2, "changed my mind": 1, hehe: 2, "i see you~": 2 };
 export const SUUE_HAND = 3;
 // Each use of a card adds SWAY % chance of that mood. She adds too (steer), and has a habit: greedy every HABIT_EVERY turns.
-export const PUSH = { "small talk": "lonely", plead: "generous", aggressive: "grumpy", bluff: "suspicious", flirtatious: "cheerful", counteroffer: "proud", "walk away": "greedy", recover: "calm", "slow recover": "calm", "warm words": "calm", "kind words": "calm" };
+export const PUSH = { "small talk": "lonely", plead: "generous", "get tough": "grumpy", bluff: "suspicious", "flirt": "cheerful", counteroffer: "proud", "walk away": "greedy", "cup of tea": "calm", "pot of tea": "calm", "compliment": "calm", "high praise": "calm" };
 // On each of her turns (every 2nd) she plays a card: one of these for her mood if she holds it, else any she holds.
 const MOOD_CARDS = { grumpy: ["clocks ticking", "oh no you don't"], suspicious: ["oh no you don't", "i see you~"], cheerful: ["hehe", "clocks ticking"], greedy: ["changed my mind", "oh no you don't"] };
 const HABIT_EVERY = 4;
@@ -88,11 +89,11 @@ function shuffle(list, rng) {
 // Item perks: an equipped item changes the rules a little. [effect, number at quality 50%, text].
 // Quality 1% gives about half the number, 100% one and a half times it.
 export const PERKS = {
-  "Rusty sword": ["swordCost", 1.5, "Aggressive costs {n}% less patience."],
+  "Rusty sword": ["swordCost", 1.5, "Get tough costs {n}% less patience."],
   Antidote: ["cures", 1, "Cancels Suue's first card each match."],
   "Herb bundle": ["talkTrust", 5, "Small talk gives {n}% more trust."],
   "Clay pot": ["counterBoost", 1, "Counteroffer drops the price {n}% more."],
-  "Iron dagger": ["aggressiveBoost", 1, "Aggressive drops the price {n}% more."],
+  "Iron dagger": ["aggressiveBoost", 1, "Get tough drops the price {n}% more."],
   "Wolf hide": ["trust", 10, "Start with {n}% trust."],
   "Blue dye": ["open", 1.5, "The opening price is {n}% lower."],
   "Preserved plums": ["pleadKeep", 10, "After Plead you keep {n}% trust."],
@@ -184,15 +185,15 @@ function apply(s, name) {
   if (taste === DISLIKED) pay(DISLIKE_COST);
   if (name === "small talk") trust(34 + (perks.talkTrust ?? 0));
   else if (name === "plead") { drop(3 + 9 * s.trust / 100); s.trust = Math.min(100, perks.pleadKeep ?? 0); }
-  else if (name === "aggressive") { drop(8 + (perks.aggressiveBoost ?? 0)); pay(PUSHY - (perks.swordCost ?? 0)); }
+  else if (name === "get tough") { drop(8 + (perks.aggressiveBoost ?? 0)); pay(PUSHY - (perks.swordCost ?? 0)); }
   else if (name === "bluff") { if (s.trust >= 34 && s.mood !== "suspicious") { drop(8); trust(-34); } else pay(PUSHY * 2); }
-  else if (name === "flirtatious") { if (s.mood === "cheerful") { drop(8); trust(34); } else pay(PUSHY); }
+  else if (name === "flirt") { if (s.mood === "cheerful") { drop(8); trust(34); } else pay(PUSHY); }
   else if (name === "counteroffer") drop(4 + (perks.counterBoost ?? 0));
   else if (name === "walk away") { drop(6); pay(PUSHY / 2 - (perks.walkCost ?? 0)); }
-  else if (name === "recover") { trust(-20); s.patience = Math.min(s.max, s.patience + 20); }
-  else if (name === "slow recover") { trust(-20); s.regen = REGEN_TURNS; }
-  else if (name === "warm words") trust(20);
-  else if (name === "kind words") trust(35);
+  else if (name === "cup of tea") { trust(-20); s.patience = Math.min(s.max, s.patience + 20); }
+  else if (name === "pot of tea") { trust(-20); s.regen = REGEN_TURNS; }
+  else if (name === "compliment") trust(20);
+  else if (name === "high praise") trust(35);
 }
 // What playing `name` would do right now, run on a copy through the rules themselves so card text cannot drift from them.
 // price = % drop, patience and trust = change.
@@ -204,11 +205,11 @@ export function cardEffect(state, name) {
 
 export function canPlay(s, c) {
   if (c.id === s.locked || s.phase !== (isAction(c.name) ? "action" : "draw")) return false;
-  if (isAction(c.name)) return s.actions > 0 && !(c.name === "recover" && s.trust < 20) && !(c.name === "slow recover" && s.trust < 20);
+  if (isAction(c.name)) return s.actions > 0 && !(c.name === "cup of tea" && s.trust < 20) && !(c.name === "pot of tea" && s.trust < 20);
   if (s.utilityUsed >= UTILITY_LIMIT) return false;
-  if (c.name === "block") return !s.trap; // one trap on the board at a time
-  if (c.name === "read") return !s.read;
-  if (c.name === "double") return s.actions === 1 && s.hand.filter((h) => isAction(h.name) && h.id !== s.locked).length >= 2;
+  if (c.name === "spilled coins") return !s.trap; // one trap on the board at a time
+  if (c.name === "peek") return !s.read;
+  if (c.name === "fast talk") return s.actions === 1 && s.hand.filter((h) => isAction(h.name) && h.id !== s.locked).length >= 2;
   if (c.name === "sacrifice") return s.hand.length > 1 && !s.boost;
   return true;
 }
@@ -222,15 +223,15 @@ export function play(s, id) {
 }
 
 function playUtility(s, c) {
-  remove(s, c, c.name !== "block"); // a set trap stays on the board, not in the used pile
+  remove(s, c, c.name !== "spilled coins"); // a set trap stays on the board, not in the used pile
   s.utilityUsed++; s.utility++;
   say(s, `you use ${c.name}`);
-  if (c.name === "look") { s.seen = [top(s), top(s), top(s)].filter(Boolean); s.phase = "keep"; }
-  else if (c.name === "read") { s.read = true; s.phase = "peek"; }
-  else if (c.name === "block") s.trap = c;
-  else if (c.name === "double") s.actions = 2;
+  if (c.name === "rummage") { s.seen = [top(s), top(s), top(s)].filter(Boolean); s.phase = "keep"; }
+  else if (c.name === "peek") { s.read = true; s.phase = "peek"; }
+  else if (c.name === "spilled coins") s.trap = c;
+  else if (c.name === "fast talk") s.actions = 2;
   else if (c.name === "sacrifice") { remove(s, pick(s.rng, s.hand)); s.boost = 0.5; }
-  else if (c.name === "reroll") {
+  else if (c.name === "fresh start") {
     const old = [...s.hand];
     for (const h of old) remove(s, h);
     for (let i = 0; i < old.length; i++) take(s);
@@ -243,7 +244,7 @@ function playAction(s, c) {
   const before = s.price;
   apply(s, c.name);
   say(s, `${c.name}: price ${gold(s)}, patience ${s.patience}%, trust ${s.trust}%`);
-  remove(s, c, !c.name.includes("recover")); // recovery cards leave the match
+  remove(s, c, !c.name.endsWith(" of tea")); // recovery cards leave the match
   if (PUSH[c.name]) feedMood(s, PUSH[c.name]);
   if (s.price < before) s.boost = 0; // Sacrifice waits for a card that drops the price
   s.actions--;
@@ -280,7 +281,7 @@ export function endDraw(s) {
 // The action phase ends by itself when there is nothing (left) to play.
 function skipIfStuck(s) {
   if (s.actions && s.hand.some((h) => canPlay(s, h))) return;
-  if (s.actions) say(s, "no action card to play, action phase skipped");
+  if (s.actions) say(s, "no talk card to play, Bargain phase skipped");
   suueActs(s);
 }
 
@@ -313,7 +314,7 @@ function suueActs(s) {
 }
 
 function endTurn(s) {
-  if (s.regen) { const had = s.patience; s.patience = Math.min(s.max, s.patience + REGEN); s.regen--; say(s, `slow recover: patience +${s.patience - had}%`); }
+  if (s.regen) { const had = s.patience; s.patience = Math.min(s.max, s.patience + REGEN); s.regen--; say(s, `pot of tea: patience +${s.patience - had}%`); }
   const drain = Math.round(DRAIN * (s.clocks ? 1.5 : 1));
   s.patience -= drain;
   say(s, `the turn ends: patience -${drain}%`);
@@ -340,7 +341,7 @@ function feedMood(s, mood) {
 function steer(s) {
   const fit = (mood) => s.suueHand.filter((c) => MOOD_CARDS[mood]?.includes(c)).length;
   if (s.turn % 2 === 0 || fit(s.mood)) return;
-  feedMood(s, Object.keys(MOOD_CARDS).sort((a, b) => fit(b) - fit(a))[0]); // ties go to the first listed, so Read predicts it
+  feedMood(s, Object.keys(MOOD_CARDS).sort((a, b) => fit(b) - fit(a))[0]); // ties go to the first listed, so Peek predicts it
   say(s, "Suue mutters to herself...");
 }
 
@@ -351,7 +352,7 @@ function changeMood(s) {
   if (mood) { s.mood = mood; delete s.sway[mood]; }
 }
 
-// Every "now pick something" step: a card seen with Look, or the card Hehe swaps away.
+// Every "now pick something" step: a card seen with Rummage, or the card Hehe swaps away.
 export function choose(s, id) {
   if (s.phase === "keep") {
     const kept = s.seen.find((c) => c.id === id);

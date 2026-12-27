@@ -74,7 +74,7 @@ for (const [id, map] of Object.entries(MAPS)) for (const ch of map.rows.join("")
 // match behaviour
 // block stops her card; reaching the target wins at once
 const s = match(5);
-Object.assign(s, { coming: "changed my mind", price: 80, mood: "calm", hand: [{ id: 901, name: "block" }, { id: 902, name: "counteroffer" }] });
+Object.assign(s, { coming: "changed my mind", price: 80, mood: "calm", hand: [{ id: 901, name: "spilled coins" }, { id: 902, name: "counteroffer" }] });
 assert.ok(!canPlay(s, s.hand[1]), "no action cards in the draw phase");
 play(s, 901); endDraw(s); play(s, 902);
 assert.equal(s.price, 75);
@@ -95,7 +95,7 @@ assert.deepEqual([turnWith(0).mood, turnWith(0).sway], ["grumpy", { suspicious: 
 // two slots only: the owner's example (generous 50, grumpy 25, then a calm card)
 const feed = (sway) => {
   const m = match(7);
-  Object.assign(m, { rng: () => 0.99, turn: 2, mood: "calm", coming: null, trust: 0, sway, phase: "action", hand: [{ id: 905, name: "warm words" }] });
+  Object.assign(m, { rng: () => 0.99, turn: 2, mood: "calm", coming: null, trust: 0, sway, phase: "action", hand: [{ id: 905, name: "compliment" }] });
   play(m, 905);
   return m.sway;
 };
@@ -106,7 +106,7 @@ assert.deepEqual(feed({ calm: 60, grumpy: 25 }), { calm: 85, grumpy: 25 });
 // perks: all 12 items covered, each one does something, quality changes the number
 assert.deepEqual(Object.keys(PERKS), ITEM_NAMES);
 const wear = (name, q = 50, mood = "calm") => Object.assign(match(7, worn(name, q)), { mood });
-const effect = (m) => JSON.stringify([m.patience, m.price, ...["small talk", "plead", "aggressive", "bluff", "counteroffer", "walk away"].map((c) => cardEffect({ ...m, patience: 100, trust: c === "plead" ? 68 : 0, price: 100 }, c)), m.trust]);
+const effect = (m) => JSON.stringify([m.patience, m.price, ...["small talk", "plead", "get tough", "bluff", "counteroffer", "walk away"].map((c) => cardEffect({ ...m, patience: 100, trust: c === "plead" ? 68 : 0, price: 100 }, c)), m.trust]);
 for (const name of ITEM_NAMES.filter((n) => n !== "Antidote")) {
   const mood = name === "Fire resistant potion" ? "grumpy" : "calm";
   assert.notEqual(effect(wear(name, 50, mood)), effect(Object.assign(wear(name, 50, mood), { perks: {}, patience: 100, price: 100, trust: 0 })), name);
@@ -116,7 +116,7 @@ assert.deepEqual([wear("Steel helmet").max, wear("Wolf hide").trust, wear("Blue 
 assert.deepEqual([wear("Steel helmet", 1).max, wear("Steel helmet", 100).max], [103, 109]);
 assert.equal(match(7, [...worn("Crimson dye", 100), ...worn("Wolf hide", 100)]).trust, 41); // same kind adds up
 assert.equal(match(7, Array(4).fill(worn("Crimson dye", 100)[0])).trust, 100); // and is capped
-assert.equal(perkText("Iron dagger", 100), "Aggressive drops the price 2% more.");
+assert.equal(perkText("Iron dagger", 100), "Get tough drops the price 2% more.");
 assert.match(perkText("Fire resistant potion", 10), /Needs quality 50%/);
 // antidote cancels her first card at any quality, and a Block saves the dose
 const attacked = (q, extra = {}) => {
@@ -128,10 +128,10 @@ const attacked = (q, extra = {}) => {
 assert.deepEqual(attacked(50), [75, 0]);
 assert.deepEqual(attacked(100), [75, 0]);
 assert.deepEqual(attacked(50, { cures: 0 }), [85, 0]);
-assert.deepEqual(attacked(50, { trap: { id: 908, name: "block" } }), [75, 1]);
+assert.deepEqual(attacked(50, { trap: { id: 908, name: "spilled coins" } }), [75, 1]);
 // skipping the draw phase with no action card goes straight to the next turn
 const empty = match(9);
-Object.assign(empty, { coming: null, hand: [{ id: 907, name: "look" }] });
+Object.assign(empty, { coming: null, hand: [{ id: 907, name: "rummage" }] });
 endDraw(empty);
 assert.deepEqual([empty.turn, empty.phase], [2, "draw"]);
 // Suue plays from her hand on every one of her turns: a card that fits her mood if she holds one
@@ -162,7 +162,7 @@ assert.deepEqual(mutter("greedy"), [{}, false], "she can already play one");
 assert.deepEqual(mutter("calm", 2), [{}, false], "not on her own turn");
 // Read turns her cards over until confirmed, on any turn
 const peek = match(9);
-Object.assign(peek, { coming: null, hand: [{ id: 920, name: "read" }] });
+Object.assign(peek, { coming: null, hand: [{ id: 920, name: "peek" }] });
 play(peek, 920);
 assert.equal(peek.phase, "peek");
 endDraw(peek);
@@ -170,10 +170,10 @@ assert.equal(peek.phase, "peek", "confirm first");
 endPeek(peek);
 assert.equal(peek.phase, "draw");
 // prices are always whole, whatever the perks and quality
-for (const name of ITEM_NAMES) for (const q of [1, 37, 50, 99]) for (const c of ["plead", "aggressive", "counteroffer", "walk away"]) assert.ok(Number.isInteger(cardEffect(wear(name, q), c).price), name);
+for (const name of ITEM_NAMES) for (const q of [1, 37, 50, 99]) for (const c of ["plead", "get tough", "counteroffer", "walk away"]) assert.ok(Number.isInteger(cardEffect(wear(name, q), c).price), name);
 // a trap can be set on a quiet turn, waits, and is spent on her next card
 const quiet = match(11);
-Object.assign(quiet, { coming: null, mood: "calm", rng: () => 0.99, hand: [{ id: 909, name: "block" }, { id: 910, name: "block" }, { id: 911, name: "counteroffer" }, { id: 912, name: "counteroffer" }] });
+Object.assign(quiet, { coming: null, mood: "calm", rng: () => 0.99, hand: [{ id: 909, name: "spilled coins" }, { id: 910, name: "spilled coins" }, { id: 911, name: "counteroffer" }, { id: 912, name: "counteroffer" }] });
 play(quiet, 909);
 assert.ok(!canPlay(quiet, quiet.hand[0]), "one trap at a time");
 endDraw(quiet); play(quiet, 911);
@@ -187,7 +187,7 @@ const spotted = (trap) => {
   play(m, 913);
   return m;
 };
-assert.deepEqual([spotted({ id: 915, name: "block" }).trap, spotted({ id: 915, name: "block" }).locked], [null, null]);
+assert.deepEqual([spotted({ id: 915, name: "spilled coins" }).trap, spotted({ id: 915, name: "spilled coins" }).locked], [null, null]);
 assert.equal(spotted(null).locked, 914);
 // 2 cards a turn, and Wait gives up the action: nothing changes but her turn and the drain
 const patient = match(3);
@@ -221,7 +221,7 @@ assert.deepEqual([idle.status, idle.turn], ["lost", 13]);
 console.log("all rule checks passed");
 
 // mood clues give nothing away: no mood name, card name or number
-for (const [mood, clue] of Object.entries(MOOD_HINT)) assert.doesNotMatch(clue, new RegExp(`${mood}|\\d|plead|bluff|flirt|aggressive|counteroffer|walk away|small talk`, "i"), mood);
+for (const [mood, clue] of Object.entries(MOOD_HINT)) assert.doesNotMatch(clue, new RegExp(`${mood}|\\d|plead|bluff|flirt|get tough|compliment|praise|counteroffer|walk away|small talk`, "i"), mood);
 assert.deepEqual(Object.keys(MOOD_HINT).sort(), [...MOODS].sort());
 
 // a win rolls a quality: better haggling and a harder difficulty give higher quality; 100% is only for a perfect haggle plus luck
@@ -260,9 +260,9 @@ assert.deepEqual(cleanSave(null), newSave());
 const dirty = cleanSave({ bar: -5, slots: 9, inv: [{ uid: 1, id: 0, q: 50 }, { uid: 1, id: 1, q: 50 }, { uid: 2, id: 99, q: 50 }, { uid: 3, id: 0, q: 101 }, null, { uid: 5, id: 3, q: 7 }], equipped: [1, 1, 5, 7] });
 assert.deepEqual([dirty.bar, dirty.inv.map((i) => i.uid), dirty.equipped, dirty.next], [0, [1, 5], [1, 5], 6]);
 // a card's mood is found out on first use, kept in the save, and junk in it is dropped
-const found = discover(discover(discover(sv, "bluff"), "bluff"), "look");
+const found = discover(discover(discover(sv, "bluff"), "bluff"), "rummage");
 assert.deepEqual([sv.seen, found.seen], [[], ["bluff"]]);
-assert.deepEqual(cleanSave({ ...found, seen: ["bluff", "bluff", "look", "toString", 7] }).seen, ["bluff"]);
+assert.deepEqual(cleanSave({ ...found, seen: ["bluff", "bluff", "rummage", "toString", 7] }).seen, ["bluff"]);
 assert.deepEqual(readCode(saveCode(found, true)).save.seen, ["bluff"]);
 // save code round trip, and junk is refused
 const code = saveCode(sv, true);
@@ -401,16 +401,16 @@ assert.deepEqual([[1, 1], [-1, -1], [1, -1], [-1, 1], [0, 1], [0, -1], [1, 0], [
 
 // Sacrifice waits for a card that drops the price; Double needs two action cards in hand
 const rig = (names) => { const m = match(9); m.hand = names.map((name, i) => ({ id: 900 + i, name })); m.trust = 40; m.mood = "calm"; return m; };
-const sac = rig(["sacrifice", "warm words", "warm words"]);
+const sac = rig(["sacrifice", "compliment", "compliment"]);
 play(sac, 900); endDraw(sac); play(sac, sac.hand[0].id);
 assert.equal(sac.boost, 0.5);
-assert.equal(canPlay(rig(["double", "plead"]), { id: 900, name: "double" }), false);
-assert.equal(canPlay(rig(["double", "plead", "plead"]), { id: 900, name: "double" }), true);
+assert.equal(canPlay(rig(["fast talk", "plead"]), { id: 900, name: "fast talk" }), false);
+assert.equal(canPlay(rig(["fast talk", "plead", "plead"]), { id: 900, name: "fast talk" }), true);
 // Double is free, Slow recover needs and costs 20 trust
-const free = rig(["double", "plead", "plead"]); free.trust = 0;
+const free = rig(["fast talk", "plead", "plead"]); free.trust = 0;
 play(free, 900);
 assert.deepEqual([free.actions, free.trust], [2, 0]);
-const slow = rig(["slow recover"]); slow.trust = 20; endDraw(slow);
+const slow = rig(["pot of tea"]); slow.trust = 20; endDraw(slow);
 play(slow, 900);
 assert.deepEqual([slow.trust, slow.turn], [0, 2]);
 console.log("sacrifice and double checks passed");
@@ -423,13 +423,13 @@ assert.deepEqual(inMood("lonely", "counteroffer"), { price: 3, patience: -DISLIK
 assert.deepEqual([inMood("calm", "small talk").trust, inMood("lonely", "small talk").trust, inMood("greedy", "small talk").trust], [34, 51, 17]);
 assert.deepEqual([0, 100].map((trust) => inMood("calm", "counteroffer", { trust }).price), [5, 7], "trust boosts every drop, up to half again");
 assert.equal(inMood("grumpy", "plead", { perks: { pleadGrumpy: true } }).patience, 0);
-for (const name of Object.keys(ACTION_CARDS)) assert.equal(!!TONE[name], !name.includes("recover"), name);
+for (const name of Object.keys(ACTION_CARDS)) assert.equal(!!TONE[name], !name.endsWith(" of tea"), name);
 assert.deepEqual(Object.keys(TASTE).sort(), [...MOODS].sort());
 // how she took a card is found out with the tone, so one friendly card teaches all of them; calm teaches nothing
-const learnt = discover(discover(newSave(), "small talk", "greedy"), "aggressive", "calm");
+const learnt = discover(discover(newSave(), "small talk", "greedy"), "get tough", "calm");
 assert.deepEqual(learnt.tastes, ["greedy:friendly"]);
-assert.deepEqual([knowsTaste(learnt, "greedy", "warm words"), knowsTaste(learnt, "greedy", "plead"), knowsTaste(learnt, "lonely", "small talk")], [true, false, false]);
-assert.deepEqual(discover(newSave(), "recover", "greedy").tastes, []);
+assert.deepEqual([knowsTaste(learnt, "greedy", "compliment"), knowsTaste(learnt, "greedy", "plead"), knowsTaste(learnt, "lonely", "small talk")], [true, false, false]);
+assert.deepEqual(discover(newSave(), "cup of tea", "greedy").tastes, []);
 assert.deepEqual(cleanSave({ ...learnt, tastes: ["greedy:friendly", "greedy:friendly", "calm:friendly", "greedy:undefined", 7] }).tastes, ["greedy:friendly"]);
-assert.deepEqual([tasteOf({ mood: "greedy", perks: {} }, "warm words"), tasteOf({ mood: "greedy", perks: {} }, "bluff"), tasteOf({ mood: "grumpy", perks: { pleadGrumpy: true } }, "plead"), tasteOf({ mood: "grumpy", perks: {} }, "plead")], [DISLIKED, LIKED, 1, DISLIKED]);
+assert.deepEqual([tasteOf({ mood: "greedy", perks: {} }, "compliment"), tasteOf({ mood: "greedy", perks: {} }, "bluff"), tasteOf({ mood: "grumpy", perks: { pleadGrumpy: true } }, "plead"), tasteOf({ mood: "grumpy", perks: {} }, "plead")], [DISLIKED, LIKED, 1, DISLIKED]);
 console.log("likes and dislikes checks passed");

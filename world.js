@@ -67,7 +67,7 @@ export const FOLK = [
     chat: ["Lovely day.", "My knees say rain.", "Ah, you again!"],
     lines: [
       "Every card has a tone: friendly, pressure or business. Each mood likes one. Watch which.",
-      "A cheerful Suue likes friendly talk and hates being pushed. A flirtatious rose only works then.",
+      "A cheerful Suue likes friendly talk and hates being pushed. Flirting with a rose only works then.",
       "A lonely or proud Suue wants friendly words. Haggle like a merchant and she turns cold.",
       "A greedy Suue listens to business. Sweet words cost her money, she says.",
       "When she is grumpy, keep to business. Do not push her.",

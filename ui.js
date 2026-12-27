@@ -160,9 +160,9 @@ setInterval(() => { if (!$("shop").hidden && lastMood) { if (++beat % 5 === 0 ||
 const needTrust = (n, fail) => [`needs ${n}% trust`, fail, (s) => s.trust < n];
 const CARD_COND = {
   bluff: ["needs 34% trust", "caught now", (s) => s.trust < 34 || (s.mood === "suspicious" && knowsTaste(save, s.mood, "bluff"))],
-  recover: needTrust(20, "needs 20% trust"),
-  "slow recover": needTrust(20, "needs 20% trust"),
-  double: ["needs 2 action cards", "needs 2 action cards", (s) => s.hand.filter((c) => isAction(c.name) && c.id !== s.locked).length < 2],
+  "cup of tea": needTrust(20, "needs 20% trust"),
+  "pot of tea": needTrust(20, "needs 20% trust"),
+  "fast talk": ["needs 2 talk cards", "needs 2 talk cards", (s) => s.hand.filter((c) => isAction(c.name) && c.id !== s.locked).length < 2],
 };
 // The numbers come from the rules (cardEffect), so perks show up on the cards. They are read as if she were calm, so the mood
 // is not given away, until the player has found out how this mood takes the card's tone.
@@ -175,10 +175,10 @@ function cardFx(s, name) {
     patience || e.patience ? ["patience", patience ?? `${signed(e.patience)} patience`] : ["patience free", "no patience cost"],
   ].filter(Boolean);
   const calm = effect("calm"), known = knowsTaste(save, s.mood, name);
-  // Flirtatious does nothing good in the wrong mood, so show both outcomes. Neither depends on her mood now.
-  if (name === "flirtatious" && !known) { const hit = effect("cheerful"); return [["warn", "right mood:"], ...lines(hit).filter(([k]) => !k.startsWith("patience")), ["patience", `else ${signed(calm.patience)} patience`]]; }
-  if (name === "recover" && !calm.patience) return lines(calm, "patience full");
-  if (name === "slow recover") return lines(calm, `+${REGEN}% patience x${REGEN_TURNS} turns`);
+  // Flirt does nothing good in the wrong mood, so show both outcomes. Neither depends on her mood now.
+  if (name === "flirt" && !known) { const hit = effect("cheerful"); return [["warn", "right mood:"], ...lines(hit).filter(([k]) => !k.startsWith("patience")), ["patience", `else ${signed(calm.patience)} patience`]]; }
+  if (name === "cup of tea" && !calm.patience) return lines(calm, "patience full");
+  if (name === "pot of tea") return lines(calm, `+${REGEN}% patience x${REGEN_TURNS} turns`);
   return lines(known ? effect(s.mood) : calm);
 }
 // The tone under a card's title, with an arrow once the player knows this mood likes or dislikes it
@@ -235,17 +235,17 @@ function cardButton(s, c, i, count) {
 function turnText(s) {
   const lines = [...s.news];
   lines.push(s.coming ? "Suue is preparing something. It lands after your action." : "Suue is not preparing anything this turn.");
-  if (s.trap) lines.push("Trap set: Block is waiting for her next card.");
+  if (s.trap) lines.push("Trap set: Spilled coins is waiting for her next card.");
   if (s.trust > 1) lines.push(`Trust: your price drops are +${Math.round(100 * trustBoost(s.trust))}%.`);
   if (s.boost) lines.push("Sacrifice: your next price drop is +50%.");
   if (s.clocks) lines.push(`Clocks ticking: ${s.clocks} turns left.`);
   if (s.cures) lines.push(`Antidote doses left: ${s.cures}.`);
   const left = UTILITY_LIMIT - s.utilityUsed;
   lines.push({
-    draw: `Draw phase: up to ${left} more trap or utility ${left === 1 ? "card" : "cards"}.`,
-    action: s.actions === 2 ? "Action phase: play 2 action cards." : "Action phase: play an action card.",
-    keep: "Look: choose one card to keep.",
-    peek: `Read: these are Suue's cards${s.coming ? ", and the marked one is next" : ""}. Press Confirm when done.`,
+    draw: `Prepare: up to ${left} more trap or trick ${left === 1 ? "card" : "cards"}.`,
+    action: s.actions === 2 ? "Bargain: play 2 talk cards." : "Bargain: play a talk card.",
+    keep: "Rummage: choose one card to keep.",
+    peek: `Peek: these are Suue's cards${s.coming ? ", and the marked one is next" : ""}. Press Confirm when done.`,
     hehe: "Hehe: choose a card to swap for Awkward silence.",
   }[s.phase]);
   return lines.join("\n");
@@ -253,7 +253,7 @@ function turnText(s) {
 function phaseButtons(s) {
   const btn = (label, move, props = {}) => el("button", { className: "btn", onclick: () => act(move), ...props }, ...[].concat(label));
   const long = (textContent) => el("span", { className: "long", textContent });
-  if (s.phase === "draw") return [btn([long("Go to "), "action", long(" phase")], endDraw), btn(["Draw ", long("1 ("), `-${DRAW_COST}%`, long(" patience)")], buyDraw, { className: "btn quiet", disabled: !canBuyDraw(s) })];
+  if (s.phase === "draw") return [btn("End phase", endDraw), btn(["Draw ", long("1 ("), `-${DRAW_COST}%`, long(" patience)")], buyDraw, { className: "btn quiet", disabled: !canBuyDraw(s) })];
   if (s.phase === "action") return [btn("Wait", waitTurn, { className: "btn quiet" })];
   return [];
 }
@@ -298,14 +298,14 @@ function draw() {
   $("result").textContent = { won: `Sold! The ${s.item.name} is yours for ${price} gold. Quality ${s.prize?.q}%, +${s.prize?.bar} BAR${s.prize?.bonus ? ` (${s.prize.bonus} bonus for high trust)` : ""}.`,
     lost: "Suue throws you out of the shop. Try another match.", playing: "" }[s.status];
   $("tally").hidden = playing;
-  $("tally").textContent = `Turns: ${s.turn}. Draw 1 pressed: ${s.draws}. Utility and trap cards played: ${s.utility}. Cards left in hand: ${s.hand.length}.`;
+  $("tally").textContent = `Turns: ${s.turn}. Draw 1 pressed: ${s.draws}. Trick and trap cards played: ${s.utility}. Cards left in hand: ${s.hand.length}.`;
   $("claim").hidden = s.status !== "won";
   $("after").hidden = playing;
   if (!playing) $("result").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });   // on a phone the result may be scrolled out of sight
 
   // redrawing drops keyboard focus, so put it back on something usable
   const hadFocus = ["hand", "acts", "suuehand"].some((id) => $(id).contains(document.activeElement));
-  const peek = s.phase === "peek", next = s.suueHand.indexOf(s.coming);   // Read marks the card she is about to play
+  const peek = s.phase === "peek", next = s.suueHand.indexOf(s.coming);   // Peek marks the card she is about to play
   $("suuehand").hidden = !playing;
   $("suuehand").classList.toggle("peek", peek);
   $("suuehand").setAttribute("aria-label", peek ? "Suue's cards" : "Suue's hand: 3 cards, face down");
