@@ -25,13 +25,13 @@ export const ITEM_NAMES = Object.values(ITEMS).flat().map(([name]) => name);
 // Clues, not rules: the player works out what a mood does (Old Marta in the street gives the answers).
 export const MOOD_HINT = {
   calm: "Suue rests her elbows on the counter and waits.",
-  cheerful: "Suue hums, glad to chat. Do not lean on her.",
-  greedy: "Suue counts her coins. Sweet words will buy nothing.",
-  grumpy: "Suue sighs. Get to the trade, and do not push.",
-  suspicious: "Suue's eyes narrow. Clever talk fails; blunt force may not.",
-  lonely: "Suue eyes the empty door. She wants company, not haggling.",
+  cheerful: "Suue hums, glad of friendly chat. Do not push her.",
+  greedy: "Suue counts her coins. Talk business; sweet chat buys nothing.",
+  grumpy: "Suue sighs. Stick to business, and do not push.",
+  suspicious: "Suue's eyes narrow. A hard push may work; slick business will not.",
+  lonely: "Suue eyes the empty door. Be friendly; business can wait.",
   generous: "Suue laughs, waving coins away. A bold push may win more.",
-  proud: "Suue lifts her chin. Admire her wares; do not haggle.",
+  proud: "Suue lifts her chin. Be friendly and admire her; talk no business.",
 };
 export const MOODS = Object.keys(MOOD_HINT);
 // What the player is told about moods that are building up: which two, roughly how far, never the numbers.
@@ -165,12 +165,17 @@ function startTurn(s) {
   s.phase = "draw";
 }
 
+// How the current mood takes a card: LIKED, DISLIKED or 1 (no difference).
+export function tasteOf(s, name) {
+  const [likes, dislikes] = TASTE[s.mood], tone = TONE[name];
+  if (!tone || (name === "plead" && s.mood === "grumpy" && s.perks.pleadGrumpy)) return 1;
+  return tone === likes ? LIKED : tone === dislikes ? DISLIKED : 1;
+}
+
 // Changes price, patience and trust for one action card.
 function apply(s, name) {
   const perks = s.perks;
-  const [likes, dislikes] = TASTE[s.mood], tone = TONE[name];
-  const spared = name === "plead" && s.mood === "grumpy" && perks.pleadGrumpy;
-  const taste = !tone || spared ? 1 : tone === likes ? LIKED : tone === dislikes ? DISLIKED : 1;
+  const taste = tasteOf(s, name);
   const drop = (pct) => { s.price = Math.round(s.price - pct * taste * (1 + s.boost) * POWER); }; // whole numbers only
   const trust = (n) => { s.trust = Math.max(0, Math.min(100, s.trust + (n > 0 ? Math.round(n * taste) : n))); };
   const pay = (n) => { s.patience -= Math.max(0, Math.round(n)); };
@@ -380,8 +385,19 @@ export const sellValue = (id, q) => Math.max(1, Math.round(ITEM_PRICES[id] / 20 
 // ---------- the player's save: BAR, item copies with quality, equipment slots ----------
 export const START_SLOTS = 3, MAX_SLOTS = 6;
 const SLOT_COST = [100, 250, 500]; // BAR for the 4th, 5th and 6th slot
-export const newSave = () => ({ bar: 0, slots: START_SLOTS, inv: [], equipped: [], next: 1, seen: [] }); // seen = cards whose mood the player has found out
-export const discover = (save, name) => (!Object.hasOwn(PUSH, name) || save.seen.includes(name) ? save : { ...save, seen: [...save.seen, name] });
+export const newSave = () => ({ bar: 0, slots: START_SLOTS, inv: [], equipped: [], next: 1, seen: [], tastes: [] });
+// What the player has found out by playing cards: seen = which mood a card stirs, tastes = how a mood takes a tone ("greedy:friendly").
+const tasteKey = (mood, name) => `${mood}:${TONE[name]}`;
+const TASTE_KEYS = MOODS.filter((m) => m !== "calm").flatMap((m) => Object.keys(TONE).map((name) => tasteKey(m, name)));
+export const knowsTaste = (save, mood, name) => save.tastes.includes(tasteKey(mood, name));
+// mood = her mood when the card was played
+export function discover(save, name, mood) {
+  let out = save;
+  if (Object.hasOwn(PUSH, name) && !out.seen.includes(name)) out = { ...out, seen: [...out.seen, name] };
+  const key = tasteKey(mood, name);
+  if (TASTE_KEYS.includes(key) && !out.tastes.includes(key)) out = { ...out, tastes: [...out.tastes, key] };
+  return out;
+}
 export const slotCost = (save) => SLOT_COST[save.slots - START_SLOTS]; // undefined when all slots are bought
 export const equippedItems = (save) => save.inv.filter((it) => save.equipped.includes(it.uid));
 const edit = (save, fn) => { const s = structuredClone(save); fn(s); return s; };
@@ -428,6 +444,7 @@ export function cleanSave(raw) {
   out.equipped = [...best.values()].map((it) => it.uid).slice(0, out.slots);
   out.next = Math.max(1, ...out.inv.map((it) => it.uid + 1));
   out.seen = [...new Set(Array.isArray(raw.seen) ? raw.seen : [])].filter((n) => Object.hasOwn(PUSH, n));
+  out.tastes = [...new Set(Array.isArray(raw.tastes) ? raw.tastes : [])].filter((k) => TASTE_KEYS.includes(k));
   return out;
 }
 // The save code is the save as text (base64 of JSON) to copy to another device. Returns null if it is not one.

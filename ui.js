@@ -1,5 +1,5 @@
 // The page: screens, drawing the shop, items, the walking world's input, dialogue and the wallet. Rules live in bargain.js.
-import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, REGEN, REGEN_TURNS, TONE, PUSH, discover, newGame, play, endDraw, buyDraw, canBuyDraw, choose as pickCard, startDiscard, cancelDiscard, endPeek, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, REGEN, REGEN_TURNS, TONE, PUSH, LIKED, discover, knowsTaste, tasteOf, newGame, play, endDraw, buyDraw, canBuyDraw, choose as pickCard, startDiscard, cancelDiscard, endPeek, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
 import { itemFile, cardFile, drawStage, drawWorld, portrait, pngSprite, showPng, firefly } from "./art.js";
 import { delayAfter, paginate } from "./typing.js";
 import { W, H, createWorld, enter, step, nearest, talk } from "./world.js";
@@ -159,12 +159,13 @@ setInterval(() => { if (!$("shop").hidden && lastMood) { if (++beat % 5 === 0 ||
 // Conditions the effect list hides: [text, text when it cannot work now, test for that]
 const needTrust = (n, fail) => [`needs ${n}% trust`, fail, (s) => s.trust < n];
 const CARD_COND = {
-  bluff: needTrust(34, "caught now"),
+  bluff: ["needs 34% trust", "caught now", (s) => s.trust < 34 || (s.mood === "suspicious" && knowsTaste(save, s.mood, "bluff"))],
   recover: needTrust(20, "needs 20% trust"),
   "slow recover": needTrust(50, "needs 50% trust"),
   double: ["needs 30% trust", "need 30% + 2 cards", (s) => s.trust < 30 || s.hand.filter((c) => isAction(c.name) && c.id !== s.locked).length < 2],
 };
-// The numbers come from the rules (cardEffect), so perks show up on the cards. Read as if she were calm, so the mood is not given away.
+// The numbers come from the rules (cardEffect), so perks show up on the cards. They are read as if she were calm, so the mood
+// is not given away, until the player has found out how this mood takes the card's tone.
 function cardFx(s, name) {
   if (!isAction(name)) return [];
   const effect = (mood) => cardEffect({ ...s, mood }, name), signed = (n) => `${n > 0 ? "+" : ""}${n}%`;
@@ -173,12 +174,19 @@ function cardFx(s, name) {
     e.trust && ["trust", `${signed(e.trust)} trust`],
     patience || e.patience ? ["patience", patience ?? `${signed(e.patience)} patience`] : ["patience free", "no patience cost"],
   ].filter(Boolean);
-  const calm = effect("calm");
+  const calm = effect("calm"), known = knowsTaste(save, s.mood, name);
   // Flirtatious does nothing good in the wrong mood, so show both outcomes. Neither depends on her mood now.
-  if (name === "flirtatious") { const hit = effect("cheerful"); return [["warn", "right mood:"], ...lines(hit).filter(([k]) => !k.startsWith("patience")), ["patience", `else ${signed(calm.patience)} patience`]]; }
+  if (name === "flirtatious" && !known) { const hit = effect("cheerful"); return [["warn", "right mood:"], ...lines(hit).filter(([k]) => !k.startsWith("patience")), ["patience", `else ${signed(calm.patience)} patience`]]; }
   if (name === "recover" && !calm.patience) return lines(calm, "patience full");
   if (name === "slow recover") return lines(calm, `+${REGEN}% patience x${REGEN_TURNS} turns`);
-  return lines(calm);
+  return lines(known ? effect(s.mood) : calm);
+}
+// The tone under a card's title, with an arrow once the player knows this mood likes or dislikes it
+function toneTag(s, name) {
+  const taste = knowsTaste(save, s.mood, name) ? tasteOf(s, name) : 1;
+  const arrow = taste === 1 ? [] : [el("span", { className: taste === LIKED ? "liked" : "disliked", ariaHidden: "true", textContent: taste === LIKED ? " \u25b2" : " \u25bc" }),
+    el("span", { className: "sr", textContent: taste === LIKED ? ", she likes this" : ", she dislikes this" })];
+  return el("span", { className: `ctone tone-${TONE[name]}` }, TONE[name], ...arrow);
 }
 let busy = false, lastW = 0, lastStatus = "playing", shown = null;   // shown = ids of the cards on screen, so only new ones slide in
 
@@ -213,10 +221,11 @@ function cardButton(s, c, i, count) {
     disabled: !enabled, title: CARD_HELP[c.name], style: `--i:${i};--rot:${(i - mid) * 4}deg;--drop:${Math.abs(i - mid) * 6}px`,
     onclick: (e) => act((m) => {
       if (picking) return pickCard(m, c.id);
+      const mood = m.mood;   // playing the card may end the turn and change it
       play(m, c.id);
-      commit(discover(save, c.name));   // its mood shows on the card from now on
+      commit(discover(save, c.name, mood));   // what it stirred, and how she took it, show on cards from now on
     }, s.phase === "keep" ? null : e.currentTarget),
-  }, el("span", { className: "ctitle" }, c.name + locked, ...(TONE[c.name] ? [el("span", { className: `ctone tone-${TONE[c.name]}`, textContent: TONE[c.name] })] : [])), el("span", { className: "cart" }, pngSprite(cardFile(c.name))),
+  }, el("span", { className: "ctitle" }, c.name + locked, ...(TONE[c.name] ? [toneTag(s, c.name)] : [])), el("span", { className: "cart" }, pngSprite(cardFile(c.name))),
   el("span", { className: "cdesc", textContent: CARD_HELP[c.name] }), el("span", { className: "cfx" }, ...cardFx(s, c.name).map(([k, t]) => el("span", { className: `fx fx-${k}`, textContent: t })),
     ...(cond ? [el("span", { className: `fx ${fails ? "fx-fail" : "fx-warn"}`, textContent: fails ? cond[1] : cond[0] })] : []),
     ...(save.seen.includes(c.name) ? [el("span", { className: "fx fx-stir", textContent: `stirs ${PUSH[c.name]}` })] : [])));

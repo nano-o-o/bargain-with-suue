@@ -1,7 +1,7 @@
 // run: node bargain.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { newGame, play, endDraw, choose, buyDraw, canBuyDraw, startDiscard, cancelDiscard, endPeek, SUUE_DECK, canPlay, cardEffect, isAction, gold, stirHints, ITEM_NAMES, DIFFICULTY, ACTION_CARDS, UTILITY_CARDS, CARD_HELP, SUUE_CARDS, PERKS, perkText, TONE, TASTE, DISLIKE_COST, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, cleanSave, discover, saveCode, readCode, dailyStock, equippedItems, STOCK_SIZE, ITEMS, MOODS, MOOD_HINT } from "./bargain.js";
+import { newGame, play, endDraw, choose, buyDraw, canBuyDraw, startDiscard, cancelDiscard, endPeek, SUUE_DECK, canPlay, cardEffect, isAction, gold, stirHints, ITEM_NAMES, DIFFICULTY, ACTION_CARDS, UTILITY_CARDS, CARD_HELP, SUUE_CARDS, PERKS, perkText, TONE, TASTE, DISLIKE_COST, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, cleanSave, discover, saveCode, readCode, dailyStock, equippedItems, STOCK_SIZE, ITEMS, MOODS, MOOD_HINT, knowsTaste, tasteOf, LIKED, DISLIKED } from "./bargain.js";
 import { MAPS, COLS, ROWS, TILE, SPEED, FOLK, blocked, move, createWorld, enter, nearest, talk, step, tileCentre, facing } from "./world.js";
 import { delayAfter, LETTER_MS, paginate } from "./typing.js";
 import { itemFile, cardFile, PIECES, TILE_ORDER } from "./art.js";
@@ -417,4 +417,11 @@ assert.deepEqual([inMood("calm", "small talk").trust, inMood("lonely", "small ta
 assert.equal(inMood("grumpy", "plead", { perks: { pleadGrumpy: true } }).patience, 0);
 for (const name of Object.keys(ACTION_CARDS)) assert.equal(!!TONE[name], !name.includes("recover"), name);
 assert.deepEqual(Object.keys(TASTE).sort(), [...MOODS].sort());
+// how she took a card is found out with the tone, so one friendly card teaches all of them; calm teaches nothing
+const learnt = discover(discover(newSave(), "small talk", "greedy"), "aggressive", "calm");
+assert.deepEqual(learnt.tastes, ["greedy:friendly"]);
+assert.deepEqual([knowsTaste(learnt, "greedy", "warm words"), knowsTaste(learnt, "greedy", "plead"), knowsTaste(learnt, "lonely", "small talk")], [true, false, false]);
+assert.deepEqual(discover(newSave(), "recover", "greedy").tastes, []);
+assert.deepEqual(cleanSave({ ...learnt, tastes: ["greedy:friendly", "greedy:friendly", "calm:friendly", "greedy:undefined", 7] }).tastes, ["greedy:friendly"]);
+assert.deepEqual([tasteOf({ mood: "greedy", perks: {} }, "warm words"), tasteOf({ mood: "greedy", perks: {} }, "bluff"), tasteOf({ mood: "grumpy", perks: { pleadGrumpy: true } }, "plead"), tasteOf({ mood: "grumpy", perks: {} }, "plead")], [DISLIKED, LIKED, 1, DISLIKED]);
 console.log("likes and dislikes checks passed");

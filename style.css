@@ -189,6 +189,7 @@ body:has(#world:not([hidden])) { overflow: hidden; }
 .fx { display: block; padding: 0 6px; line-height: 18px; text-align: left; background: #2a1d17; border-left: 6px solid var(--c); border-radius: 3px;
   border-image: var(--img) 3 3 3 6 fill / 3px 3px 3px 6px; }
 .fx-warn { --c: #e8d6ad; --img: url(art/ui/fx-warn.png); } .fx-fail { --c: #c4382b; --img: url(art/ui/fx-fail.png); color: #f0b0a0; }   /* a condition on the card; red when it would fail right now */
+.ctone .liked { color: #7ee07e; } .ctone .disliked { color: #ff6b5e; }
 .fx-stir { --c: #b08ad0; }   /* the mood this card feeds, once found out */
 .fx-price { --c: #e0a63a; --img: url(art/ui/fx-price.png); } .fx-patience { --c: #c4382b; --img: url(art/ui/fx-patience.png); } .fx-trust { --c: #3fb8b8; --img: url(art/ui/fx-trust.png); }
 
