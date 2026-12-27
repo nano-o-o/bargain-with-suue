@@ -1,5 +1,5 @@
 // The page: screens, drawing the shop, items, the walking world's input, dialogue and the wallet. Rules live in bargain.js.
-import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, REGEN, REGEN_TURNS, trustBoost, TONE, PUSH, LIKED, discover, knowsTaste, tasteOf, newGame, play, endDraw, buyDraw, canBuyDraw, waitTurn, choose as pickCard, endPeek, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, REGEN, REGEN_TURNS, trustBoost, TONE, PUSH, LIKED, discover, knowsTaste, tasteOf, newGame, play, endDraw, buyDraw, canBuyDraw, waitTurn, choose as pickCard, endPeek, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, SLOTS, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
 import { itemFile, cardFile, drawStage, drawWorld, portrait, pngSprite, showPng, firefly } from "./art.js";
 import { delayAfter, paginate } from "./typing.js";
 import { W, H, createWorld, enter, step, nearest, talk } from "./world.js";
@@ -321,7 +321,7 @@ function draw() {
   $("log").replaceChildren(...s.log.map((t) => el("li", { textContent: t })));
 }
 
-// ---------- your items: equip, sell, buy slots, save code ----------
+// ---------- your items: equip, sell, save code ----------
 const ITEM_INFO = {
   "Rusty sword": "Pitted and dull, but it still remembers a hundred small fights.",
   Antidote: "A bitter green draught that sends most poisons packing.",
@@ -337,11 +337,8 @@ const ITEM_INFO = {
   "Fire resistant potion": "Drink it and flames lose interest in you for a while.",
 };
 function drawInv() {
-  const worn = new Set(save.equipped), cost = slotCost(save);
-  $("collstatus").textContent = `${save.bar} BAR. Equipped ${save.equipped.length} of ${save.slots} slots; equipped items change the rules in your haggles, one of each kind.`;
-  $("buyslot").hidden = cost === undefined;
-  $("buyslot").textContent = `Buy a slot (${cost} BAR)`;
-  $("buyslot").disabled = save.bar < cost;
+  const worn = new Set(save.equipped);
+  $("collstatus").textContent = `${save.bar} BAR. Equipped ${save.equipped.length} of ${SLOTS} slots; equipped items change the rules in your haggles, one of each kind.`;
   const rows = [...save.inv].sort((a, b) => worn.has(b.uid) - worn.has(a.uid) || b.q - a.q).map((it) => {
     const name = ITEM_NAMES[it.id], on = worn.has(it.uid), price = sellValue(it.id, it.q);
     const twin = !on && equippedItems(save).some((w) => w.id === it.id);   // another copy is equipped: this one would replace it
@@ -352,11 +349,10 @@ function drawInv() {
     return el("li", { className: on ? "on" : "" }, pngSprite(itemFile(name)),
       el("div", { className: "what", title: ITEM_INFO[name] }, el("b", { textContent: `${name} ${it.q}%` }), el("span", { textContent: perkText(name, it.q) })),
       el("div", { className: "acts" },
-        el("button", { className: "btn", textContent: on ? "Unequip" : twin ? "Swap in" : "Equip", disabled: !on && !twin && save.equipped.length >= save.slots, onclick: () => { commit(toggleEquip(save, it.uid)); drawInv(); } }), sell));
+        el("button", { className: "btn", textContent: on ? "Unequip" : twin ? "Swap in" : "Equip", disabled: !on && !twin && save.equipped.length >= SLOTS, onclick: () => { commit(toggleEquip(save, it.uid)); drawInv(); } }), sell));
   });
   $("inv").replaceChildren(...(rows.length ? rows : [el("li", { textContent: "No items yet. Win one from Suue." })]));
 }
-$("buyslot").onclick = () => { commit(buySlot(save)); drawInv(); };
 $("copycode").onclick = async () => {
   $("code").value = saveCode(save, store.get("tutorialDone", false));
   $("code").select();

@@ -88,22 +88,22 @@ function shuffle(list, rng) {
 // Item perks: an equipped item changes the rules a little. [effect, number at quality 50%, text].
 // Quality 1% gives about half the number, 100% one and a half times it.
 export const PERKS = {
-  "Rusty sword": ["swordCost", 3, "Aggressive costs {n}% less patience."],
-  Antidote: ["cures", 1, "Cancels Suue's first {n} card(s) each match."],
-  "Herb bundle": ["talkTrust", 10, "Small talk gives {n}% more trust."],
-  "Clay pot": ["counterBoost", 2, "Counteroffer drops the price {n}% more."],
-  "Iron dagger": ["aggressiveBoost", 2, "Aggressive drops the price {n}% more."],
-  "Wolf hide": ["trust", 20, "Start with {n}% trust."],
-  "Blue dye": ["open", 3, "The opening price is {n}% lower."],
-  "Preserved plums": ["pleadKeep", 20, "After Plead you keep {n}% trust."],
-  "Steel helmet": ["patience", 12, "Start with {n}% extra patience."],
-  "Painted vase": ["walkCost", 3, "Walk away costs {n}% less patience."],
-  "Crimson dye": ["trust", 35, "Start with {n}% trust."],
+  "Rusty sword": ["swordCost", 1.5, "Aggressive costs {n}% less patience."],
+  Antidote: ["cures", 1, "Cancels Suue's first card each match."],
+  "Herb bundle": ["talkTrust", 5, "Small talk gives {n}% more trust."],
+  "Clay pot": ["counterBoost", 1, "Counteroffer drops the price {n}% more."],
+  "Iron dagger": ["aggressiveBoost", 1, "Aggressive drops the price {n}% more."],
+  "Wolf hide": ["trust", 10, "Start with {n}% trust."],
+  "Blue dye": ["open", 1.5, "The opening price is {n}% lower."],
+  "Preserved plums": ["pleadKeep", 10, "After Plead you keep {n}% trust."],
+  "Steel helmet": ["patience", 6, "Start with {n}% extra patience."],
+  "Painted vase": ["walkCost", 1.5, "Walk away costs {n}% less patience."],
+  "Crimson dye": ["trust", 17.5, "Start with {n}% trust."],
   "Fire resistant potion": ["pleadGrumpy", true, "A grumpy Suue no longer weakens Plead."],
 };
 export const FLAG_PERK_QUALITY = 50; // on/off perks switch on at this quality
-// Antidote counts doses: 1, or 2 from quality 90%.
-const perkValue = (key, n, q) => (key === "cures" ? (q >= 90 ? 2 : 1) : n === true ? q >= FLAG_PERK_QUALITY : Math.max(1, Math.round(n * (0.5 + q / 100))));
+// Antidote counts doses, so quality does not change it.
+const perkValue = (key, n, q) => (key === "cures" ? n : n === true ? q >= FLAG_PERK_QUALITY : Math.max(1, Math.round(n * (0.5 + q / 100))));
 export function perkText(name, q) {
   const [key, n, text] = PERKS[name], v = perkValue(key, n, q);
   return text.replace("{n}", v) + (v === false ? ` Needs quality ${FLAG_PERK_QUALITY}%+.` : "");
@@ -386,9 +386,8 @@ const ITEM_PRICES = Object.values(ITEMS).flat().map(([, price]) => price);
 export const sellValue = (id, q) => Math.max(1, Math.round(ITEM_PRICES[id] / 20 * (0.5 + q / 100)));
 
 // ---------- the player's save: BAR, item copies with quality, equipment slots ----------
-export const START_SLOTS = 3, MAX_SLOTS = 6;
-const SLOT_COST = [100, 250, 500]; // BAR for the 4th, 5th and 6th slot
-export const newSave = () => ({ bar: 0, slots: START_SLOTS, inv: [], equipped: [], next: 1, seen: [], tastes: [] });
+export const SLOTS = 3;
+export const newSave = () => ({ bar: 0, inv: [], equipped: [], next: 1, seen: [], tastes: [] });
 // What the player has found out by playing cards: seen = which mood a card stirs, tastes = how a mood takes a tone ("greedy:friendly").
 const tasteKey = (mood, name) => `${mood}:${TONE[name]}`;
 const TASTE_KEYS = MOODS.filter((m) => m !== "calm").flatMap((m) => Object.keys(TONE).map((name) => tasteKey(m, name)));
@@ -401,7 +400,6 @@ export function discover(save, name, mood) {
   if (TASTE_KEYS.includes(key) && !out.tastes.includes(key)) out = { ...out, tastes: [...out.tastes, key] };
   return out;
 }
-export const slotCost = (save) => SLOT_COST[save.slots - START_SLOTS]; // undefined when all slots are bought
 export const equippedItems = (save) => save.inv.filter((it) => save.equipped.includes(it.uid));
 const edit = (save, fn) => { const s = structuredClone(save); fn(s); return s; };
 export const addItem = (save, id, q) => edit(save, (s) => { s.inv.push({ uid: s.next++, id, q }); });
@@ -411,7 +409,7 @@ export const toggleEquip = (save, uid) => edit(save, (s) => {
   if (s.equipped.includes(uid)) { s.equipped = s.equipped.filter((u) => u !== uid); return; }
   // one copy of each item: another copy of this one makes way, even with every slot full
   const rest = s.equipped.filter((u) => s.inv.find((i) => i.uid === u).id !== it.id);
-  if (rest.length < s.slots) s.equipped = [...rest, uid];
+  if (rest.length < SLOTS) s.equipped = [...rest, uid];
 });
 export const sellItem = (save, uid) => edit(save, (s) => {
   const it = s.inv.find((i) => i.uid === uid);
@@ -420,11 +418,6 @@ export const sellItem = (save, uid) => edit(save, (s) => {
   s.inv = s.inv.filter((i) => i !== it);
   s.equipped = s.equipped.filter((u) => u !== uid);
 });
-export const buySlot = (save) => edit(save, (s) => {
-  const cost = slotCost(s);
-  if (cost === undefined || s.bar < cost) return;
-  s.bar -= cost; s.slots++;
-});
 
 // Anything read from localStorage or a pasted save code goes through here: bad parts are dropped.
 const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -432,7 +425,6 @@ export function cleanSave(raw) {
   const out = newSave();
   if (!raw || typeof raw !== "object") return out;
   if (int(raw.bar, 0, 1e9)) out.bar = raw.bar;
-  if (int(raw.slots, START_SLOTS, MAX_SLOTS)) out.slots = raw.slots;
   const seen = new Set();
   for (const it of Array.isArray(raw.inv) ? raw.inv : []) {
     if (it && int(it.uid, 1, 1e9) && !seen.has(it.uid) && int(it.id, 0, ITEM_NAMES.length - 1) && int(it.q, 1, 100)) {
@@ -444,7 +436,7 @@ export function cleanSave(raw) {
     const it = out.inv.find((i) => i.uid === uid);
     if (it && !(best.get(it.id)?.q >= it.q)) best.set(it.id, it);
   }
-  out.equipped = [...best.values()].map((it) => it.uid).slice(0, out.slots);
+  out.equipped = [...best.values()].map((it) => it.uid).slice(0, SLOTS);
   out.next = Math.max(1, ...out.inv.map((it) => it.uid + 1));
   out.seen = [...new Set(Array.isArray(raw.seen) ? raw.seen : [])].filter((n) => Object.hasOwn(PUSH, n));
   out.tastes = [...new Set(Array.isArray(raw.tastes) ? raw.tastes : [])].filter((k) => TASTE_KEYS.includes(k));

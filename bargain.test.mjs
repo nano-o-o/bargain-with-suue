@@ -1,7 +1,7 @@
 // run: node bargain.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { newGame, play, endDraw, choose, buyDraw, canBuyDraw, waitTurn, endPeek, SUUE_DECK, canPlay, cardEffect, isAction, gold, stirHints, ITEM_NAMES, DIFFICULTY, ACTION_CARDS, UTILITY_CARDS, CARD_HELP, SUUE_CARDS, PERKS, perkText, TONE, TASTE, DISLIKE_COST, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, cleanSave, discover, saveCode, readCode, dailyStock, equippedItems, STOCK_SIZE, ITEMS, MOODS, MOOD_HINT, knowsTaste, tasteOf, LIKED, DISLIKED } from "./bargain.js";
+import { newGame, play, endDraw, choose, buyDraw, canBuyDraw, waitTurn, endPeek, SUUE_DECK, canPlay, cardEffect, isAction, gold, stirHints, ITEM_NAMES, DIFFICULTY, ACTION_CARDS, UTILITY_CARDS, CARD_HELP, SUUE_CARDS, PERKS, perkText, TONE, TASTE, DISLIKE_COST, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, cleanSave, discover, saveCode, readCode, dailyStock, equippedItems, STOCK_SIZE, ITEMS, MOODS, MOOD_HINT, knowsTaste, tasteOf, LIKED, DISLIKED } from "./bargain.js";
 import { MAPS, COLS, ROWS, TILE, SPEED, FOLK, blocked, move, createWorld, enter, nearest, talk, step, tileCentre, facing } from "./world.js";
 import { delayAfter, LETTER_MS, paginate } from "./typing.js";
 import { itemFile, cardFile, PIECES, TILE_ORDER } from "./art.js";
@@ -112,12 +112,13 @@ for (const name of ITEM_NAMES.filter((n) => n !== "Antidote")) {
   assert.notEqual(effect(wear(name, 50, mood)), effect(Object.assign(wear(name, 50, mood), { perks: {}, patience: 100, price: 100, trust: 0 })), name);
   assert.ok(perkText(name, 100).length && !perkText(name, 70).includes("{n}"), name);
 }
-assert.deepEqual([wear("Steel helmet").max, wear("Wolf hide").trust, wear("Blue dye").price], [112, 20, 97]);
-assert.deepEqual([wear("Steel helmet", 1).max, wear("Steel helmet", 100).max], [106, 118]);
-assert.equal(match(7, [...worn("Crimson dye", 100), ...worn("Crimson dye", 100), ...worn("Wolf hide", 100)]).trust, 100); // same kind adds up, capped
-assert.equal(perkText("Iron dagger", 100), "Aggressive drops the price 3% more.");
+assert.deepEqual([wear("Steel helmet").max, wear("Wolf hide").trust, wear("Blue dye").price], [106, 10, 98]);
+assert.deepEqual([wear("Steel helmet", 1).max, wear("Steel helmet", 100).max], [103, 109]);
+assert.equal(match(7, [...worn("Crimson dye", 100), ...worn("Wolf hide", 100)]).trust, 41); // same kind adds up
+assert.equal(match(7, Array(4).fill(worn("Crimson dye", 100)[0])).trust, 100); // and is capped
+assert.equal(perkText("Iron dagger", 100), "Aggressive drops the price 2% more.");
 assert.match(perkText("Fire resistant potion", 10), /Needs quality 50%/);
-// antidote cancels her first card (first two at quality 90%+), and a Block saves the dose
+// antidote cancels her first card at any quality, and a Block saves the dose
 const attacked = (q, extra = {}) => {
   const m = wear("Antidote", q);
   Object.assign(m, { coming: "changed my mind", price: 80, phase: "action", hand: [{ id: 906, name: "counteroffer" }], ...extra });
@@ -125,7 +126,7 @@ const attacked = (q, extra = {}) => {
   return [m.price, m.cures];
 };
 assert.deepEqual(attacked(50), [75, 0]);
-assert.deepEqual(attacked(90), [75, 1]);
+assert.deepEqual(attacked(100), [75, 0]);
 assert.deepEqual(attacked(50, { cures: 0 }), [85, 0]);
 assert.deepEqual(attacked(50, { trap: { id: 908, name: "block" } }), [75, 1]);
 // skipping the draw phase with no action card goes straight to the next turn
@@ -241,16 +242,14 @@ assert.deepEqual(sv.inv.map((i) => i.uid), [1, 2, 3, 4]);          // duplicates
 sv = addItem([1, 3, 4].reduce(toggleEquip, sv), 1, 50);
 assert.deepEqual(sv.equipped, [1, 3, 4]);
 assert.deepEqual(equippedItems(sv).map((i) => i.uid), [1, 3, 4]);
-assert.deepEqual(toggleEquip(sv, 5).equipped, [1, 3, 4]);           // only 3 slots at the start
+assert.deepEqual(toggleEquip(sv, 5).equipped, [1, 3, 4]);           // only 3 slots
 assert.deepEqual(toggleEquip(sv, 2).equipped, [3, 4, 2]);           // one of each item: the other copy swaps in, slots full or not
 assert.deepEqual(toggleEquip(sv, 3).equipped, [1, 4]);              // unequip
 assert.deepEqual(toggleEquip(sv, 99).equipped, [1, 3, 4]);          // unknown copy: nothing happens
 assert.deepEqual(cleanSave({ ...sv, equipped: [1, 3, 2] }).equipped, [2, 3]); // an old save with two copies keeps the better one
-assert.equal(buySlot(sv).slots, 3);                                 // not enough BAR
-const rich = { ...sv, bar: 1000 };
-assert.deepEqual([buySlot(rich).slots, buySlot(rich).bar], [4, 900]);
-assert.equal([1, 2, 3].reduce(buySlot, rich).slots, 6);            // 100 + 250 + 500, the last buy is the 6th slot
-assert.equal(buySlot({ ...rich, slots: 6 }).slots, 6);              // 6 is the most
+const six = [0, 1, 2, 3, 4, 5].reduce((s, id) => addItem(s, id, 50), newSave());
+const old = cleanSave({ ...six, slots: 6, equipped: [1, 2, 3, 4, 5, 6] });   // a save from when slots 4-6 could be bought
+assert.deepEqual([old.equipped, old.inv.length, "slots" in old], [[1, 2, 3], 6, false]); // extra ones come off, nothing is lost
 const sold = sellItem(sv, 3);                                       // selling takes it out of the inventory and the slots
 assert.deepEqual([sold.inv.length, sold.equipped, sold.bar], [4, [1, 4], sellValue(4, 10)]);
 assert.ok(sellValue(0, 100) > sellValue(0, 1) && sellValue(11, 50) > sellValue(0, 50) && sellValue(0, 1) >= 1);
@@ -259,7 +258,7 @@ assert.equal(sv.inv.length, 5);                                     // the old s
 // a save is cleaned when read: bad parts are dropped
 assert.deepEqual(cleanSave(null), newSave());
 const dirty = cleanSave({ bar: -5, slots: 9, inv: [{ uid: 1, id: 0, q: 50 }, { uid: 1, id: 1, q: 50 }, { uid: 2, id: 99, q: 50 }, { uid: 3, id: 0, q: 101 }, null, { uid: 5, id: 3, q: 7 }], equipped: [1, 1, 5, 7] });
-assert.deepEqual([dirty.bar, dirty.slots, dirty.inv.map((i) => i.uid), dirty.equipped, dirty.next], [0, 3, [1, 5], [1, 5], 6]);
+assert.deepEqual([dirty.bar, dirty.inv.map((i) => i.uid), dirty.equipped, dirty.next], [0, [1, 5], [1, 5], 6]);
 // a card's mood is found out on first use, kept in the save, and junk in it is dropped
 const found = discover(discover(discover(sv, "bluff"), "bluff"), "look");
 assert.deepEqual([sv.seen, found.seen], [[], ["bluff"]]);
