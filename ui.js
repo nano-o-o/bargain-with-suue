@@ -1,5 +1,5 @@
 // The page: screens, drawing the shop, items, the walking world's input, dialogue and the wallet. Rules live in bargain.js.
-import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, REGEN, REGEN_TURNS, TONE, PUSH, LIKED, discover, knowsTaste, tasteOf, newGame, play, endDraw, buyDraw, canBuyDraw, choose as pickCard, startDiscard, cancelDiscard, endPeek, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
+import { DIFFICULTY, ITEMS, ITEM_NAMES, MOOD_HINT, CARD_HELP, SUUE_CARDS, UTILITY_LIMIT, DRAW_COST, REGEN, REGEN_TURNS, trustBoost, TONE, PUSH, LIKED, discover, knowsTaste, tasteOf, newGame, play, endDraw, buyDraw, canBuyDraw, waitTurn, choose as pickCard, endPeek, canPlay, cardEffect, isAction, gold, stirHints, perkText, winPrize, sellValue, newSave, addItem, toggleEquip, sellItem, buySlot, slotCost, equippedItems, cleanSave, saveCode, readCode, dailyStock } from "./bargain.js";
 import { itemFile, cardFile, drawStage, drawWorld, portrait, pngSprite, showPng, firefly } from "./art.js";
 import { delayAfter, paginate } from "./typing.js";
 import { W, H, createWorld, enter, step, nearest, talk } from "./world.js";
@@ -161,8 +161,8 @@ const needTrust = (n, fail) => [`needs ${n}% trust`, fail, (s) => s.trust < n];
 const CARD_COND = {
   bluff: ["needs 34% trust", "caught now", (s) => s.trust < 34 || (s.mood === "suspicious" && knowsTaste(save, s.mood, "bluff"))],
   recover: needTrust(20, "needs 20% trust"),
-  "slow recover": needTrust(50, "needs 50% trust"),
-  double: ["needs 30% trust", "need 30% + 2 cards", (s) => s.trust < 30 || s.hand.filter((c) => isAction(c.name) && c.id !== s.locked).length < 2],
+  "slow recover": needTrust(20, "needs 20% trust"),
+  double: ["needs 2 action cards", "needs 2 action cards", (s) => s.hand.filter((c) => isAction(c.name) && c.id !== s.locked).length < 2],
 };
 // The numbers come from the rules (cardEffect), so perks show up on the cards. They are read as if she were calm, so the mood
 // is not given away, until the player has found out how this mood takes the card's tone.
@@ -211,8 +211,8 @@ function act(move, node) {
 }
 
 function cardButton(s, c, i, count) {
-  const picking = s.phase === "keep" || s.phase === "discard" || s.phase === "hehe";
-  const enabled = s.status === "playing" && (s.phase === "discard" ? c.id !== s.locked : picking || canPlay(s, c));
+  const picking = s.phase === "keep" || s.phase === "hehe";
+  const enabled = s.status === "playing" && (picking || canPlay(s, c));
   const cond = CARD_COND[c.name], fails = cond?.[2](s), mid = (count - 1) / 2;
   const locked = c.id === s.locked ? " (locked)" : "";
   const fresh = !shown ? " deal" : shown.has(c.id) ? "" : " fresh";
@@ -236,6 +236,7 @@ function turnText(s) {
   const lines = [...s.news];
   lines.push(s.coming ? "Suue is preparing something. It lands after your action." : "Suue is not preparing anything this turn.");
   if (s.trap) lines.push("Trap set: Block is waiting for her next card.");
+  if (s.trust > 1) lines.push(`Trust: your price drops are +${Math.round(100 * trustBoost(s.trust))}%.`);
   if (s.boost) lines.push("Sacrifice: your next price drop is +50%.");
   if (s.clocks) lines.push(`Clocks ticking: ${s.clocks} turns left.`);
   if (s.cures) lines.push(`Antidote doses left: ${s.cures}.`);
@@ -244,8 +245,7 @@ function turnText(s) {
     draw: `Draw phase: up to ${left} more trap or utility ${left === 1 ? "card" : "cards"}.`,
     action: s.actions === 2 ? "Action phase: play 2 action cards." : "Action phase: play an action card.",
     keep: "Look: choose one card to keep.",
-    peek: "Read: these are Suue's cards. Press Confirm when done.",
-    discard: "Choose a card to discard.",
+    peek: `Read: these are Suue's cards${s.coming ? ", and the marked one is next" : ""}. Press Confirm when done.`,
     hehe: "Hehe: choose a card to swap for Awkward silence.",
   }[s.phase]);
   return lines.join("\n");
@@ -253,8 +253,8 @@ function turnText(s) {
 function phaseButtons(s) {
   const btn = (label, move, props = {}) => el("button", { className: "btn", onclick: () => act(move), ...props }, ...[].concat(label));
   const long = (textContent) => el("span", { className: "long", textContent });
-  if (s.phase === "draw") return [btn([long("Go to "), "action", long(" phase")], endDraw), btn(["Draw ", long("1 ("), `-${DRAW_COST}%`, long(" patience)")], buyDraw, { className: "btn quiet", disabled: !canBuyDraw(s) }), btn(["Discard", long(" 1, draw 1")], startDiscard, { className: "btn quiet", disabled: s.discarded || s.hand.every((c) => c.id === s.locked) })];
-  if (s.phase === "discard") return [btn("Cancel", cancelDiscard, { className: "btn quiet" })];
+  if (s.phase === "draw") return [btn([long("Go to "), "action", long(" phase")], endDraw), btn(["Draw ", long("1 ("), `-${DRAW_COST}%`, long(" patience)")], buyDraw, { className: "btn quiet", disabled: !canBuyDraw(s) })];
+  if (s.phase === "action") return [btn("Wait", waitTurn, { className: "btn quiet" })];
   return [];
 }
 
@@ -305,12 +305,12 @@ function draw() {
 
   // redrawing drops keyboard focus, so put it back on something usable
   const hadFocus = ["hand", "acts", "suuehand"].some((id) => $(id).contains(document.activeElement));
-  const peek = s.phase === "peek";
+  const peek = s.phase === "peek", next = s.suueHand.indexOf(s.coming);   // Read marks the card she is about to play
   $("suuehand").hidden = !playing;
   $("suuehand").classList.toggle("peek", peek);
   $("suuehand").setAttribute("aria-label", peek ? "Suue's cards" : "Suue's hand: 3 cards, face down");
   $("suuehand").replaceChildren(...s.suueHand.map((name, i) => (peek
-    ? el("div", { className: "scard", style: `--i:${i}` }, el("span", { className: "ctitle", textContent: name }), el("span", { textContent: SUUE_CARDS[name] }))
+    ? el("div", { className: i === next ? "scard next" : "scard", style: `--i:${i}` }, el("span", { className: "ctitle", textContent: name }), ...(i === next ? [el("b", { textContent: "Next" })] : []), el("span", { textContent: SUUE_CARDS[name] }))
     : el("div", { className: "scard" }))), ...(peek ? [el("button", { className: "btn", textContent: "Confirm", onclick: () => act(endPeek) })] : []));
   const cards = s.phase === "keep" ? s.seen : s.hand;
   $("hand").replaceChildren(...cards.map((c, i) => cardButton(s, c, i, cards.length)));
